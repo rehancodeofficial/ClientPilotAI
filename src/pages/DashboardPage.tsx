@@ -222,6 +222,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatTile
           label="Leads Discovered"
+          tone="green"
           value={summary?.metrics?.discovered ?? leads.length}
           trendData={summary?.sparklines?.discovered}
           isLoading={loading}
@@ -231,6 +232,7 @@ export function DashboardPage() {
         />
         <StatTile
           label="Qualified Stage"
+          tone="blue"
           value={summary?.metrics?.qualified ?? leads.filter((l) => l.pipelineStage === 'qualified').length}
           isLoading={loading}
           isActive={selectedStageFilter === 'qualified'}
@@ -239,6 +241,7 @@ export function DashboardPage() {
         />
         <StatTile
           label="Contacted"
+          tone="amber"
           value={summary?.metrics?.contacted ?? leads.filter((l) => l.pipelineStage === 'contacted').length}
           isLoading={loading}
           isActive={selectedStageFilter === 'contacted'}
@@ -247,6 +250,7 @@ export function DashboardPage() {
         />
         <StatTile
           label="Won / Client Stage"
+          tone="violet"
           value={summary?.metrics?.won ?? leads.filter((l) => l.pipelineStage === 'client').length}
           isLoading={loading}
           isActive={selectedStageFilter === 'client'}

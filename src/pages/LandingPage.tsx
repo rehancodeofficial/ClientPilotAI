@@ -59,8 +59,6 @@ function StatCard({ value, label, delay }: { value: string; label: string; delay
   )
 }
 
-// ─── Workflow Circle card (Section 3) ────────────────────────────────────────
-// ─── Feature card (Bento Grid) ─────────────────────────────────────────────
 // ─── Step card ───────────────────────────────────────────────────────────────
 function StepCard({ num, title, desc, delay }: { num: string; title: string; desc: string; delay: number }) {
   const ref = useRef<HTMLDivElement>(null)

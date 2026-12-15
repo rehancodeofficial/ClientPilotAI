@@ -16,7 +16,16 @@ export interface StatTileProps {
   onClick?: () => void
   className?: string
   ariaLabel?: string
+  /** Colour accent: a top stripe, a tinted value and a matching sparkline. */
+  tone?: 'green' | 'blue' | 'violet' | 'amber'
 }
+
+const TONES = {
+  green: { bar: 'bg-[#3FCB2A]', text: 'text-[#15803D] dark:text-[#86EFAC]', color: '#3FCB2A' },
+  blue: { bar: 'bg-[#3B82F6]', text: 'text-[#1D4ED8] dark:text-[#93C5FD]', color: '#3B82F6' },
+  violet: { bar: 'bg-[#6D5BF5]', text: 'text-[#4C3BD6] dark:text-[#B4A9FF]', color: '#6D5BF5' },
+  amber: { bar: 'bg-[#F59E0B]', text: 'text-[#B45309] dark:text-[#FCD34D]', color: '#F59E0B' },
+} as const
 
 export function StatTile({
   label,
@@ -24,17 +33,21 @@ export function StatTile({
   subtext,
   icon: Icon,
   trendData,
-  trendColor = 'var(--accent)',
+  trendColor,
   isLoading = false,
   isActive = false,
   onClick,
   className,
   ariaLabel,
+  tone,
 }: StatTileProps) {
+  const toneStyle = tone ? TONES[tone] : null
+  const sparkColor = trendColor ?? toneStyle?.color ?? 'var(--primary)'
   const isClickable = typeof onClick === 'function'
 
   const content = (
     <div className="flex flex-col h-full justify-between p-4 sm:p-5">
+      {toneStyle && <span aria-hidden="true" className={cn('absolute inset-x-0 top-0 h-1', toneStyle.bar)} />}
       <div className="flex items-center justify-between gap-2 mb-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-(--text-secondary) truncate">
           {label}
@@ -50,7 +63,7 @@ export function StatTile({
         {isLoading ? (
           <Skeleton className="h-8 w-20 rounded" />
         ) : (
-          <div className="text-2xl sm:text-3xl font-extrabold font-heading text-(--text-primary) tabular-nums tracking-tight">
+          <div className={cn('text-2xl sm:text-3xl font-extrabold font-heading tabular-nums tracking-tight', toneStyle?.text ?? 'text-(--text-primary)')}>
             {value ?? 0}
           </div>
         )}
@@ -60,7 +73,7 @@ export function StatTile({
         <div className="mt-2 pt-2 border-t border-(--border-subtle)">
           <TrendSparkline
             data={trendData}
-            color={trendColor}
+            color={sparkColor}
             height={28}
             ariaLabel={`${label} 30-day trend`}
           />

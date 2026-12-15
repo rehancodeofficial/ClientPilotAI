@@ -13,35 +13,35 @@
   --font-switzer: 'Switzer', system-ui, sans-serif;
 
   /* 1. Core Prescribed Color Palette */
-  --color-warm-ivory: #F5F7F5;
-  --color-clean-gray: #F5F7F5;
+  --color-warm-ivory: #F6FAF6;
+  --color-clean-gray: #F6FAF6;
   --color-rich-black: #101010;
-  --color-lime-green: #4AC329;
+  --color-lime-green: #3FCB2A;
   --color-pure-white: #FFFFFF;
 
   /* 2. Supporting Prescribed Colors */
-  --color-muted-gray: #676864;
-  --color-soft-sage: #DDE7D0;
+  --color-muted-gray: #55605A;
+  --color-soft-sage: #DDF5D2;
   --color-pale-green-border: #B2DCA0;
   --color-off-white: #F7F6F6;
 
   /* Brand Aliases & Backward Compatibility */
-  --color-lime-pulse: #4AC329;
+  --color-lime-pulse: #3FCB2A;
   --color-primary-green: #4AC329;
   --color-parrot-green: #4AC329;
-  --color-deep-green: #2B7A1A;
-  --color-forest-green: #2B7A1A;
+  --color-deep-green: #15803D;
+  --color-forest-green: #15803D;
 
   --color-white: #FFFFFF;
   --color-frosted-white: #FFFFFF;
 
-  --color-linen-canvas: #F5F7F5;
-  --color-charcoal-body: #101010;
-  --color-graphite-ink: #101010;
+  --color-linen-canvas: #F1F8EF;
+  --color-charcoal-body: #1A2420;
+  --color-graphite-ink: #0F1A14;
   --color-iron-nav: #101010;
 
-  --color-slate-caption: #676864;
-  --color-ash-subheading: #676864;
+  --color-slate-caption: #4B5751;
+  --color-ash-subheading: #5E6A64;
 
   --color-sage-gray: #DDE7D0;
   --color-soft-green-hover: #DDE7D0;
@@ -50,6 +50,13 @@
   --color-pebble: #DDE7D0;
   --color-quartz: #DDE7D0;
   --color-onyx-border: #B2DCA0;
+
+  /* Bright section tints (home page feature cards) */
+  --color-brand-mint: #DDF5D2;
+  --color-brand-sky: #DCEBFF;
+  --color-brand-sun: #FFF1C9;
+  --color-brand-rose: #FFE1EC;
+  --color-brand-violet: #6D5BF5;
 
   /* Semantic Theme Mappings */
   --color-bg: var(--bg);
@@ -85,41 +92,40 @@
    DESIGN TOKENS — Prescribed Brand System
    ============================================================ */
 :root {
-  /* Neutral Canvas & Surfaces: Clean, Cool Light Gray (#F5F7F5) */
-  --bg: #F5F7F5;                 /* Clean, Cool Light Gray — Main page background */
-  --surface: #FFFFFF;            /* Pure White — Metric cards, panels, elevated surfaces */
-  --surface-raised: #F7F6F6;     /* Off White — Secondary panels, input backgrounds */
-  --surface-hover: #DDE7D0;      /* Soft Sage — Subtle green surfaces and status backgrounds */
+  /* Surfaces */
+  --bg: #F3F7F4;                 /* Crisp mint-tinted page background */
+  --surface: #FFFFFF;            /* Cards, panels */
+  --surface-raised: #FAFCFA;     /* Secondary panels, inputs */
+  --surface-hover: #E9F8E3;      /* Mint hover */
   --surface-elevated: #FFFFFF;
-  
-  /* Primary Actions & Accents: Lime Green #4AC329 */
-  --primary: #4AC329;
-  --primary-hover: #41B023;
-  --primary-soft: #DDE7D0;       /* Soft Sage */
-  --primary-deep: #2B7A1A;
-  
-  /* Accent & Pulse */
-  --accent: #4AC329;
-  --accent-hover: #3CA520;
-  --accent-soft: #DDE7D0;
-  
-  /* Typography: Rich Black #101010 & Muted Gray #676864 */
-  --text-primary: #101010;       /* Headlines, primary labels, strong contrast */
-  --text-secondary: #676864;     /* Body copy, descriptions, secondary labels */
-  --text-muted: #676864;
 
-  /* Borders: Pale Green Border #B2DCA0 */
-  --border: #B2DCA0;             /* Pills, badges, outlines, and focus accents */
-  --border-subtle: rgba(16, 16, 16, 0.08);
-  --border-accent: #B2DCA0;
-  
-  /* Semantic Status Indicators */
-  --success: #4AC329;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --info: #101010;
+  /* Brand */
+  --primary: #3FCB2A;            /* Vivid brand green */
+  --primary-hover: #34B321;
+  --primary-soft: #E2F7DA;
+  --primary-deep: #15803D;       /* Green text on light backgrounds */
 
-  /* Standard Radius Tokens */
+  /* Secondary accent — gives charts, links and active states contrast with the green */
+  --accent: #6D5BF5;
+  --accent-hover: #5A47E8;
+  --accent-soft: #ECE9FF;
+
+  /* Text */
+  --text-primary: #0F1A14;
+  --text-secondary: #3F4B45;
+  --text-muted: #6A766F;
+
+  /* Borders */
+  --border: #D9E6DC;
+  --border-subtle: rgba(15, 26, 20, 0.08);
+  --border-accent: #3FCB2A;
+
+  /* Status */
+  --success: #16A34A;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #3B82F6;
+
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -132,38 +138,43 @@
   --shadow-xl: 0 32px 68px rgba(16, 16, 16, 0.14);
 
   /* Claymorphism & Surface Tokens */
-  --shadow-clay-raised: 0 4px 18px -2px rgba(16, 16, 16, 0.06), 0 2px 6px -1px rgba(16, 16, 16, 0.04);
+  --shadow-clay-raised: 0 6px 20px -4px rgba(15, 60, 30, 0.10), 0 2px 6px -1px rgba(15, 26, 20, 0.05);
   --shadow-clay-floating: 0 16px 36px -8px rgba(16, 16, 16, 0.1), 0 4px 12px -2px rgba(16, 16, 16, 0.05);
   --shadow-clay-inset: inset 0 2px 4px 0 rgba(16, 16, 16, 0.05);
-  --shadow-clay-raised-hover: 0 10px 28px -4px rgba(74, 195, 41, 0.2), 0 4px 12px -2px rgba(16, 16, 16, 0.06);
-  --shadow-clay-focus-ring: 0 0 0 3px rgba(74, 195, 41, 0.3);
+  --shadow-clay-raised-hover: 0 12px 30px -6px rgba(63, 203, 42, 0.30), 0 4px 12px -2px rgba(16, 16, 16, 0.06);
+  --shadow-clay-focus-ring: 0 0 0 3px rgba(109, 91, 245, 0.30);
   --gradient-clay: none;
-  --gradient-clay-primary: none;
+  --gradient-clay-primary: linear-gradient(135deg, #4FD83A 0%, #2FB51F 100%);
 }
 
 .dark {
-  --bg: #0E100E;
-  --surface: #141714;
-  --surface-raised: #1A1F1A;
-  --surface-hover: #222922;
-  --surface-elevated: #181C18;
+  --bg: #0B110E;
+  --surface: #121A15;
+  --surface-raised: #17211B;
+  --surface-hover: #1D2B22;
+  --surface-elevated: #152019;
 
-  --primary: #4AC329;
-  --primary-hover: #56D633;
-  --primary-soft: rgba(74, 195, 41, 0.15);
-  --primary-deep: #2B7A1A;
+  --primary: #4ADE36;
+  --primary-hover: #63E852;
+  --primary-soft: rgba(74, 222, 54, 0.14);
+  --primary-deep: #86EFAC;
 
-  --accent: #4AC329;
-  --accent-hover: #56D633;
-  --accent-soft: rgba(74, 195, 41, 0.15);
+  --accent: #8B7CFF;
+  --accent-hover: #A195FF;
+  --accent-soft: rgba(139, 124, 255, 0.16);
 
-  --text-primary: #F5F7F5;
-  --text-secondary: #9FA19B;
-  --text-muted: #72746E;
+  --text-primary: #F1F7F3;
+  --text-secondary: #B4C0B9;
+  --text-muted: #85928B;
 
-  --border: rgba(178, 220, 160, 0.25);
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-accent: #4AC329;
+  --border: rgba(134, 239, 172, 0.18);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-accent: #4ADE36;
+
+  --success: #22C55E;
+  --warning: #FBBF24;
+  --danger: #F87171;
+  --info: #60A5FA;
 
   --shadow-clay-raised: 0 6px 20px -2px rgba(0, 0, 0, 0.4);
   --shadow-clay-floating: 0 16px 36px -8px rgba(0, 0, 0, 0.6);
@@ -258,8 +269,8 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 
 ::selection {
-  background-color: #4AC329;
-  color: #101010;
+  background-color: #3FCB2A;
+  color: #0F1A14;
 }
 
 /* Primary Button */
