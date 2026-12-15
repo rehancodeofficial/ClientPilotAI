@@ -197,152 +197,101 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── 4. WEBSITE INTELLIGENCE (text + visual) ──────────────────────── */}
+      {/* ── 4. WEBSITE AUDIT — one sample report, read top to bottom ─────── */}
       <section className="py-20 bg-white border-b border-black/10">
         <div className="max-w-300 mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-
-            <div className="lg:col-span-5 space-y-5">
-              <motion.span
-                variants={fadeUp} custom={0}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-80px' }}
-                className="text-xs font-mono text-ash-subheading uppercase block"
-              >
-                Website Intelligence
-              </motion.span>
-              <motion.h2
-                variants={fadeUp} custom={0.1}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-80px' }}
-                className="text-3xl sm:text-4xl font-normal text-charcoal-body font-heading tracking-tight"
-              >
-                Understand what a website is doing — and where it is falling short.
-              </motion.h2>
-              <motion.p
-                variants={fadeUp} custom={0.2}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-80px' }}
-                className="text-base text-slate-caption leading-relaxed"
-              >
-                ClientPilot analyzes websites across technical, performance, mobile, SEO, accessibility, UX, content, and business capability signals to give you a complete picture before your first conversation.
-              </motion.p>
-
-              <motion.div
-                variants={fadeUp} custom={0.3}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-80px' }}
-                className="grid grid-cols-2 gap-x-4 gap-y-2.5 pt-2 text-sm text-charcoal-body"
-              >
+            <div className="lg:col-span-5">
+              <span className="text-xs font-mono text-ash-subheading uppercase block mb-4">Website audit</span>
+              <h2 className="text-3xl sm:text-4xl font-normal text-charcoal-body font-heading tracking-tight mb-5">
+                Know what to pitch before you send the first message.
+              </h2>
+              <p className="text-base text-slate-caption leading-relaxed mb-8">
+                Every business you discover gets checked against seven signals. What&rsquo;s missing becomes your pitch — backed by evidence the owner can see for themselves.
+              </p>
+              <ol className="space-y-5">
                 {[
-                  'Technical health', 'Performance score',
-                  'Mobile experience', 'SEO & meta tags',
-                  'Accessibility', 'UX & conversion paths',
-                  'Content quality', 'Business capabilities'
-                ].map((item) => (
-                  <div key={item} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-lime-pulse shrink-0" />
-                    <span>{item}</span>
-                  </div>
+                  ['Check', 'Website, HTTPS, mobile, booking, ordering, contact form and social presence.'],
+                  ['Score', 'A 0–100 opportunity score ranks who needs you most.'],
+                  ['Pitch', 'Each gap turns into a concrete offer and an outreach draft.'],
+                ].map(([t, d], i) => (
+                  <li key={t} className="flex gap-4">
+                    <span className="shrink-0 w-8 h-8 rounded-full bg-graphite-ink text-white text-xs font-mono flex items-center justify-center">{i + 1}</span>
+                    <div>
+                      <p className="text-sm font-semibold text-graphite-ink">{t}</p>
+                      <p className="text-sm text-slate-caption leading-relaxed">{d}</p>
+                    </div>
+                  </li>
                 ))}
-              </motion.div>
-
-              <motion.div
-                variants={fadeUp} custom={0.4}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-80px' }}
-              >
-                <Link
-                  to="/features"
-                  className="inline-flex items-center gap-2 text-sm text-charcoal-body hover:text-graphite-ink transition-colors group"
-                >
-                  Explore all features
-                  
-                </Link>
-              </motion.div>
+              </ol>
             </div>
 
-            {/* Intelligence UI mockup + Real Web Audit visual */}
-            <div className="lg:col-span-7 space-y-4">
-              <motion.div
-                initial={{ opacity: 0, x: 20, scale: 0.98 }}
-                whileInView={{ opacity: 1, x: 0, scale: 1 }}
-                viewport={{ once: true, margin: '-80px' }}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                whileHover={{ scale: 1.01 }}
-                className="p-3 bg-linen-canvas rounded-2xl border border-black/10 shadow-xl overflow-hidden"
-              >
-                {/* Mock UI: Intelligence Dashboard */}
-                <div className="bg-white border-black/8 overflow-hidden">
-                  {/* Header */}
-                  <div className="px-4 py-3 border-b border-black/8 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-lime-pulse" />
-                      <span className="text-xs font-medium text-charcoal-body">Website Intelligence — apexstudio.example</span>
-                      {/* These figures are illustrative, not a real audit, so the
-                          card says so rather than implying a live result. */}
-                      <span className="text-[10px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded bg-black/8 text-ash-subheading">
-                        Example
-                      </span>
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-7"
+            >
+              <div className="rounded-3xl bg-linen-canvas p-3 sm:p-4 shadow-[0_30px_60px_-30px_rgba(15,60,30,0.35)]">
+                <div className="rounded-2xl bg-white border border-black/8 overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-black/8">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-graphite-ink truncate">Lakeside Dental Clinic</p>
+                      <p className="text-xs text-slate-caption">Clinic · Lahore</p>
                     </div>
-                    <span className="text-xs text-ash-subheading font-mono">Score: 34/100</span>
+                    <span className="text-[10px] font-mono uppercase tracking-wide px-2 py-1 rounded-md bg-black/6 text-ash-subheading">Sample report</span>
                   </div>
-                  {/* Scores grid */}
-                  <div className="p-4 grid grid-cols-4 gap-3">
-                    {[
-                      { label: 'Performance', score: 28, color: '#ef4444' },
-                      { label: 'SEO', score: 41, color: '#f59e0b' },
-                      { label: 'Mobile', score: 35, color: '#ef4444' },
-                      { label: 'Accessibility', score: 52, color: '#f59e0b' },
-                    ].map((item) => (
-                      <div key={item.label} className="p-3 rounded-lg bg-linen-canvas text-center">
-                        <div className="text-lg font-mono font-normal" style={{ color: item.color }}>{item.score}</div>
-                        <div className="text-[10px] text-ash-subheading mt-0.5">{item.label}</div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-5">
+                    <div className="sm:col-span-2 flex flex-col items-center justify-center gap-3 p-6 border-b sm:border-b-0 sm:border-r border-black/8">
+                      <div
+                        className="relative w-32 h-32 rounded-full"
+                        style={{ background: 'conic-gradient(#3FCB2A 0% 78%, #E6EEE8 78% 100%)' }}
+                      >
+                        <div className="absolute inset-3 rounded-full bg-white flex flex-col items-center justify-center">
+                          <span className="text-3xl font-heading text-graphite-ink">78</span>
+                          <span className="text-[10px] uppercase tracking-wider text-ash-subheading">Opportunity</span>
+                        </div>
                       </div>
-                    ))}
+                      <p className="text-xs text-center text-slate-caption max-w-40">High fit — four gaps you can fix.</p>
+                    </div>
+
+                    <ul className="sm:col-span-3 divide-y divide-black/6">
+                      {[
+                        ['Website', true],
+                        ['HTTPS', true],
+                        ['Mobile friendly', false],
+                        ['Online booking', false],
+                        ['Contact form', false],
+                        ['Social presence', true],
+                        ['Online ordering', false],
+                      ].map(([label, ok]) => (
+                        <li key={label as string} className="flex items-center justify-between px-5 py-2.5 text-sm">
+                          <span className="text-charcoal-body">{label as string}</span>
+                          <span
+                            className={
+                              ok
+                                ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E2F7DA] text-[#15803D]'
+                                : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFE4E1] text-[#B42318]'
+                            }
+                          >
+                            {ok ? 'Found' : 'Missing'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  {/* Opportunities list */}
-                  <div className="px-4 pb-4 space-y-2">
-                    {[
-                      { text: 'No mobile-responsive layout detected', sev: 'Critical' },
-                      { text: 'Missing schema markup for local business', sev: 'High' },
-                      { text: 'No SSL certificate on menu subdomain', sev: 'Critical' },
-                      { text: 'Page speed score below 30 on mobile', sev: 'High' },
-                    ].map((item) => (
-                      <div key={item.text} className="flex items-start gap-2.5 py-1.5">
-                        <span className={`mt-0.5 shrink-0 text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                          item.sev === 'Critical'
-                            ? 'bg-red-50 text-red-600'
-                            : 'bg-amber-50 text-amber-600'
-                        }`}>{item.sev}</span>
-                        <span className="text-xs text-charcoal-body">{item.text}</span>
-                      </div>
-                    ))}
+
+                  <div className="px-5 py-4 bg-[#F5F3FF] border-t border-black/8">
+                    <p className="text-[11px] font-mono uppercase tracking-wide text-[#5A47E8] mb-1">Suggested pitch</p>
+                    <p className="text-sm text-graphite-ink leading-relaxed">
+                      &ldquo;Patients can&rsquo;t book online and the site breaks on phones. A mobile booking page would fix both.&rdquo;
+                    </p>
                   </div>
                 </div>
-              </motion.div>
-
-              {/* Team collaborating on website audit findings */}
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-                className="rounded-xl overflow-hidden border border-black/10 shadow-md h-48"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80"
-                  alt="Agency team analyzing website performance and conversion paths"
-                  className="w-full h-full object-cover"
-                />
-              </motion.div>
-            </div>
-
+              </div>
+            </motion.div>
           </div>
         </div>
       </section>
