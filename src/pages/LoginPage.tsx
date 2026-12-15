@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
+import { WavingBuddy } from '@/components/auth/WavingBuddy'
 import { getAppleCredential, getGoogleCredential } from '@/lib/socialAuth'
 import { useAppStore } from '@/store/useAppStore'
 
@@ -641,43 +642,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
             </motion.div>
           </AnimatePresence>
 
-          {/* Product preview */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.15, ease: EASE }}
-            className="relative max-w-md"
-          >
-            <div className="rounded-2xl bg-white text-graphite-ink p-4 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-medium">Clinics · Lahore</span>
-                <span className="text-xs text-slate-caption">18 found</span>
-              </div>
-              {[
-                ['Lakeside Dental', 'No online booking', 78],
-                ['City Skin Clinic', 'Not mobile friendly', 71],
-                ['Care Physio', 'No contact form', 64],
-              ].map(([n, gap, score]) => (
-                <div key={n as string} className="flex items-center gap-3 py-2 border-t border-black/6 first:border-t-0">
-                  <span className="w-8 h-8 rounded-lg bg-[#EEF7EA] flex items-center justify-center text-xs font-semibold text-[#15803D]">{(n as string)[0]}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{n}</p>
-                    <p className="text-[11px] text-[#B42318]">{gap}</p>
-                  </div>
-                  <span className="text-base font-heading text-[#15803D]">{score}</span>
-                </div>
-              ))}
-            </div>
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.5, ease: EASE }}
-              className="absolute -right-6 -bottom-8 w-56 rounded-2xl bg-[#4ADE36] text-graphite-ink p-3.5 shadow-xl"
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-wide opacity-70 mb-1">Draft ready</p>
-              <p className="text-xs leading-snug">&ldquo;Patients can&rsquo;t book online — we can fix that in two weeks.&rdquo;</p>
-            </motion.div>
-          </motion.div>
+          <WavingBuddy variant={mode === 'signup' ? 'hello' : 'back'} />
         </div>
 
         <p className="relative z-10 text-xs text-white/45">Public data only · Free to start · Cancel any time</p>
