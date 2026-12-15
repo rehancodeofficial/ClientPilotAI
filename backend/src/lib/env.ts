@@ -77,12 +77,19 @@ if (!supabaseServiceRoleKey) {
       'Copy it from Supabase → Project Settings → API → service_role secret. ' +
       'This key bypasses RLS — set it only on the server, never in frontend env.'
   );
+} else if (supabaseServiceRoleKey.startsWith('sb_publishable_')) {
+  problems.push(
+    'SUPABASE_SERVICE_ROLE_KEY contains the PUBLISHABLE key (sb_publishable_…). ' +
+      'Use the secret key (sb_secret_…) or the legacy service_role key from Supabase → Project Settings → API Keys.'
+  );
+} else if (supabaseServiceRoleKey.startsWith('sb_secret_')) {
+  // New-style secret key: not a JWT, so there is no role or project ref to check.
 } else {
   const payload = peekJwtPayload(supabaseServiceRoleKey);
   if (!payload) {
     problems.push(
       'SUPABASE_SERVICE_ROLE_KEY is not a decodable JWT. ' +
-        'It should be a long three-part token starting with "eyJ".'
+        'It should be a secret key starting with "sb_secret_" or a legacy JWT starting with "eyJ".'
     );
   } else if (payload.role === 'anon') {
     // Supplying the anon key here is silently catastrophic: every backend
