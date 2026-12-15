@@ -10,6 +10,10 @@ export interface SendEmailParams {
   html: string;
   text: string;
   headers?: Record<string, string>;
+  /** Overrides the default sender, e.g. "Jane via ClientPilot <outreach@domain>". */
+  from?: string;
+  /** Where replies go — for outreach, the sender's own inbox. */
+  replyTo?: string;
 }
 
 /**
@@ -37,7 +41,7 @@ function extractDomain(emailString: string): string {
   return parts.length === 2 ? parts[1].toLowerCase() : 'unknown';
 }
 
-export async function sendEmail({ to, subject, html, text, headers }: SendEmailParams) {
+export async function sendEmail({ to, subject, html, text, headers, from: fromOverride, replyTo }: SendEmailParams) {
   const targetRecipient = to.trim();
 
   if (!resend) {
@@ -45,7 +49,7 @@ export async function sendEmail({ to, subject, html, text, headers }: SendEmailP
     return { success: true, id: 'simulated_' + Date.now(), simulated: true };
   }
 
-  const from = getSenderAddress();
+  const from = fromOverride || getSenderAddress();
   const senderDomain = extractDomain(from);
   const recipientDomain = extractDomain(targetRecipient);
 
@@ -71,6 +75,7 @@ export async function sendEmail({ to, subject, html, text, headers }: SendEmailP
       html,
       text,
       headers,
+      ...(replyTo ? { replyTo } : {}),
     });
 
     if (error) {
@@ -326,4 +331,25 @@ This code will expire in 10 minutes. If you did not request this, please ignore 
   `.trim();
 
   return { html, text };
+}
+
+/** Address outreach is sent from: OUTREACH_FROM_EMAIL, else the auth sender. Bare address only. */
+export function getOutreachAddress(): string {
+  const raw = (env.outreachFromEmail || getSenderAddress()).trim();
+  const m = raw.match(/<([^>]+)>/);
+  return (m ? m[1] : raw).trim();
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Plain outreach email: the user's own words, no marketing template. */
+export function getOutreachEmailHtml(body: string): string {
+  const paragraphs = body
+    .trim()
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+    .join('');
+  return `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:600px">${paragraphs}</div>`;
 }

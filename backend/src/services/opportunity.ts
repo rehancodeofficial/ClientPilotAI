@@ -92,6 +92,8 @@ function getCategoryStandards(category: string): { categoryFit: number; targetMa
 }
 
 /** Removes ```json fences some models wrap JSON responses in. */
+type DetectionStatusLike = 'detected' | 'not_detected' | 'unknown' | string;
+
 function stripCodeFence(text: string): string {
   const trimmed = text.trim();
   if (!trimmed.startsWith('```')) return trimmed;
@@ -207,7 +209,7 @@ BUSINESS PROFILE:
 - Category: "${lead.category}"
 - Location: "${lead.address}, ${lead.city}"
 - Stated Phone: "${lead.phone || 'None'}"
-- Reviews: ${lead.reviewCount ?? 0} (Avg Rating: ${lead.rating ?? 'N/A'}/5.0)
+${lead.reviewCount != null ? `- Reviews: ${lead.reviewCount} (Avg Rating: ${lead.rating ?? 'N/A'}/5.0)` : '- Reviews: no review data available — do not mention reviews or ratings'}
 
 DIGITAL AUDIT FINDINGS:
 - Website Status: ${audit.websiteExists} (URL: ${lead.websiteUrl || 'None'})
@@ -250,35 +252,44 @@ Return valid JSON conforming to the requested schema.
 
   const systemInstruction = `You are a strict, evidence-driven B2B opportunity intelligence system. You never hallucinate website features or metrics. All statements must tie directly to the provided audit facts.`;
 
+  // Fallback when the AI call fails: built strictly from what the audit
+  // observed — one recommendation per confirmed gap, no reviews, no prices.
+  const gapServices: Array<[DetectionStatusLike, string, string, string]> = [
+    [audit.websiteExists, 'Custom Responsive Website', 'No public website found', 'Customers searching online cannot find or contact the business.'],
+    [audit.mobileIndicator, 'Mobile-Friendly Redesign', 'Website is not set up for mobile screens', 'Most local customers browse on phones.'],
+    [audit.bookingDetected, 'Online Booking System', 'No online booking found on the website', 'Customers can book without calling during opening hours.'],
+    [audit.orderingDetected, 'Online Ordering', 'No online ordering found on the website', 'Customers can order directly instead of calling.'],
+    [audit.contactFormDetected, 'Contact Form & Lead Capture', 'No contact form found on the website', 'Visitors can send enquiries at any time.'],
+    [audit.httpsEnabled, 'HTTPS / SSL Setup', 'Website does not use HTTPS', 'Browsers warn visitors about insecure sites.'],
+  ];
+  const confirmedGaps = gapServices.filter(([v]) => v === 'not_detected');
   let synthesis: z.infer<typeof OpportunitySynthesisSchema> = {
-    primaryOpportunity: lead.websiteUrl ? 'Conversion & Booking Optimization' : 'Digital Presence & Website Development',
-    secondaryOpportunities: ['Mobile Experience Refinement', 'Local SEO & Discoverability'],
-    recommendedServices: [
-      {
-        service: lead.websiteUrl ? 'Online Appointment Flow' : 'Custom Responsive Website',
-        category: 'Web Development',
-        detectedProblem: lead.websiteUrl ? 'No online appointment mechanism detected' : 'No public website detected',
-        reason: 'Customers in this category require instant digital access and booking capabilities.',
-        expectedBenefit: 'Streamlined customer intake and 24/7 self-service engagement.',
-        estimatedComplexity: 'Medium',
-      },
-    ],
+    primaryOpportunity: confirmedGaps[0]?.[1] ?? 'Review digital presence with the owner',
+    secondaryOpportunities: confirmedGaps.slice(1, 3).map((g) => g[1]),
+    recommendedServices: confirmedGaps.slice(0, 4).map(([, service, problem, benefit]) => ({
+      service,
+      category: 'Web Development',
+      detectedProblem: problem,
+      reason: problem + ' (observed in our audit).',
+      expectedBenefit: benefit,
+      estimatedComplexity: 'Medium' as const,
+    })),
     estimatedComplexity: 'Medium',
-    estimatedDuration: '3-4 weeks',
-    suggestedTeam: ['Frontend Developer', 'UI/UX Designer'],
-    preliminaryInvestmentRange: 'PKR 150,000 - 250,000 (Preliminary Estimate)',
+    estimatedDuration: 'To be scoped',
+    suggestedTeam: ['Web Developer'],
+    preliminaryInvestmentRange: 'To be estimated after a scoping call',
     reasoning: [
-      `Digital maturity is currently at Level ${currentMaturity}, lagging behind the category standard of Level ${targetMaturity}.`,
-      `Customer demand is demonstrated by ${reviews} existing public reviews.`,
+      `Digital maturity is Level ${currentMaturity} of 4; the usual level for this category is ${targetMaturity}.`,
+      confirmedGaps.length
+        ? `Confirmed gaps: ${confirmedGaps.map((g) => g[2].toLowerCase()).join('; ')}.`
+        : 'The audit found no confirmed gaps; talk to the owner before pitching.',
     ],
-    aiInferences: [
-      'Customers are likely seeking digital channels based on category commercial density.',
-    ],
+    aiInferences: [],
     recommendedNextAction: {
-      action: 'Send personalized audit outreach',
+      action: confirmedGaps.length ? 'Send outreach about the confirmed gaps' : 'Call to learn about their needs',
       channel: lead.phone ? 'whatsapp' : 'email',
-      objective: 'Present digital gap findings to the decision maker',
-      rationale: 'High opportunity score paired with verifiable public contact data.',
+      objective: 'Share the audit findings with the owner',
+      rationale: 'Findings are from a direct check of their public presence.',
     },
   };
 

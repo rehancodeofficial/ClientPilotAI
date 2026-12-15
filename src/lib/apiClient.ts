@@ -30,7 +30,12 @@ export const updateProposalStatusApi = async (proposalId: string, status: any) =
 
 // ─── saveProposalApi ──────────────────────────────────────────────────────────
 export async function saveProposalApi(proposal: any) {
-  return apiPost<any>(`/proposals/${proposal.leadId}/save`, { content: proposal.content });
+  return apiPost<any>('/proposals', {
+    leadId: proposal.leadId,
+    title: proposal.title,
+    content: proposal.content,
+    status: proposal.status ?? 'draft',
+  });
 }
 
 // ─── deleteProposalApi ────────────────────────────────────────────────────────
@@ -68,15 +73,26 @@ export async function updateLeadStage(leadId: string, stage: string) {
 
 // ─── Outreach helpers ─────────────────────────────────────────────────────────
 export async function generateOutreach(leadId: string, customPrompt?: string) {
-  return apiPost<any>(`/leads/${leadId}/outreach/generate`, { instructions: customPrompt });
+  const res = await apiPost<any>(`/leads/${leadId}/outreach`, { instructions: customPrompt });
+  return {
+    ...res,
+    subject: res.outreachSubject ?? '',
+    body: res.outreachBody ?? '',
+    generatedAt: new Date().toISOString(),
+  };
 }
 
+/** Sends the outreach email for real (through Resend) and marks the lead contacted. */
 export async function sendOutreach(leadId: string, message: any, recipientEmail: string) {
-  return apiPost<any>(`/leads/${leadId}/outreach/send`, { message, recipientEmail });
+  return apiPost<any>(`/leads/${leadId}/send-outreach`, {
+    subject: message.subject,
+    body: message.body,
+    recipient_email: recipientEmail,
+  });
 }
 
 export async function saveDraft(leadId: string, draft: any) {
-  return apiPost<any>(`/leads/${leadId}/outreach/draft`, {
+  return apiPost<any>(`/leads/${leadId}/save-draft`, {
     subject: draft.subject,
     body: draft.body,
   });

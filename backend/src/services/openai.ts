@@ -11,6 +11,7 @@
  */
 
 import { z } from 'zod';
+import { GROUNDING_RULES } from './evidence';
 import {
   createAiClient,
   getApiKey,
@@ -269,15 +270,18 @@ export const scoreLead = async (
 ): Promise<ScoreOutput | null> => {
   const result = await callAiProvider(
     'ScoreLead',
-    'You are an AI lead scoring engine. Output JSON only matching: {"overall_score": 0-100, "digital_presence_gap": 0-10, "category_fit": 0-10, "review_activity": 0-10, "market_density": 0-10, "competitor_presence": 0-10, "ai_reasoning": "..."}',
-    `Evaluate this business as a potential client for web development, digital transformation, or software services.
+    'You are a lead scoring engine. Output JSON only matching: {"overall_score": 0-100, "digital_presence_gap": 0-10, "category_fit": 0-10, "review_activity": 0-10, "market_density": 0-10, "competitor_presence": 0-10, "ai_reasoning": "..."}',
+    `Estimate how likely this local business is to need web or digital services.
 
-Business Name: ${businessName}
+Facts (the only information available):
+Business name: ${businessName}
 Category: ${category}
-Address: ${address}
-Has Website: ${hasWebsite ? 'Yes' : 'No'}
+Address: ${address || 'unknown'}
+Has a website: ${hasWebsite ? 'yes' : 'no'}
 
-Score the lead based on their likely need for digital services. Provide a structured JSON response.`,
+You have NO data on reviews, nearby businesses or competitors, so set review_activity, market_density and competitor_presence to 0.
+Base overall_score, digital_presence_gap and category_fit only on the facts above.
+ai_reasoning: one or two sentences that mention only these facts — never invent ratings, reviews or numbers.`,
     ScoreSchema
   );
 
@@ -288,27 +292,27 @@ Score the lead based on their likely need for digital services. Provide a struct
   return result.data;
 };
 
+/**
+ * Outreach email built only from audited facts.
+ * `evidence` comes from buildEvidence(); `instructions` is optional extra guidance from the user.
+ */
 export const generateOutreach = async (
   businessName: string,
-  category: string,
-  scoreReasoning: string
+  evidence: string,
+  opts: { senderName?: string; instructions?: string } = {}
 ): Promise<OutreachOutput | null> => {
   const result = await callAiProvider(
     'Outreach',
-    'You are a B2B sales copywriter. Output JSON only: {"subject": "...", "body": "...", "follow_up": "...", "whatsapp_body": "..."}',
-    `Write a personalized cold outreach package for this business owner offering software & web development services.
+    `You write short, honest cold emails from a freelancer or small agency to a local business owner. Output JSON only: {"subject": "...", "body": "...", "follow_up": "...", "whatsapp_body": "..."}\n${GROUNDING_RULES}`,
+    `Facts:
+${evidence}
 
-Business Name: ${businessName}
-Category: ${category}
-Reasoning: ${scoreReasoning}
-
-Generate:
-1. Email subject
-2. Email body
-3. Follow-up email
-4. Short WhatsApp message
-
-Return JSON: {"subject": "...", "body": "...", "follow_up": "...", "whatsapp_body": "..."}`,
+Write:
+1. subject — under 60 characters, specific to one real problem from the facts.
+2. body — 90 to 150 words. Point out one or two real problems from the facts, say plainly what you would build or fix, and end with a low-pressure question. ${opts.senderName ? `Sign off as ${opts.senderName}.` : 'End without a signature name.'}
+3. follow_up — a 40–70 word follow-up email for a week later.
+4. whatsapp_body — under 300 characters.
+${opts.instructions ? `\nExtra instructions from the sender: ${opts.instructions}` : ''}`,
     OutreachResponseSchema
   );
 
@@ -319,28 +323,26 @@ Return JSON: {"subject": "...", "body": "...", "follow_up": "...", "whatsapp_bod
   return result.data;
 };
 
+/** Proposal whose scope is limited to problems the audit actually found. */
 export const generateProposal = async (
   businessName: string,
-  category: string,
-  address: string,
-  phone?: string,
-  websiteUrl?: string,
-  aiAnalysis?: string,
-  rawOsmTags?: Record<string, unknown>
+  evidence: string,
+  opts: { senderName?: string } = {}
 ): Promise<{ title: string; content: string } | null> => {
   const result = await callAiProvider(
     'Proposal',
-    'You are a professional business consultant. Output JSON only: {"title": "...", "content": "..."}',
-    `Write a customized software/web services proposal for:
+    `You are a web and digital services consultant writing a proposal for a local business. Output JSON only: {"title": "...", "content": "..."}\n${GROUNDING_RULES}`,
+    `Facts:
+${evidence}
 
-Business: ${businessName}
-Category: ${category}
-Address: ${address}
-Phone: ${phone || 'N/A'}
-Website: ${websiteUrl || 'None'}
-Analysis: ${aiAnalysis || ''}
-
-Return JSON: {"title": "...", "content": "...markdown content..."}`,
+Write a proposal in markdown with these sections:
+## What we found — only the problems listed in the facts, in plain words.
+## What we recommend — one solution per problem (e.g. new mobile-friendly website, online booking, contact form, HTTPS, Google Business profile set-up). Explain the benefit to this business without numbers you were not given.
+## Scope of work — a short checklist of deliverables.
+## Timeline & price — write "To be agreed after a short call" (no figures).
+## Next step — invite a 15-minute call.
+${opts.senderName ? `Prepared by: ${opts.senderName}.` : ''}
+title: e.g. "Website & online booking proposal for ${businessName}".`,
     ProposalResponseSchema
   );
 

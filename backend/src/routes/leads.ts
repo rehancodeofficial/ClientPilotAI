@@ -10,6 +10,8 @@ import { performDigitalAudit } from '../services/audit';
 import { analyzeBusinessOpportunity } from '../services/opportunity';
 import { benchmarkCompetitors } from '../services/competitors';
 import { respondWithError, normalizeError } from '../lib/errors';
+import { evidenceForLead, senderNameFor } from '../services/evidence';
+import { resend, sendEmail, getOutreachAddress, getOutreachEmailHtml } from '../services/email';
 
 
 const router = Router();
@@ -436,7 +438,12 @@ router.post('/:id/outreach', async (req, res) => {
     console.log(`[Outreach:${id}] → Sending outreach prompt to the AI provider...`);
 
     // ── Step 4: Call the AI provider ───────────────────────────────────
-    const outreach = await generateOutreach(lead.business_name, lead.category, reasoning);
+    const evidence = await evidenceForLead(lead);
+    const instructions = typeof req.body?.instructions === 'string' ? req.body.instructions.slice(0, 500) : undefined;
+    const outreach = await generateOutreach(lead.business_name, evidence, {
+      senderName: await senderNameFor(user.sub),
+      instructions,
+    });
 
     if (!outreach) {
       console.error(
@@ -826,7 +833,9 @@ router.post('/:id/prepare', async (req, res) => {
       if (force || !alreadyHasOutreach) {
         console.log(`[Prepare:${id}] → Requesting outreach from the AI provider...`);
         try {
-          const outreach = await generateOutreach(lead.business_name, lead.category, aiReasoning);
+          const outreach = await generateOutreach(lead.business_name, await evidenceForLead(lead), {
+            senderName: await senderNameFor(user.sub),
+          });
           if (outreach) {
             updates.outreach_subject = outreach.subject;
             updates.outreach_body = outreach.body;
@@ -867,15 +876,9 @@ router.post('/:id/prepare', async (req, res) => {
       if (force || !alreadyHasProposal) {
         console.log(`[Prepare:${id}] → Requesting proposal from the AI provider...`);
         try {
-          const proposal = await generateProposal(
-            lead.business_name,
-            lead.category,
-            lead.address || '',
-            lead.phone || undefined,
-            lead.website_url || undefined,
-            (lead.lead_scores as { ai_reasoning?: string }[])?.[0]?.ai_reasoning,
-            (lead.raw_osm_tags as Record<string, unknown>) || {}
-          );
+          const proposal = await generateProposal(lead.business_name, await evidenceForLead(lead), {
+            senderName: await senderNameFor(user.sub),
+          });
           if (proposal) {
             updates.proposal_content = proposal.content;
             updates.proposal_status = 'draft';
@@ -958,20 +961,28 @@ router.post('/:id/prepare', async (req, res) => {
   }
 });
 
-// POST /api/leads/:id/send-outreach — mark outreach as sent and advance pipeline stage
+// POST /api/leads/:id/send-outreach — send the outreach email for real (Resend),
+// then record it and advance the pipeline. Nothing is marked "sent" unless the
+// provider accepted the message.
+const SendOutreachSchema = z.object({
+  subject: z.string().trim().min(1, 'Subject is required').max(200),
+  body: z.string().trim().min(20, 'The message is too short to send').max(10000),
+  recipient_email: z.string().trim().email('Enter a valid recipient email address'),
+});
+
 router.post('/:id/send-outreach', async (req, res) => {
   const user = req.user!;
   try {
     const { id } = req.params;
-    const { subject, body, recipient_email } = req.body as {
-      subject?: string;
-      body?: string;
-      recipient_email?: string;
-    };
+    const parsed = SendOutreachSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid message', code: 'VALIDATION_FAILED' });
+    }
+    const { subject, body, recipient_email } = parsed.data;
 
     const { data: profile } = await supabaseAdmin
       .from('profiles')
-      .select('workspace_id')
+      .select('workspace_id, full_name')
       .eq('id', user.sub)
       .single();
 
@@ -979,33 +990,67 @@ router.post('/:id/send-outreach', async (req, res) => {
       return res.status(403).json({ error: 'No workspace found' });
     }
 
-    const now = new Date().toISOString();
-    const updates: Record<string, unknown> = {
-      outreach_status: 'sent',
-      outreach_sent_at: now,
-      updated_at: now,
-    };
+    const { data: lead } = await supabaseAdmin
+      .from('leads')
+      .select('id')
+      .eq('id', id)
+      .eq('workspace_id', profile.workspace_id)
+      .maybeSingle();
+    if (!lead) return res.status(404).json({ error: 'Lead not found in your workspace' });
 
-    if (subject) updates.outreach_subject = subject;
-    if (body) updates.outreach_body = body;
+    if (!resend) {
+      return res.status(503).json({
+        error: 'Email sending is not configured on the server (RESEND_API_KEY). Nothing was sent.',
+        code: 'EMAIL_NOT_CONFIGURED',
+      });
+    }
+
+    const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(user.sub);
+    const senderEmail = authUser?.user?.email ?? undefined;
+    const senderName = (profile.full_name || authUser?.user?.user_metadata?.full_name || '').toString().replace(/[<>"]/g, '').trim();
+    const fromAddress = getOutreachAddress();
+    const from = senderName ? `${senderName} <${fromAddress}>` : fromAddress;
+
+    const now = new Date().toISOString();
+    let providerId: string | undefined;
+    try {
+      const result = await sendEmail({
+        to: recipient_email,
+        subject,
+        text: body,
+        html: getOutreachEmailHtml(body),
+        from,
+        replyTo: senderEmail,
+      });
+      providerId = result.id ?? undefined;
+    } catch (sendErr) {
+      await supabaseAdmin
+        .from('outreach_messages')
+        .update({ status: 'failed', updated_at: now })
+        .eq('lead_id', id);
+      const reason = sendErr instanceof Error ? sendErr.message : String(sendErr);
+      return res.status(502).json({ error: `The email was not sent: ${reason}`, code: 'SEND_FAILED' });
+    }
 
     const { data: updatedLead, error } = await supabaseAdmin
       .from('leads')
-      .update(updates)
+      .update({
+        outreach_status: 'sent',
+        outreach_sent_at: now,
+        outreach_subject: subject,
+        outreach_body: body,
+        updated_at: now,
+      })
       .eq('id', id)
       .eq('workspace_id', profile.workspace_id)
       .select()
       .single();
-
     if (error) throw error;
 
-    // Update outreach_messages record as well
     await supabaseAdmin
       .from('outreach_messages')
-      .update({ status: 'sent', updated_at: now })
-      .eq('lead_id', id);
+      .upsert({ lead_id: id, subject, content: body, status: 'sent', updated_at: now }, { onConflict: 'lead_id' });
 
-    // Advance pipeline stage to 'contacted'
     await supabaseAdmin.from('pipeline_stages').insert({
       lead_id: id,
       workspace_id: profile.workspace_id,
@@ -1013,11 +1058,7 @@ router.post('/:id/send-outreach', async (req, res) => {
       changed_by: user.sub,
     });
 
-    res.json({
-      lead: updatedLead,
-      sent_to: recipient_email || null,
-      sent_at: now,
-    });
+    res.json({ lead: updatedLead, sent_to: recipient_email, sent_at: now, provider_id: providerId ?? null, reply_to: senderEmail ?? null });
   } catch (err: unknown) {
     respondWithError(res, err, 'POST /api/leads/:id/send-outreach');
   }

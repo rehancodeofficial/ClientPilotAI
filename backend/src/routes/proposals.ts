@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
 import { generateProposal } from '../services/openai';
+import { evidenceForLead, senderNameFor } from '../services/evidence';
 import { respondWithError } from '../lib/errors';
 
 const router = Router();
@@ -128,18 +129,10 @@ router.post('/generate', async (req, res) => {
 
     console.log(`[Proposals:generate] Lead loaded: "${lead.business_name}" | Calling the AI provider...`);
 
-    const aiAnalysisText = lead.lead_scores?.[0]?.ai_reasoning || 'Lacks professional digital presence.';
-    const rawTags = (lead.raw_osm_tags as Record<string, unknown>) || {};
-
-    const proposal = await generateProposal(
-      lead.business_name,
-      lead.category,
-      lead.address || '',
-      lead.phone || undefined,
-      lead.website_url || undefined,
-      aiAnalysisText,
-      rawTags
-    );
+    const evidence = await evidenceForLead(lead);
+    const proposal = await generateProposal(lead.business_name, evidence, {
+      senderName: await senderNameFor(req.user!.sub),
+    });
 
     if (!proposal) {
       console.error(`[Proposals:generate] ❌ AI returned null for "${lead.business_name}". Check [AI:Proposal] logs above.`);
