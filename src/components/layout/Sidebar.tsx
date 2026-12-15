@@ -49,6 +49,7 @@ const workspaceGroup = {
 const systemGroupUser = {
   label: 'SYSTEM',
   items: [
+    { to: '/app/settings', label: 'Workspace & Team', icon: Settings, end: false },
     { to: '/app/profile', label: 'Profile Settings', icon: UserCog, end: false },
   ],
 }
@@ -56,7 +57,7 @@ const systemGroupUser = {
 const systemGroupAdmin = {
   label: 'SYSTEM',
   items: [
-    { to: '/app/settings', label: 'Workspace Settings', icon: Settings, end: false },
+    { to: '/app/settings', label: 'Workspace & Team', icon: Settings, end: false },
     { to: '/app/profile', label: 'Profile Settings', icon: UserCog, end: false },
   ],
 }

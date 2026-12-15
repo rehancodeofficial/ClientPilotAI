@@ -1,8 +1,6 @@
 import React, { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useInView } from 'framer-motion'
-import { PublicNavbar } from '@/components/layout/PublicNavbar'
-import { PublicFooter } from '@/components/layout/PublicFooter'
 import {
   ArrowRight, Search, Globe, Brain, Target,
   Mail, Code2, Terminal, ChevronRight,
@@ -343,204 +341,21 @@ function StepRow({ step, idx }: { step: typeof steps[0]; idx: number }) {
   )
 }
 
-export function HowItWorksPage() {
+/** The six-step workflow, shown on the Features page. */
+export function HowItWorksTimeline() {
   return (
-    <div
-      className="min-h-screen overflow-x-hidden"
-      style={{ background: 'var(--bg)', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}
-    >
-      <PublicNavbar />
-
-      {/* Hero */}
-      <section style={{ position: 'relative', padding: '100px 24px 80px', overflow: 'hidden', borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
-        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', top: -80, right: '15%', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle, rgba(76,192,43,0.12) 0%, transparent 70%)' }} />
-          <div style={{ position: 'absolute', bottom: -60, left: '10%', width: 380, height: 380, borderRadius: '50%', background: 'radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%)' }} />
-          <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(rgba(0,0,0,0.07) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
+    <section id="how-it-works" style={{ padding: '80px 24px', scrollMarginTop: 80 }}>
+      <div style={{ maxWidth: 960, margin: '0 auto' }}>
+        <div style={{ marginBottom: 48 }}>
+          <p className="font-mono text-[11px] uppercase tracking-widest text-ash-subheading mb-3">How it works</p>
+          <h2 className="text-3xl sm:text-4xl font-normal tracking-tight font-heading text-charcoal-body">
+            From local business to signed client, in six steps.
+          </h2>
         </div>
-
-        <div style={{ maxWidth: 1100, margin: '0 auto', position: 'relative', zIndex: 1 }}>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08, duration: 0.65, ease: EASE }}
-            className="text-5xl sm:text-6xl lg:text-[72px] font-normal tracking-tight leading-[1.04] text-charcoal-body font-heading mb-5 max-w-4xl"
-          >
-            Six steps. One intelligent workflow.
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.16, duration: 0.55, ease: EASE }}
-            style={{ fontSize: 16, color: '#5c5c5b', maxWidth: 560, lineHeight: 1.7, margin: '0 0 36px' }}
-          >
-            ClientPilot replaces hours of manual research with a fully automated pipeline — from discovery to signed proposal.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.24 }}
-            style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}
-          >
-            <Link
-              to="/signup"
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 8,
-                padding: '0 28px', height: 48, borderRadius: 999,
-                background: '#141414', color: '#fff',
-                fontSize: 14, fontWeight: 600, textDecoration: 'none',
-              }}
-            >
-              Start Free <ArrowRight size={15} />
-            </Link>
-            <Link
-              to="/features"
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 8,
-                padding: '0 24px', height: 48, borderRadius: 999,
-                background: '#fff', color: '#292929',
-                fontSize: 14, fontWeight: 500, textDecoration: 'none',
-                border: '1px solid rgba(0,0,0,0.1)',
-              }}
-            >
-              All Features
-            </Link>
-          </motion.div>
-
-          {/* Step quick-nav */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.38 }}
-            className="flex flex-wrap gap-2 mt-10"
-          >
-            {steps.map((s) => (
-              <a
-                key={s.num}
-                href={`#step-${s.num}`}
-                className="px-4 py-1.5 rounded-full text-xs font-medium bg-white/80 border border-black/8 text-[#4a4a49] hover:bg-white hover:text-graphite-ink transition-all no-underline inline-flex items-center gap-1.5"
-              >
-                <span className="font-mono text-[10px] text-ash-subheading">{s.num}</span>
-                {s.short}
-                <ChevronRight size={10} />
-              </a>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Timeline */}
-      <section style={{ padding: '80px 24px' }}>
-        <div style={{ maxWidth: 960, margin: '0 auto' }}>
-          {steps.map((step, idx) => (
-            <StepRow key={step.num} step={step} idx={idx} />
-          ))}
-        </div>
-      </section>
-
-      {/* Light stats strip */}
-      <section style={{ background: '#ffffff', padding: '64px 24px', borderTop: '1px solid rgba(0,0,0,0.06)', borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
-        <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 24 }}>
-            {[
-              { value: '6', label: 'Workflow steps', sub: 'end-to-end' },
-              { value: '7', label: 'Analysis signals', sub: 'per business' },
-              { value: '<2 min', label: 'Discovery to insight', sub: 'fully automated' },
-              { value: '100%', label: 'Human-reviewed', sub: 'before sending' },
-            ].map((stat, i) => (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.07, duration: 0.5, ease: EASE }}
-                style={{ textAlign: 'center', padding: '28px 16px' }}
-              >
-                <div style={{ fontSize: 42, fontWeight: 800, letterSpacing: '-0.04em', color: '#141414', fontFamily: 'var(--font-heading)', marginBottom: 6 }}>
-                  {stat.value}
-                </div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#292929', marginBottom: 2 }}>
-                  {stat.label}
-                </div>
-                <div style={{ fontSize: 11, color: '#8f8f8e', fontFamily: 'monospace' }}>
-                  {stat.sub}
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Light CTA Banner */}
-      <section style={{ padding: '80px 24px' }}>
-        <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            style={{
-              position: 'relative', borderRadius: 28, overflow: 'hidden',
-              background: '#ffffff', padding: '72px 48px', textAlign: 'center',
-              border: '1px solid rgba(0,0,0,0.08)',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.04)',
-            }}
-          >
-            <div style={{ position: 'absolute', top: -60, right: -60, width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle, rgba(76,192,43,0.12) 0%, transparent 70%)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -60, left: -60, width: 240, height: 240, borderRadius: '50%', background: 'radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%)', pointerEvents: 'none' }} />
-            <div style={{ position: 'relative', zIndex: 1 }}>
-              <div style={{
-                display: 'inline-flex', alignItems: 'center', gap: 8,
-                background: '#dbdbd2', border: '1px solid rgba(0,0,0,0.08)',
-                borderRadius: 999, padding: '5px 14px',
-                fontSize: 10, fontFamily: 'monospace', letterSpacing: '1px',
-                color: '#6f6f6e', marginBottom: 24,
-              }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4cc02b', display: 'inline-block' }} />
-                FREE TO START
-              </div>
-              <h2 style={{
-                fontSize: 'clamp(2rem, 4vw, 3.2rem)', fontWeight: 800, letterSpacing: '-0.04em',
-                color: '#141414', fontFamily: 'var(--font-heading)', margin: '0 0 16px', lineHeight: 1.1,
-              }}>
-                Start your first discovery<br />in minutes.
-              </h2>
-              <p style={{ fontSize: 15, color: '#5c5c5b', maxWidth: 460, margin: '0 auto 36px', lineHeight: 1.6 }}>
-                Free to start. No credit card. See real results before you commit to a plan.
-              </p>
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <Link
-                  to="/signup"
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 8,
-                    padding: '0 32px', height: 50, borderRadius: 999,
-                    background: '#141414', color: '#fff',
-                    fontSize: 14, fontWeight: 700, textDecoration: 'none',
-                  }}
-                >
-                  Start Free Now <ArrowRight size={15} />
-                </Link>
-                <Link
-                  to="/pricing"
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 8,
-                    padding: '0 28px', height: 50, borderRadius: 999,
-                    background: '#fff', color: '#292929',
-                    fontSize: 14, fontWeight: 500, textDecoration: 'none',
-                    border: '1px solid rgba(0,0,0,0.1)',
-                  }}
-                >
-                  View Pricing
-                </Link>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      <PublicFooter />
-    </div>
+        {steps.map((step, idx) => (
+          <StepRow key={step.num} step={step} idx={idx} />
+        ))}
+      </div>
+    </section>
   )
 }

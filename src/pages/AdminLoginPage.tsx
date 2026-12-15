@@ -12,7 +12,6 @@ import {
   Loader2,
   AlertCircle,
   KeyRound,
-  Sparkles,
   ArrowLeft,
   Server
 } from 'lucide-react'
@@ -23,8 +22,8 @@ export function AdminLoginPage() {
   const setUserRole = useAppStore((s) => s.setUserRole)
   const setUserEmail = useAppStore((s) => s.setUserEmail)
 
-  const [identifier, setIdentifier] = useState('admin@clientpilot.ai')
-  const [password, setPassword] = useState('Admin@ClientPilot2026!')
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -82,12 +81,6 @@ export function AdminLoginPage() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleQuickFill = () => {
-    setIdentifier('admin@clientpilot.ai')
-    setPassword('Admin@ClientPilot2026!')
-    setError(null)
   }
 
   return (
@@ -373,7 +366,7 @@ export function AdminLoginPage() {
                 autoComplete="username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="admin@clientpilot.ai or admin"
+                placeholder="Administrator email"
                 disabled={loading || success}
                 style={{
                   width: '100%',
@@ -415,25 +408,6 @@ export function AdminLoginPage() {
               >
                 Admin Security Password
               </label>
-              <button
-                type="button"
-                onClick={handleQuickFill}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  color: '#206312',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <Sparkles size={11} color="#4AC329" />
-                Fill Default
-              </button>
             </div>
             <div style={{ position: 'relative' }}>
               <div

@@ -28,7 +28,7 @@ export function PublicFooter() {
             </Link>
             {/* Stone Pill Secondary Button */}
             <Link
-              to="/how-it-works"
+              to="/features#how-it-works"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 h-12 rounded-full text-sm font-medium text-charcoal-body bg-frosted-white border border-black/10 hover:bg-[#fcfaf5] transition-all shadow-xs"
             >
               See How It Works
@@ -53,7 +53,7 @@ export function PublicFooter() {
             </Link>
 
             <p className="text-sm text-slate-caption max-w-sm leading-relaxed">
-              AI-powered client acquisition and digital intelligence for modern software agencies.
+              Find local businesses that need a better website, and win them as clients — for freelancers and agencies.
             </p>
 
             <div className="pt-2 text-xs font-normal text-charcoal-body flex items-center gap-2">
@@ -66,21 +66,18 @@ export function PublicFooter() {
           <div className="space-y-3">
             <h4 className="text-xs font-medium uppercase tracking-wider text-charcoal-body">Product</h4>
             <ul className="space-y-2 text-sm text-slate-caption">
-              <li><Link to="/product" className="hover:text-charcoal-body transition-colors">Product Overview</Link></li>
               <li><Link to="/features" className="hover:text-charcoal-body transition-colors">Features</Link></li>
-              <li><Link to="/solutions" className="hover:text-charcoal-body transition-colors">Solutions</Link></li>
-              <li><Link to="/how-it-works" className="hover:text-charcoal-body transition-colors">How It Works</Link></li>
+              <li><Link to="/features#how-it-works" className="hover:text-charcoal-body transition-colors">How It Works</Link></li>
               <li><Link to="/pricing" className="hover:text-charcoal-body transition-colors">Pricing</Link></li>
             </ul>
           </div>
 
           {/* Resources */}
           <div className="space-y-3">
-            <h4 className="text-xs font-medium uppercase tracking-wider text-charcoal-body">Resources</h4>
+            <h4 className="text-xs font-medium uppercase tracking-wider text-charcoal-body">Company</h4>
             <ul className="space-y-2 text-sm text-slate-caption">
-              <li><Link to="/resources" className="hover:text-charcoal-body transition-colors">Resources</Link></li>
-              <li><Link to="/faq" className="hover:text-charcoal-body transition-colors">FAQ</Link></li>
-              <li><Link to="/contact" className="hover:text-charcoal-body transition-colors">Contact</Link></li>
+              <li><Link to="/pricing#faq" className="hover:text-charcoal-body transition-colors">FAQ</Link></li>
+              <li><Link to="/about#contact" className="hover:text-charcoal-body transition-colors">Contact</Link></li>
               <li><Link to="/about" className="hover:text-charcoal-body transition-colors">About Us</Link></li>
             </ul>
           </div>

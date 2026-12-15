@@ -79,9 +79,10 @@ export const adminMiddleware = async (req: Request, res: Response, next: NextFun
       return res.status(401).json({ error: 'Unauthorized: User session missing' });
     }
 
-    // Demo admin bypass
-    if (user.is_demo && user.role === 'admin') {
-      return next();
+    // Demo tokens are issued without a credential, so they never carry admin
+    // rights, whatever role they claim.
+    if (user.is_demo) {
+      return res.status(403).json({ error: 'Access denied: Admin role required' });
     }
 
     const { data: profile, error } = await supabaseAdmin

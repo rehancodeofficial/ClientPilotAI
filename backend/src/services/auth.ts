@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { supabaseAdmin } from '../lib/supabase';
 import { env } from '../lib/env';
+import { defaultPlanFor } from '../lib/plans';
 import { sendEmail, getOtpEmailTemplate, getWelcomeEmailTemplate, getPasswordResetEmailTemplate } from './email';
 
 const BCRYPT_ROUNDS = 12;
@@ -17,7 +18,7 @@ export interface CustomAuthMetadata {
   is_active: boolean;
   full_name: string;
   role: 'admin' | 'user' | 'client';
-  account_type?: 'agency' | 'freelancer' | 'client';
+  account_type?: 'agency' | 'freelancer';
   otp_hash?: string | null;
   otp_expires_at?: number | null;
   otp_attempts?: number;
@@ -132,7 +133,7 @@ export async function registerUser({
   fullName: string;
   email: string;
   password: string;
-  accountType?: 'agency' | 'freelancer' | 'client';
+  accountType?: 'agency' | 'freelancer';
 }) {
   const normalizedEmail = email.trim().toLowerCase();
   const existing = await findUserByEmail(normalizedEmail);
@@ -370,6 +371,23 @@ export async function verifyEmailOtp({
     workspaceId = prof?.workspace_id;
   }
 
+  // First verification: put the new workspace on the plan matching the account
+  // type chosen at sign-up. Only a workspace this user owns and that is still on
+  // the default plan is touched, so an invited member or a plan an admin already
+  // granted is never overwritten.
+  if (workspaceId) {
+    const targetPlan = defaultPlanFor(customAuth.account_type);
+    if (targetPlan !== 'free') {
+      const { error: planError } = await supabaseAdmin
+        .from('workspaces')
+        .update({ plan: targetPlan })
+        .eq('id', workspaceId)
+        .eq('owner_id', user.id)
+        .eq('plan', 'free');
+      if (planError) console.error('[Auth] Could not set initial plan (non-fatal):', planError.message);
+    }
+  }
+
   // Idempotent welcome email dispatch
   if (!customAuth.welcome_email_sent) {
     try {
@@ -477,8 +495,33 @@ export async function resendEmailOtp(email: string) {
   return { success: true, message: 'A new 6-digit verification code has been sent.' };
 }
 
-export const DEFAULT_ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@clientpilot.ai';
-export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@ClientPilot2026!';
+/**
+ * Optional built-in administrator, configured only through the environment.
+ *
+ * There is deliberately no fallback: when ADMIN_EMAIL or ADMIN_PASSWORD is not
+ * set, the built-in account does not exist and administrators sign in with a
+ * real account whose profile role is "admin" (see scripts/setup-admin.ts).
+ * Earlier versions fell back to hard-coded passwords that were published in the
+ * repository, which let anyone sign in as administrator.
+ */
+const ENV_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const ENV_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const MIN_ENV_ADMIN_PASSWORD_LENGTH = 12;
+
+/** Constant-time string comparison, so response timing does not leak the password. */
+function safeEqual(a: string, b: string): boolean {
+  const ha = crypto.createHash('sha256').update(a).digest();
+  const hb = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+function matchesEnvAdmin(email: string, password: string): boolean {
+  if (!ENV_ADMIN_EMAIL || ENV_ADMIN_PASSWORD.length < MIN_ENV_ADMIN_PASSWORD_LENGTH) return false;
+  // Evaluate both comparisons so a wrong email and a wrong password take the same time.
+  const emailOk = safeEqual(email, ENV_ADMIN_EMAIL);
+  const passwordOk = safeEqual(password, ENV_ADMIN_PASSWORD);
+  return emailOk && passwordOk;
+}
 
 /**
  * Direct Administrator Authentication (No signup required)
@@ -491,21 +534,8 @@ export async function loginAdmin({
   password: string;
 }) {
   const normalized = email.trim().toLowerCase();
-  const isAdminIdentifier =
-    normalized === 'admin' ||
-    normalized === 'admin@clientpilot.ai' ||
-    normalized === 'admin@clientpilotai.com' ||
-    normalized === DEFAULT_ADMIN_EMAIL.toLowerCase();
 
-  const isMatchingPassword =
-    password === DEFAULT_ADMIN_PASSWORD ||
-    password === 'Admin@ClientPilot2026!' ||
-    password === 'ClientPilotAdmin2026!' ||
-    password === 'Client@123' ||
-    password === 'Admin123!Client' ||
-    password === 'admin123456';
-
-  if (!isAdminIdentifier || !isMatchingPassword) {
+  if (!matchesEnvAdmin(normalized, password)) {
     // If not matching preconfigured admin credentials, try looking up admin user in db
     const { user, profile } = await findUserByEmail(normalized);
     if (user) {
@@ -552,7 +582,7 @@ export async function loginAdmin({
     // Ensure profile row exists for admin foreign keys
     await supabaseAdmin.from('profiles').upsert({
       id: adminId,
-      email: 'admin@clientpilot.ai',
+      email: ENV_ADMIN_EMAIL,
       role: 'admin',
       full_name: 'System Administrator',
       workspace_id: adminWorkspaceId,
@@ -563,7 +593,7 @@ export async function loginAdmin({
 
   const session = createAuthSessionToken({
     id: adminId,
-    email: 'admin@clientpilot.ai',
+    email: ENV_ADMIN_EMAIL,
     role: 'admin',
     fullName: 'System Administrator',
     workspaceId: adminWorkspaceId,
@@ -574,7 +604,7 @@ export async function loginAdmin({
     expiresIn: session.expiresIn,
     user: {
       id: adminId,
-      email: 'admin@clientpilot.ai',
+      email: ENV_ADMIN_EMAIL,
       fullName: 'System Administrator',
       role: 'admin',
       workspaceId: adminWorkspaceId,
@@ -594,12 +624,9 @@ export async function loginWithPassword({
 }) {
   const normalizedEmail = email.trim().toLowerCase();
 
-  // If administrator credentials, handle directly via loginAdmin
-  if (
-    normalizedEmail === 'admin' ||
-    normalizedEmail === 'admin@clientpilot.ai' ||
-    normalizedEmail === 'admin@clientpilotai.com'
-  ) {
+  // The environment-configured administrator has no database row, so route it
+  // through loginAdmin; every other account is checked against the database.
+  if (ENV_ADMIN_EMAIL && normalizedEmail === ENV_ADMIN_EMAIL) {
     try {
       return await loginAdmin({ email, password });
     } catch {

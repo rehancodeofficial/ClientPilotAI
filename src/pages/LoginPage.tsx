@@ -140,7 +140,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [accountType, setAccountType] = useState<'agency' | 'freelancer' | 'client'>('agency')
+  const [accountType, setAccountType] = useState<'agency' | 'freelancer'>('agency')
 
   const [otpStep, setOtpStep] = useState(false)
   const [otpCode, setOtpCode] = useState(['', '', '', '', '', ''])
@@ -1195,11 +1195,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           {/* Upwork-style Account Type Selector */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <label className="auth-label" style={{ margin: 0 }}>Join as</label>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                               {[
                                 { id: 'agency' as const, label: 'Agency', desc: 'Grow client revenue & manage team' },
                                 { id: 'freelancer' as const, label: 'Freelancer', desc: 'Solo audit & prospecting' },
-                                { id: 'client' as const, label: 'Client', desc: 'Review audit & proposal' },
                               ].map((t) => (
                                 <button
                                   key={t.id}

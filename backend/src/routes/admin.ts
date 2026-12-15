@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { supabaseAdmin } from '../lib/supabase';
+import { PLANS, isPlan, seatLimitFor, accountTypeFor } from '../lib/plans';
 import { respondWithError } from '../lib/errors';
 
 const router = Router();
@@ -296,8 +297,8 @@ router.patch('/users/:id/role', async (req, res) => {
   const { role } = req.body;
   const caller = req.user!;
 
-  if (role !== 'admin' && role !== 'user' && role !== 'client') {
-    return res.status(400).json({ error: 'Invalid role. Must be admin, user, or client.' });
+  if (role !== 'admin' && role !== 'user') {
+    return res.status(400).json({ error: 'Invalid role. Must be admin or user.' });
   }
 
   // Guard against self-demotion
@@ -321,6 +322,51 @@ router.patch('/users/:id/role', async (req, res) => {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`Error updating role for user ${id}:`, message);
+    res.status(500).json({ error: message });
+  }
+});
+
+// PATCH /api/admin/workspaces/:id/plan
+// Plans are granted by an admin (no self-serve billing). The plan decides the
+// account type: free/starter are single-seat freelancer workspaces, agency/pro/
+// enterprise are multi-seat agency workspaces.
+router.patch('/workspaces/:id/plan', async (req, res) => {
+  const { id } = req.params;
+  const { plan } = req.body ?? {};
+
+  if (!isPlan(plan)) {
+    return res.status(400).json({ error: `Invalid plan. Must be one of: ${PLANS.join(', ')}.` });
+  }
+
+  try {
+    const limit = seatLimitFor(plan);
+    if (limit !== null) {
+      const { count, error: countError } = await supabaseAdmin
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('workspace_id', id);
+      if (countError) throw countError;
+      if ((count ?? 0) > limit) {
+        return res.status(409).json({
+          error: `This workspace has ${count} members; the ${plan} plan allows ${limit}. Remove members first.`,
+          code: 'SEATS_EXCEEDED',
+        });
+      }
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('workspaces')
+      .update({ plan })
+      .eq('id', id)
+      .select('id, name, owner_id, plan, created_at')
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Workspace not found' });
+    res.json({ workspace: { ...data, seatLimit: limit, accountType: accountTypeFor(plan) } });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`Error updating plan for workspace ${id}:`, message);
     res.status(500).json({ error: message });
   }
 });

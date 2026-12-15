@@ -11,19 +11,14 @@ interface NavItem {
 
 const navLinks: NavItem[] = [
   { label: 'Home', href: '/' },
-  { label: 'Product', href: '/product' },
-  { label: 'About', href: '/about' },
   { label: 'Features', href: '/features' },
-  { label: 'Solutions', href: '/solutions' },
-  { label: 'How It Works', href: '/how-it-works' },
   { label: 'Pricing', href: '/pricing' },
-  { label: 'Resources', href: '/resources' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'About', href: '/about' },
 ]
 
 const extraMobileLinks = [
-  { label: 'FAQ', href: '/faq', icon: HelpCircle },
-  { label: 'Contact', href: '/contact', icon: Mail },
+  { label: 'FAQ', href: '/pricing#faq', icon: HelpCircle },
+  { label: 'Contact', href: '/about#contact', icon: Mail },
 ]
 
 export function PublicNavbar() {

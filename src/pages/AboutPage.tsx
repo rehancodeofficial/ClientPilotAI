@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
+import { ContactSection } from '@/components/marketing/ContactSection'
 import { ArrowRight, Heart, Globe, Wand2, Layers, Cpu, Compass, CheckCircle2, Search, Shield, Zap, Star } from 'lucide-react'
 
 const fadeUp = {
@@ -240,7 +241,7 @@ export function AboutPage() {
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </Link>
                 <Link
-                  to="/how-it-works"
+                  to="/features#how-it-works"
                   className="inline-flex items-center justify-center gap-2 px-6 h-12 rounded-full text-sm font-normal text-white border border-white/20 hover:border-white/40 hover:bg-white/5 transition-all duration-200 w-full sm:w-auto text-center"
                 >
                   <span>See How It Works</span>
@@ -444,40 +445,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="py-20 bg-[#F5F7F5]">
-        <div className="max-w-300 mx-auto px-4 sm:px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="p-10 sm:p-16 rounded-2xl bg-graphite-ink text-white text-center space-y-6"
-          >
-            <h2 className="text-3xl sm:text-4xl font-normal tracking-tight font-heading">
-              Join the agencies finding better clients.
-            </h2>
-            <p className="text-white/60 max-w-md mx-auto text-base">
-              Start free. No credit card required.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link
-                to="/signup"
-                className="inline-flex items-center gap-2 px-8 h-12 rounded-full text-sm text-graphite-ink bg-white hover:bg-[#F5F7F5] transition-all"
-              >
-                Start Free
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/contact"
-                className="inline-flex items-center gap-2 px-8 h-12 rounded-full text-sm text-white border border-white/20 hover:border-white/40 transition-all"
-              >
-                Talk to Us
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
+      <ContactSection />
 
       <PublicFooter />
     </div>

@@ -306,7 +306,7 @@ export function LandingPage() {
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
-                  to="/how-it-works"
+                  to="/features#how-it-works"
                   className="inline-flex items-center justify-center gap-2 px-7 h-12 rounded-full text-sm font-normal text-charcoal-body bg-white/80 backdrop-blur-sm border border-black/10 hover:bg-white hover:scale-[1.02] active:scale-[0.98] transition-all"
                 >
                   <span>See How It Works</span>
@@ -692,7 +692,7 @@ export function LandingPage() {
                 className="mt-10"
               >
                 <Link
-                  to="/how-it-works"
+                  to="/features#how-it-works"
                   className="inline-flex items-center gap-2 px-6 h-11 rounded-full text-sm font-normal text-white bg-graphite-ink hover:bg-charcoal-body transition-all"
                 >
                   See full walkthrough
@@ -769,113 +769,51 @@ export function LandingPage() {
 
      
 
-      {/* ── 8. PRICING ──────────────────────────────────────────────────── */}
+      {/* ── 7. WHO IT'S FOR ───────────────────────────────────────────── */}
       <section id="pricing" className="py-20 bg-white border-b border-black/10">
         <div className="max-w-300 mx-auto px-4 sm:px-6">
-          <div className="max-w-2xl mb-14">
-            <motion.h2
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="text-3xl sm:text-4xl font-normal text-charcoal-body font-heading tracking-tight mb-3"
-            >
-              Start finding better opportunities.
-            </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-base text-slate-caption"
-            >
-              Clear, transparent pricing with no hidden fees.
-            </motion.p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {/* Tiers */}
+          <h2 className="text-3xl sm:text-4xl font-normal text-charcoal-body font-heading tracking-tight mb-10 max-w-2xl">
+            Built for freelancers and agencies.
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {[
               {
-                name: 'Free', price: '$0', sub: 'For exploring ClientPilot.', features: ['Business discovery', 'Website analysis', 'Opportunities'],
-                cta: 'Start Free', ctaLink: '/signup', featured: false, delay: 0
+                name: 'Freelancer',
+                desc: 'One account for one person. Find local businesses, audit their website and send a proposal yourself.',
+                points: ['1 seat', 'Free to start', 'AI outreach on Freelancer Pro'],
               },
               {
-                name: 'Starter', price: '$19', sub: 'For freelancers and small agencies.', features: ['Higher discovery limits', 'Website intelligence', 'Outreach drafts'],
-                cta: 'Start Starter', ctaLink: '/signup', featured: false, delay: 0.05
+                name: 'Agency',
+                desc: 'One workspace for your whole team. Share leads and pipeline, and add members up to your plan’s seat limit.',
+                points: ['5 seats on Agency, 25 on Agency Pro', 'Shared pipeline & lead assignment', 'Owner manages the team'],
               },
-              {
-                name: 'Agency', price: '$49', sub: 'For growing agencies.', features: ['Multiple users', 'Advanced intelligence', 'Developer handoff'],
-                cta: 'Start Agency', ctaLink: '/signup', featured: true, delay: 0.1, badge: 'Most Popular'
-              },
-              {
-                name: 'Pro', price: '$99', sub: 'For established sales teams.', features: ['Automation & API access', 'Webhooks', 'Priority support'],
-                cta: 'Start Pro', ctaLink: '/signup', featured: false, delay: 0.15
-              },
-              {
-                name: 'Enterprise', price: 'Custom', sub: 'For larger organizations.', features: ['Configurable limits & SSO', 'Dedicated SLA', 'Custom integrations'],
-                cta: 'Contact Sales', ctaLink: '/contact', featured: false, delay: 0.2
-              },
-            ].map((tier) => (
-              <motion.div
-                key={tier.name}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: tier.delay, ease: [0.22, 1, 0.36, 1] }}
-                whileHover={{ y: -4 }}
-                className={`relative p-6 sm:p-7 rounded-2xl border flex flex-col justify-between transition-all duration-200 ${
-                  tier.featured
-                    ? 'bg-[#eaf5e7] border-lime-pulse/40 shadow-[0_8px_30px_rgba(76,192,43,0.12)]'
-                    : 'bg-linen-canvas border-black/8 hover:border-black/15 shadow-sm'
-                }`}
-              >
-                {tier.badge && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10">
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-graphite-ink text-white text-[11px] font-medium tracking-wide shadow-md whitespace-nowrap">
-                      <Zap className="w-3 h-3 text-white fill-white" />
-                      {tier.badge}
-                    </span>
-                  </div>
-                )}
-
-                <div>
-                  <h3 className="text-lg font-normal text-charcoal-body font-heading">{tier.name}</h3>
-                  <div className="text-3xl font-normal text-charcoal-body font-mono my-3">
-                    {tier.price}
-                    {tier.price !== '$0' && tier.price !== 'Custom' && (
-                      <span className="text-xs text-slate-caption font-sans ml-0.5">/mo</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-caption mb-5 leading-relaxed">{tier.sub}</p>
-                  <ul className="space-y-2.5 text-xs text-[#5c5c5b] mb-6">
-                    {tier.features.map((f) => (
-                      <li key={f} className="flex items-center gap-2">
-                        <Check className={`w-3.5 h-3.5 shrink-0 ${tier.featured ? 'text-[#2e7d1b]' : 'text-lime-pulse'}`} />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+            ].map((t) => (
+              <div key={t.name} className="rounded-2xl border border-black/10 bg-linen-canvas p-7 flex flex-col">
+                <h3 className="text-xl font-heading text-graphite-ink mb-2">{t.name}</h3>
+                <p className="text-sm text-slate-caption leading-relaxed mb-5">{t.desc}</p>
+                <ul className="space-y-2 mb-6 text-sm text-charcoal-body">
+                  {t.points.map((p) => (
+                    <li key={p} className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-lime-pulse shrink-0" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
                 <Link
-                  to={tier.ctaLink}
-                  className={`w-full py-2.5 rounded-full text-xs font-medium text-center transition-all duration-150 hover:scale-[1.02] active:scale-[0.98] shadow-sm ${
-                    tier.featured
-                      ? 'text-white bg-graphite-ink hover:bg-charcoal-body'
-                      : 'text-charcoal-body bg-warm-stone hover:bg-quartz'
-                  }`}
+                  to="/signup"
+                  className="mt-auto inline-flex items-center justify-center h-11 rounded-full bg-graphite-ink text-white text-sm font-semibold"
                 >
-                  {tier.cta}
+                  Sign up as {t.name}
                 </Link>
-              </motion.div>
+              </div>
             ))}
           </div>
-
-          <motion.div
-            initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-            transition={{ delay: 0.3 }}
-            className="mt-8 text-center text-xs text-ash-subheading"
-          >
-            The free tier is available now. Paid plans are in development — join the waitlist.
-          </motion.div>
+          <p className="text-sm text-slate-caption mt-6">
+            <Link to="/pricing" className="underline underline-offset-2 text-charcoal-body">See plans and pricing</Link>
+          </p>
         </div>
       </section>
+
 
       <PublicFooter />
     </div>

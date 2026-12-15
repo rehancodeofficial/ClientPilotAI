@@ -1,7 +1,5 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { PublicNavbar } from '@/components/layout/PublicNavbar'
-import { PublicFooter } from '@/components/layout/PublicFooter'
 import {
   CheckCircle2,
   AlertCircle,
@@ -22,7 +20,8 @@ const fadeUp = {
   }),
 }
 
-export function ContactPage() {
+/** Contact form + direct channels, shown on the About page at #contact. */
+export function ContactSection() {
   const [category, setCategory] = useState('Sales')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -86,42 +85,9 @@ export function ContactPage() {
   }
 
   return (
-    <div className="min-h-screen bg-warm-ivory text-charcoal-body font-sans selection:bg-lime-green selection:text-rich-black overflow-x-hidden">
-      <PublicNavbar />
-
-      {/* Hero Section with Ambient Green Glow */}
-      <section className="relative py-20 sm:py-28 border-b border-black/10 overflow-hidden bg-warm-ivory">
-        {/* Soft Ambient Background Elements */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-lime-green/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-lime-green/5 rounded-full blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 max-w-300 mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-3xl mx-auto space-y-4">
-            <motion.h1
-              variants={fadeUp}
-              custom={0.05}
-              initial="hidden"
-              animate="visible"
-              className="text-5xl sm:text-6xl lg:text-[72px] font-normal text-graphite-ink tracking-tight font-heading leading-[1.04]"
-            >
-              Let’s talk about your agency’s pipeline.
-            </motion.h1>
-
-            <motion.p
-              variants={fadeUp}
-              custom={0.15}
-              initial="hidden"
-              animate="visible"
-              className="text-base sm:text-lg text-muted-gray max-w-2xl mx-auto leading-relaxed"
-            >
-              Have questions about ClientPilot, our intelligence methodology, pricing tiers, or custom API volume? Connect directly with our team.
-            </motion.p>
-          </div>
-        </div>
-      </section>
-
+    <>
       {/* Main Content: Form + Value & Direct Channels */}
-      <section className="py-16 sm:py-24 bg-warm-ivory">
+      <section id="contact" style={{ scrollMarginTop: 80 }} className="py-16 sm:py-24 bg-warm-ivory">
         <div className="max-w-300 mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             
@@ -360,7 +326,6 @@ export function ContactPage() {
         </div>
       </section>
 
-      <PublicFooter />
-    </div>
+    </>
   )
 }

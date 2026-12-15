@@ -4,10 +4,16 @@ import { CookieBanner } from '@/components/ui/CookieBanner'
 
 // ── Scroll to top on every route change ──────────────────────────────────────
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
+    if (hash) {
+      // Merged pages link to sections (e.g. /about#contact); wait a frame for them to render.
+      const id = hash.slice(1)
+      const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 60)
+      return () => window.clearTimeout(t)
+    }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-  }, [pathname])
+  }, [pathname, hash])
   return null
 }
 import { AppShell } from '@/components/layout/AppShell'
@@ -21,21 +27,9 @@ import { ProposalsPage } from '@/pages/ProposalsPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage'
 import { LandingPage } from '@/pages/LandingPage'
-import { ProductPage } from '@/pages/ProductPage'
 import { FeaturesPage } from '@/pages/FeaturesPage'
-import { SolutionsPage } from '@/pages/SolutionsPage'
-import { HowItWorksPage } from '@/pages/HowItWorksPage'
 import { PricingPage } from '@/pages/PricingPage'
 import { AboutPage } from '@/pages/AboutPage'
-import { ResourcesPage } from '@/pages/ResourcesPage'
-import { AgencyProspectingPlaybookArticle } from '@/pages/resources/AgencyProspectingPlaybookArticle'
-import { TechnicalAuditSignalsArticle } from '@/pages/resources/TechnicalAuditSignalsArticle'
-import { EvidenceBasedOutreachArticle } from '@/pages/resources/EvidenceBasedOutreachArticle'
-import { DeveloperReadyHandoffBriefsArticle } from '@/pages/resources/DeveloperReadyHandoffBriefsArticle'
-import { LocalSeoSchemaAnalysisArticle } from '@/pages/resources/LocalSeoSchemaAnalysisArticle'
-import { AiLeadQualificationFrameworkArticle } from '@/pages/resources/AiLeadQualificationFrameworkArticle'
-import { FaqPage } from '@/pages/FaqPage'
-import { ContactPage } from '@/pages/ContactPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { AdminLoginPage } from '@/pages/AdminLoginPage'
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from '@/pages/AuthFlowPages'
@@ -46,7 +40,6 @@ import { ProfilePage } from '@/pages/ProfilePage'
 import { MarketIntelligencePage } from '@/pages/MarketIntelligencePage'
 import { OpportunityZonesPage } from '@/pages/OpportunityZonesPage'
 import { IntelligenceEvaluationPage } from '@/pages/IntelligenceEvaluationPage'
-import { ClientPortalPage } from '@/pages/ClientPortalPage'
 import { useAppStore } from '@/store/useAppStore'
 
 // Role Guard for Admin Panel
@@ -66,21 +59,16 @@ function App() {
       <Routes>
         {/* ── Public marketing pages ─────────────────────────── */}
         <Route path="/" element={<LandingPage />} />
-        <Route path="/product" element={<ProductPage />} />
         <Route path="/features" element={<FeaturesPage />} />
-        <Route path="/solutions" element={<SolutionsPage />} />
-        <Route path="/how-it-works" element={<HowItWorksPage />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/resources" element={<ResourcesPage />} />
-        <Route path="/resources/agency-prospecting-playbook" element={<AgencyProspectingPlaybookArticle />} />
-        <Route path="/resources/technical-audit-signals" element={<TechnicalAuditSignalsArticle />} />
-        <Route path="/resources/evidence-based-outreach" element={<EvidenceBasedOutreachArticle />} />
-        <Route path="/resources/developer-ready-handoff-briefs" element={<DeveloperReadyHandoffBriefsArticle />} />
-        <Route path="/resources/local-seo-schema-analysis" element={<LocalSeoSchemaAnalysisArticle />} />
-        <Route path="/resources/ai-lead-qualification-framework" element={<AiLeadQualificationFrameworkArticle />} />
-        <Route path="/faq" element={<FaqPage />} />
-        <Route path="/contact" element={<ContactPage />} />
+        {/* Old pages, merged into the four above */}
+        <Route path="/product" element={<Navigate to="/features" replace />} />
+        <Route path="/solutions" element={<Navigate to="/features" replace />} />
+        <Route path="/how-it-works" element={<Navigate to="/features#how-it-works" replace />} />
+        <Route path="/contact" element={<Navigate to="/about#contact" replace />} />
+        <Route path="/faq" element={<Navigate to="/pricing#faq" replace />} />
+        <Route path="/resources/*" element={<Navigate to="/" replace />} />
 
         {/* ── Auth & Onboarding pages ────────────────────────── */}
         <Route path="/login" element={<LoginPage initialMode="login" />} />
@@ -109,11 +97,6 @@ function App() {
         <Route path="/cookies" element={<CookiePolicyPage />} />
         <Route path="/acceptable-use" element={<AcceptableUsePage />} />
 
-        {/* ── Client Portal (Outside /app shell for strict external persona) ── */}
-        <Route element={<AuthGuard />}>
-          <Route path="/portal" element={<ClientPortalPage />} />
-        </Route>
-
         {/* ── Protected app routes ───────────────────────────── */}
         <Route element={<AuthGuard />}>
           <Route element={<AppShell />}>
@@ -135,14 +118,7 @@ function App() {
                 </AdminGuard>
               }
             />
-            <Route
-              path="/app/settings"
-              element={
-                <AdminGuard>
-                  <SettingsPage />
-                </AdminGuard>
-              }
-            />
+            <Route path="/app/settings" element={<SettingsPage />} />
           </Route>
         </Route>
 

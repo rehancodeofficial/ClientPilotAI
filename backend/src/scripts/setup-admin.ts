@@ -1,11 +1,38 @@
 import { supabaseAdmin } from '../lib/supabase';
 
+/**
+ * Credentials come from the environment only. This script used to hard-code
+ * the passwords, which published them in the repository and reset the live
+ * accounts to them every time it ran.
+ *
+ *   SETUP_ADMIN_EMAIL / SETUP_ADMIN_PASSWORD   (required)
+ *   SETUP_USER_EMAIL  / SETUP_USER_PASSWORD    (optional standard test user)
+ */
+const MIN_PASSWORD_LENGTH = 12;
+
+function requireEnv(name: string): string {
+  const value = (process.env[name] || '').trim();
+  if (!value) {
+    console.error(`${name} is not set. Refusing to run without explicit credentials.`);
+    process.exit(1);
+  }
+  return value;
+}
+
+function checkPassword(name: string, value: string): void {
+  if (value.length < MIN_PASSWORD_LENGTH) {
+    console.error(`${name} must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    process.exit(1);
+  }
+}
+
 async function main() {
   console.log('Running Supabase admin setup script...');
   
   // 1. Provision Admin User
-  const adminEmail = 'admin@clientpilotai.com';
-  const adminPassword = 'Client@123';
+  const adminEmail = requireEnv('SETUP_ADMIN_EMAIL').toLowerCase();
+  const adminPassword = requireEnv('SETUP_ADMIN_PASSWORD');
+  checkPassword('SETUP_ADMIN_PASSWORD', adminPassword);
   
   console.log(`Checking if admin user ${adminEmail} exists...`);
   const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers();
@@ -98,9 +125,15 @@ async function main() {
     }
   }
   
-  // 2. Provision Demo Standard User
-  const demoEmail = 'user@clientpilotai.com';
-  const demoPassword = 'User@123';
+  // 2. Provision Demo Standard User (optional)
+  const demoEmail = (process.env.SETUP_USER_EMAIL || '').trim().toLowerCase();
+  const demoPassword = process.env.SETUP_USER_PASSWORD || '';
+  if (!demoEmail || !demoPassword) {
+    console.log('SETUP_USER_EMAIL / SETUP_USER_PASSWORD not set; skipping the standard test user.');
+    console.log('Admin setup completed successfully.');
+    return;
+  }
+  checkPassword('SETUP_USER_PASSWORD', demoPassword);
   
   console.log(`Checking if standard user ${demoEmail} exists...`);
   let demoUser = users.find(u => u.email?.toLowerCase() === demoEmail);

@@ -19,6 +19,7 @@
  * Idempotent: re-running updates in place rather than duplicating.
  */
 
+import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { assertRequiredEnv, env } from '../lib/env';
 
@@ -31,12 +32,18 @@ const admin = createClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
 export const DEMO_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 export const DEMO_WORKSPACE_NAME = 'Demo Workspace';
 
-/** Demo accounts. Passwords are overridable for a shared environment. */
+/**
+ * Demo accounts. The admin password has no fixed default: a fixed fallback in
+ * a public repository is a working admin credential for any project seeded
+ * without DEMO_ADMIN_PASSWORD. When unset, a random one is generated and
+ * printed once at the end of the run.
+ */
+const generatedAdminPassword = crypto.randomBytes(18).toString('base64url');
 export const DEMO_ACCOUNTS = [
   {
     key: 'admin' as const,
     email: (process.env.DEMO_ADMIN_EMAIL || 'demo-admin@clientpilot.test').toLowerCase(),
-    password: process.env.DEMO_ADMIN_PASSWORD || 'DemoAdmin!2026',
+    password: process.env.DEMO_ADMIN_PASSWORD || generatedAdminPassword,
     fullName: 'Demo Admin',
     role: 'admin',
   },
@@ -386,10 +393,12 @@ async function main() {
   for (const account of DEMO_ACCOUNTS) {
     console.log(`  ${account.role.padEnd(5)} ${account.email}`);
   }
+  if (!process.env.DEMO_ADMIN_PASSWORD) {
+    console.log(`\nGenerated demo admin password (shown once): ${generatedAdminPassword}`);
+  }
   console.log(
-    '\nPasswords come from DEMO_ADMIN_PASSWORD / DEMO_USER_PASSWORD, or the\n' +
-      'defaults in this script. Set them in the environment before seeding a\n' +
-      'shared or production project.'
+    '\nPasswords come from DEMO_ADMIN_PASSWORD / DEMO_USER_PASSWORD. Without\n' +
+      'DEMO_ADMIN_PASSWORD a random admin password is generated on each run.'
   );
 }
 

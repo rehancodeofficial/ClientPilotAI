@@ -54,7 +54,7 @@ const RegisterSchema = z.object({
   fullName: z.string().trim().min(1, 'Full name is required').max(100),
   email: z.string().trim().email('Invalid email address').max(255),
   password: z.string().min(6, 'Password must be at least 6 characters').max(128),
-  accountType: z.enum(['agency', 'freelancer', 'client']).optional(),
+  accountType: z.enum(['agency', 'freelancer']).optional(),
 });
 
 const VerifyEmailSchema = z.object({
@@ -368,7 +368,7 @@ const DEMO_TOKEN_TTL_SECONDS = 4 * 60 * 60; // 4 hours
 const isDemoAuthEnabled = (): boolean =>
   (process.env.ENABLE_DEMO_AUTH || '').trim().toLowerCase() === 'true';
 
-router.post('/demo', async (req, res) => {
+router.post('/demo', async (_req, res) => {
   if (!isDemoAuthEnabled()) {
     return res.status(404).json({
       error: 'Demo sign-in is not enabled on this server.',
@@ -376,7 +376,9 @@ router.post('/demo', async (req, res) => {
     });
   }
 
-  const role = req.body?.role === 'admin' ? 'admin' : 'user';
+  // Demo sign-in issues a token with no credential, so it only ever grants the
+  // standard "user" role. It used to honour `{ role: 'admin' }` from the request
+  // body, which handed full admin access to anyone who asked.
   const jwtSecret = env.supabaseJwtSecret;
   if (!jwtSecret) {
     return res.status(500).json({
@@ -384,25 +386,26 @@ router.post('/demo', async (req, res) => {
     });
   }
 
-  const demoEmail = role === 'admin' ? 'admin@clientpilotai.com' : 'user@clientpilotai.com';
+  const demoEmail = 'user@clientpilotai.com';
   const { profile } = await findUserByEmail(demoEmail);
 
   let userId = profile?.id;
   let workspaceId = profile?.workspace_id || DEMO_WORKSPACE_ID;
 
   if (!userId) {
-    // Check if seeded demo profile exists
     const { data: prof } = await supabaseAdmin
       .from('profiles')
       .select('id, email, role, workspace_id')
-      .eq('role', role)
+      .eq('role', 'user')
+      .eq('workspace_id', DEMO_WORKSPACE_ID)
+      .limit(1)
       .maybeSingle();
 
     if (prof) {
       userId = prof.id;
       workspaceId = prof.workspace_id || DEMO_WORKSPACE_ID;
     } else {
-      userId = role === 'admin' ? '00000000-0000-0000-0000-000000000002' : '00000000-0000-0000-0000-000000000003';
+      userId = '00000000-0000-0000-0000-000000000003';
     }
   }
 
@@ -410,8 +413,8 @@ router.post('/demo', async (req, res) => {
     sub: userId,
     email: demoEmail,
     role: 'authenticated',
-    app_metadata: { role },
-    user_metadata: { full_name: role === 'admin' ? 'Demo Admin' : 'Demo User' },
+    app_metadata: { role: 'user' },
+    user_metadata: { full_name: 'Demo User' },
     is_demo: true,
     demo_workspace_id: workspaceId,
     aud: 'authenticated',
@@ -425,7 +428,7 @@ router.post('/demo', async (req, res) => {
   return res.json({
     token,
     expiresIn: DEMO_TOKEN_TTL_SECONDS,
-    role,
+    role: 'user',
     workspaceId,
   });
 });

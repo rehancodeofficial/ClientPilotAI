@@ -3,7 +3,7 @@
  * Profile and workspace membership. Real data only — no fallbacks.
  */
 
-import { apiGet, apiPatch } from './client';
+import { apiDelete, apiGet, apiPatch, apiPost } from './client';
 
 export interface Profile {
   id: string;
@@ -26,6 +26,7 @@ export interface WorkspaceMember {
   role: string;
   created_at: string;
   last_sign_in_at: string | null;
+  is_owner?: boolean;
 }
 
 export interface Workspace {
@@ -34,6 +35,11 @@ export interface Workspace {
   plan?: 'free' | 'starter' | 'agency' | 'pro' | 'enterprise' | string;
   owner_id: string | null;
   created_at: string;
+  /** Follows from the plan: free/starter = freelancer (1 seat), agency/pro/enterprise = agency. */
+  accountType?: 'freelancer' | 'agency';
+  /** null = unlimited. */
+  seatLimit?: number | null;
+  seatsUsed?: number;
 }
 
 export async function getProfile(): Promise<Profile> {
@@ -53,7 +59,8 @@ export async function getWorkspace(): Promise<{ workspace: Workspace; isOwner: b
   return apiGet<{ workspace: Workspace; isOwner: boolean }>('/workspace');
 }
 
-export async function updateWorkspace(updates: { name?: string; plan?: string }): Promise<{ workspace: Workspace }> {
+/** Renames the workspace (owner only). Plans are granted by an admin, not here. */
+export async function updateWorkspace(updates: { name: string }): Promise<{ workspace: Workspace }> {
   return apiPatch<{ workspace: Workspace }>('/workspace', updates);
 }
 
@@ -62,3 +69,17 @@ export async function getWorkspaceMembers(): Promise<WorkspaceMember[]> {
   return members;
 }
 
+
+/** Owner adds a teammate to an agency workspace with a temporary password. */
+export async function addWorkspaceMember(input: {
+  fullName: string;
+  email: string;
+  password: string;
+}): Promise<WorkspaceMember> {
+  const { member } = await apiPost<{ member: WorkspaceMember }>('/workspace/members', input);
+  return member;
+}
+
+export async function removeWorkspaceMember(id: string): Promise<void> {
+  await apiDelete(`/workspace/members/${id}`);
+}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
+import { HowItWorksTimeline } from '@/components/marketing/HowItWorksTimeline'
 import {
   Search, Globe, Brain, Target, Mail, Code2,
   ArrowRight, Check, Zap, Shield, Users, BarChart2,
@@ -256,6 +257,8 @@ export function FeaturesPage() {
           </div>
         </div>
       </section>
+
+      <HowItWorksTimeline />
 
       {/* CTA band */}
       <section className="py-20 bg-[#F5F7F5]">

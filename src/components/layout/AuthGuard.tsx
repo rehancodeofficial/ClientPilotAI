@@ -44,7 +44,7 @@ export function AuthGuard() {
           user: {
             id: string
             email: string
-            role: 'admin' | 'user' | 'client'
+            role: 'admin' | 'user'
             fullName?: string
             avatarUrl?: string | null
           }

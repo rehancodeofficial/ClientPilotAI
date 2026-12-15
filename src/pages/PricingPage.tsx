@@ -13,117 +13,107 @@ const fadeUp = {
   })
 }
 
+// Two kinds of account. Freelancer plans are one person; agency plans add
+// team seats. Seat counts mirror backend/src/lib/plans.ts.
 const tiers = [
   {
-    name: 'Free',
+    name: 'Freelancer',
     price: { monthly: '$0', annual: '$0' },
-    sub: 'For exploring ClientPilot.',
+    sub: 'One person, getting started.',
     features: [
+      '1 seat',
       'Up to 50 businesses / month',
-      'Basic website analysis',
-      'Opportunity identification',
+      'Website audit & opportunity score',
       'Community support',
     ],
-    missing: ['Outreach generation', 'API access', 'Team features'],
+    missing: ['AI outreach drafts', 'Team seats'],
     cta: 'Start Free',
     ctaLink: '/signup',
     featured: false,
   },
   {
-    name: 'Starter',
+    name: 'Freelancer Pro',
     price: { monthly: '$19', annual: '$16' },
-    sub: 'For freelancers and small agencies.',
+    sub: 'For solo developers and designers.',
     features: [
+      '1 seat',
       'Up to 500 businesses / month',
-      'Full website intelligence',
-      'Outreach draft generation',
-      'Prospect scoring',
+      'AI outreach & proposals',
+      'Pipeline CRM',
       'Email support',
     ],
-    missing: ['Team workspaces', 'API access', 'Webhooks'],
-    cta: 'Join Waitlist',
-    ctaLink: '/contact',
+    missing: ['Team seats'],
+    cta: 'Get Started',
+    ctaLink: '/signup',
     featured: false,
   },
   {
     name: 'Agency',
     price: { monthly: '$49', annual: '$41' },
-    sub: 'For growing agencies ready to scale.',
+    sub: 'For small agency teams.',
     features: [
+      'Up to 5 team seats',
       'Up to 2,000 businesses / month',
-      'Full website intelligence',
-      'Advanced outreach generation',
-      'Team workspaces (up to 5 users)',
-      'Developer brief generation',
+      'AI outreach & proposals',
+      'Shared pipeline & lead assignment',
       'Priority support',
     ],
-    missing: ['API access', 'Webhooks'],
-    cta: 'Join Waitlist',
-    ctaLink: '/contact',
+    missing: [],
+    cta: 'Start as Agency',
+    ctaLink: '/signup',
     featured: true,
     badge: 'Most Popular',
   },
   {
-    name: 'Pro',
+    name: 'Agency Pro',
     price: { monthly: '$99', annual: '$83' },
-    sub: 'For established agencies and sales teams.',
+    sub: 'For larger agencies and sales teams.',
     features: [
+      'Up to 25 team seats',
       'Higher discovery limits',
-      'Full website intelligence',
-      'Advanced outreach generation',
-      'Team workspaces (unlimited users)',
-      'Developer brief generation',
-      'API access',
-      'Webhooks & integrations',
+      'Market intelligence & zones',
       'Priority support',
     ],
     missing: [],
-    cta: 'Join Waitlist',
-    ctaLink: '/contact',
+    cta: 'Contact Us',
+    ctaLink: '/about#contact',
     featured: false,
   },
   {
     name: 'Enterprise',
     price: { monthly: 'Custom', annual: 'Custom' },
-    sub: 'For larger organizations with custom needs.',
+    sub: 'Unlimited seats and custom limits.',
     features: [
+      'Unlimited team seats',
       'Unlimited businesses',
-      'Custom discovery limits',
-      'White-label options',
-      'SSO & SAML',
-      'Dedicated account manager',
-      'SLA guarantee',
-      'Custom integrations',
-      'Onboarding support',
+      'Dedicated support',
     ],
     missing: [],
-    cta: 'Contact Sales',
-    ctaLink: '/contact',
+    cta: 'Contact Us',
+    ctaLink: '/about#contact',
     featured: false,
   },
 ]
 
 const faqs = [
   {
-    q: 'Is there a free trial on paid plans?',
-    a: 'The free tier is available today with no card required. Paid plans are still in development — join the waitlist and we will contact you before they launch.'
+    q: 'Freelancer or Agency — which should I pick?',
+    a: 'Freelancer accounts are for one person. Agency accounts let the owner add teammates who share one workspace, pipeline and lead list, up to the seat limit of the plan.'
+  },
+  {
+    q: 'How do I upgrade?',
+    a: 'Contact us and we will move your workspace to the new plan. Your leads, pipeline and proposals stay exactly where they are.'
   },
   {
     q: 'What counts as a "business"?',
     a: 'A business is any company or organization you discover and analyze using ClientPilot. Your monthly limit resets at the start of each billing period.'
   },
-  {
-    q: 'Can I change plans at any time?',
-    a: 'Yes. You can upgrade or downgrade your plan at any time. Upgrades take effect immediately; downgrades take effect at the next billing cycle.'
-  },
+
   {
     q: 'What is included in website intelligence?',
     a: 'An audit of 7 digital presence signals: whether a website exists, HTTPS, mobile responsiveness, online booking, online ordering, a contact form, and social presence. Each finding is stored with the evidence behind it.'
   },
-  {
-    q: 'Do you offer annual billing discounts?',
-    a: 'Yes — choosing annual billing gives you approximately 15–20% off the monthly rate across all plans.'
-  },
+
   {
     q: 'What data does ClientPilot collect?',
     a: 'Only publicly available information about businesses — nothing private, and no personal data beyond what a business publishes itself. You can request deletion of your workspace and its data at any time.'
@@ -279,148 +269,13 @@ export function PricingPage() {
             className="mt-8 text-center text-xs text-ash-subheading space-y-1"
           >
             <p>The free tier is available now. Paid plans are in development and not yet purchasable.</p>
-            <p>Need something custom? <Link to="/contact" className="text-charcoal-body underline underline-offset-2">Contact our sales team</Link>.</p>
+            <p>Need something custom? <Link to="/about#contact" className="text-charcoal-body underline underline-offset-2">Contact our sales team</Link>.</p>
           </motion.div>
         </div>
       </section>
 
-      {/* Feature comparison (Responsive — No Horizontal Scroll on Mobile) */}
-      <section className="py-20 bg-white border-b border-black/10">
-        <div className="max-w-225 mx-auto px-4 sm:px-6">
-          <motion.h2
-            initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-            transition={{ duration: 0.55 }}
-            className="text-2xl sm:text-3xl font-normal text-charcoal-body font-heading mb-8 sm:mb-10 text-center"
-          >
-            What's included in each plan
-          </motion.h2>
-
-          {/* ── Mobile View: Plan Selector & Stacked Feature List (< md) ── */}
-          <div className="block md:hidden">
-            {/* Plan Selector Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-3 mb-6 no-scrollbar">
-              {tiers.map((t) => (
-                <button
-                  key={t.name}
-                  onClick={() => setSelectedMobilePlan(t.name)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
-                    selectedMobilePlan === t.name
-                      ? 'bg-graphite-ink text-white shadow-xs'
-                      : 'bg-linen-canvas text-charcoal-body border border-black/8 hover:bg-warm-stone'
-                  }`}
-                >
-                  {t.name} {t.badge && '★'}
-                </button>
-              ))}
-            </div>
-
-            {/* Selected Plan Details Card */}
-            <div className="p-6 rounded-2xl bg-[#f8f8f5] border border-black/8 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-black/8">
-                <div>
-                  <span className="text-xs font-mono text-ash-subheading uppercase">Selected Plan</span>
-                  <h3 className="text-lg font-semibold text-graphite-ink font-heading">{selectedMobilePlan}</h3>
-                </div>
-                <div className="text-right">
-                  <div className="text-xl font-mono font-bold text-graphite-ink">
-                    {annual
-                      ? tiers.find(t => t.name === selectedMobilePlan)?.price.annual
-                      : tiers.find(t => t.name === selectedMobilePlan)?.price.monthly}
-                  </div>
-                  <span className="text-[10px] text-slate-caption">
-                    {annual ? 'billed annually' : 'monthly'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Feature items */}
-              <div className="space-y-3 pt-1">
-                {[
-                  { label: 'Business discovery', key: 'discovery' },
-                  { label: 'Website intelligence', key: 'intel' },
-                  { label: 'Opportunity scoring', key: 'scoring' },
-                  { label: 'Outreach generation', key: 'outreach' },
-                  { label: 'Team workspaces', key: 'workspaces' },
-                  { label: 'Developer briefs', key: 'briefs' },
-                  { label: 'API access', key: 'api' },
-                  { label: 'Webhooks', key: 'webhooks' },
-                  { label: 'SSO / SAML', key: 'sso' },
-                  { label: 'Support', key: 'support' },
-                ].map((item, idx) => {
-                  const planIdx = ['Free', 'Starter', 'Agency', 'Pro', 'Enterprise'].indexOf(selectedMobilePlan)
-                  const values = [
-                    ['50 / month', 'Basic analysis', 'Included', 'Not included', 'Not included', 'Not included', 'Not included', 'Not included', 'Not included', 'Community support'],
-                    ['500 / month', 'All 7 signals', 'Included', 'Included', 'Not included', 'Not included', 'Not included', 'Not included', 'Not included', 'Standard email'],
-                    ['2,000 / month', 'All 7 signals', 'Included', 'Advanced AI drafts', 'Up to 5 seats', 'Included', 'Not included', 'Not included', 'Not included', 'Priority queue'],
-                    ['10,000 / month', 'All 7 signals', 'Included', 'Advanced AI drafts', 'Unlimited seats', 'Included', 'Full API access', 'Webhooks included', 'Not included', 'Priority queue'],
-                    ['Unlimited', 'All 7 signals', 'Included', 'Advanced AI drafts', 'Unlimited seats', 'Included', 'Custom rate limits', 'Custom pipelines', 'SSO / SAML', 'Dedicated manager'],
-                  ]
-                  const val = values[planIdx] ? values[planIdx][idx] : '—'
-                  const isIncluded = val !== 'Not included' && val !== '—'
-
-                  return (
-                    <div key={item.label} className="flex items-start justify-between gap-3 text-xs py-1.5 border-b border-black/4">
-                      <span className="text-[#5c5c5b]">{item.label}</span>
-                      <span className={`font-medium text-right ${isIncluded ? 'text-graphite-ink' : 'text-ash-subheading line-through'}`}>
-                        {val}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <Link
-                to={tiers.find(t => t.name === selectedMobilePlan)?.ctaLink || '/signup'}
-                className="block w-full py-3 rounded-xl text-center text-xs font-semibold bg-graphite-ink text-white hover:bg-charcoal-body transition-colors mt-4 no-underline"
-              >
-                Choose {selectedMobilePlan}
-              </Link>
-            </div>
-          </div>
-
-          {/* ── Desktop View: Full Table (>= md) ── */}
-          <div className="hidden md:block">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-black/8">
-                  <th className="text-left py-3 pr-4 text-charcoal-body font-normal w-48">Feature</th>
-                  {['Free', 'Starter', 'Agency', 'Pro', 'Enterprise'].map((t) => (
-                    <th key={t} className={`text-center py-3 px-2 font-normal ${t === 'Agency' ? 'text-charcoal-body bg-soft-sage/50 rounded-t-lg font-semibold' : 'text-slate-caption'}`}>{t}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-black/5">
-                {[
-                  { label: 'Business discovery', vals: ['50/mo', '500/mo', '2,000/mo', '10,000/mo', 'Unlimited'] },
-                  { label: 'Website intelligence', vals: ['Basic', '✓', '✓', '✓', '✓'] },
-                  { label: 'Opportunity scoring', vals: ['✓', '✓', '✓', '✓', '✓'] },
-                  { label: 'Outreach generation', vals: ['—', '✓', '✓', '✓', '✓'] },
-                  { label: 'Team workspaces', vals: ['—', '—', 'Up to 5', 'Unlimited', 'Unlimited'] },
-                  { label: 'Developer briefs', vals: ['—', '—', '✓', '✓', '✓'] },
-                  { label: 'API access', vals: ['—', '—', '—', '✓', '✓'] },
-                  { label: 'Webhooks', vals: ['—', '—', '—', '✓', '✓'] },
-                  { label: 'SSO / SAML', vals: ['—', '—', '—', '—', '✓'] },
-                  { label: 'Support', vals: ['Community', 'Email', 'Priority', 'Priority', 'Dedicated'] },
-                ].map((row) => (
-                  <tr key={row.label}>
-                    <td className="py-3 pr-4 text-charcoal-body text-xs">{row.label}</td>
-                    {row.vals.map((v, i) => (
-                      <td key={i} className={`py-3 px-2 text-center text-xs ${
-                        v === '—' ? 'text-pebble' : 'text-charcoal-body'
-                      } ${i === 2 ? 'bg-soft-sage/40 font-medium' : ''}`}>
-                        {v}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
       {/* FAQ */}
-      <section className="py-20 bg-warm-ivory border-b border-black/10">
+      <section id="faq" className="py-20 bg-warm-ivory border-b border-black/10">
         <div className="max-w-200 mx-auto px-4 sm:px-6">
           <motion.h2
             initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
@@ -492,7 +347,7 @@ export function PricingPage() {
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/contact"
+                to="/about#contact"
                 className="inline-flex items-center gap-2 px-8 h-12 rounded-full text-sm text-white border border-white/20 hover:border-white/40 transition-all"
               >
                 Talk to Sales
