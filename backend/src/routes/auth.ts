@@ -18,6 +18,19 @@ import {
 import { authMiddleware } from '../middleware/auth';
 import { signInWithProvider, oauthConfig } from '../services/oauth';
 
+/**
+ * Network failures to Supabase surface from fetch as a bare "fetch failed".
+ * Show people something they can act on instead.
+ */
+function friendlyError(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  if (/fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|network/i.test(message)) {
+    console.error('[auth] upstream unreachable:', message, (err as any)?.cause?.code ?? '');
+    return 'We could not reach our servers. Please try again in a minute.';
+  }
+  return message;
+}
+
 const router = Router();
 
 // ─── Rate Limiters ─────────────────────────────────────────────────────────────
@@ -115,7 +128,7 @@ router.post('/register', authLimiter, async (req, res) => {
       ...result,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     const code = (err as any)?.code || 'REGISTRATION_FAILED';
     const status = code === 'EMAIL_EXISTS' ? 409 : 500;
     res.status(status).json({ error: message, code });
@@ -142,7 +155,7 @@ router.post('/verify-email', otpLimiter, async (req, res) => {
       ...result,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     const code = (err as any)?.code || 'VERIFICATION_FAILED';
     const status = ['INVALID_OTP', 'OTP_EXPIRED', 'MAX_ATTEMPTS_EXCEEDED'].includes(code) ? 400 : 500;
     res.status(status).json({ error: message, code });
@@ -165,7 +178,7 @@ router.post('/resend-otp', resendLimiter, async (req, res) => {
     const result = await resendEmailOtp(parsed.data.email);
     res.status(200).json(result);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     const code = (err as any)?.code || 'RESEND_FAILED';
     const status = code === 'COOLDOWN_ACTIVE' ? 429 : 400;
     res.status(status).json({
@@ -197,7 +210,7 @@ router.post('/admin-login', authLimiter, async (req, res) => {
       ...result,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     res.status(401).json({
       error: message || 'Invalid administrator credentials.',
       code: 'INVALID_CREDENTIALS',
@@ -225,7 +238,7 @@ router.post('/login', authLimiter, async (req, res) => {
       ...result,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     const code = (err as any)?.code || 'LOGIN_FAILED';
     const status = code === 'EMAIL_NOT_VERIFIED' ? 403 : code === 'INVALID_CREDENTIALS' ? 401 : 500;
     res.status(status).json({
@@ -325,7 +338,7 @@ router.get('/me', authMiddleware, async (req, res) => {
       profile,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     res.status(500).json({ error: message, code: 'INTERNAL_ERROR' });
   }
 });
@@ -346,7 +359,7 @@ router.post('/forgot-password', authLimiter, async (req, res) => {
     const result = await requestPasswordReset(parsed.data.email);
     res.status(200).json(result);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     res.status(500).json({ error: message, code: 'RESET_REQUEST_FAILED' });
   }
 });
@@ -367,7 +380,7 @@ router.post('/reset-password', otpLimiter, async (req, res) => {
     const result = await resetPasswordWithOtp(parsed.data);
     res.status(200).json(result);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     const code = (err as any)?.code || 'PASSWORD_RESET_FAILED';
     const status = ['INVALID_RESET_CODE', 'CODE_EXPIRED', 'MAX_ATTEMPTS_EXCEEDED'].includes(code) ? 400 : 500;
     res.status(status).json({ error: message, code });
@@ -391,7 +404,7 @@ router.post('/change-password', authMiddleware, async (req, res) => {
     const result = await changeUserPassword(user.sub, parsed.data.newPassword);
     res.status(200).json(result);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = friendlyError(err);
     res.status(500).json({ error: message, code: 'PASSWORD_CHANGE_FAILED' });
   }
 });
