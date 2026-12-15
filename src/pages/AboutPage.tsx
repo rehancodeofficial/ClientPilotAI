@@ -65,21 +65,26 @@ export function AboutPage() {
         }
         visual={
           <div className="grid grid-cols-2 gap-4 max-w-md lg:ml-auto">
-            {[
-              ['/team/rehan.jpg', 'Rehan', 'bg-brand-mint', ''],
-              ['/team/wajiha.jpg', 'Wajiha', 'bg-brand-sky', 'translate-y-8'],
-              ['/team/umer.jpg', 'Umer', 'bg-brand-sun', ''],
-              ['', 'Laiba', 'bg-brand-rose', 'translate-y-8'],
-            ].map(([src, name, bg, shift]) => (
-              <div key={name} className={`rounded-3xl overflow-hidden aspect-square ${bg} ${shift} shadow-[0_20px_40px_-24px_rgba(15,26,20,0.4)] relative`}>
-                {src ? (
-                  <img src={src} alt={name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-5xl font-heading text-graphite-ink/40">{name[0]}</div>
-                )}
-                <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/90 text-xs font-medium text-graphite-ink">{name}</span>
-              </div>
-            ))}
+            <div className="col-span-2 rounded-3xl bg-graphite-ink p-6 text-white">
+              <p className="text-xs uppercase tracking-wide text-white/50 mb-2">Our mission</p>
+              <p className="text-xl font-heading leading-snug">Help freelancers and agencies find local businesses that need them — and show exactly why.</p>
+            </div>
+            <div className="rounded-3xl bg-brand-mint p-5">
+              <p className="text-4xl font-heading text-graphite-ink">7</p>
+              <p className="text-sm text-charcoal-body/70 mt-1">checks on every website</p>
+            </div>
+            <div className="rounded-3xl bg-brand-sky p-5">
+              <p className="text-4xl font-heading text-graphite-ink">0–100</p>
+              <p className="text-sm text-charcoal-body/70 mt-1">opportunity score</p>
+            </div>
+            <div className="rounded-3xl bg-brand-sun p-5">
+              <p className="text-lg font-heading text-graphite-ink">Public data only</p>
+              <p className="text-sm text-charcoal-body/70 mt-1">Nothing private is collected</p>
+            </div>
+            <div className="rounded-3xl bg-brand-rose p-5">
+              <p className="text-lg font-heading text-graphite-ink">Made in Pakistan</p>
+              <p className="text-sm text-charcoal-body/70 mt-1">For local businesses everywhere</p>
+            </div>
           </div>
         }
       />
