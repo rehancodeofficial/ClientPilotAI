@@ -3,6 +3,7 @@ import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
+import { PageHero } from '@/components/marketing/PageHero'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -19,38 +20,24 @@ function LegalHero({ badge, title, subtitle, date }: {
   date: string
 }) {
   return (
-    <section className="relative py-20 sm:py-28 border-b border-black/10 overflow-hidden bg-[#F5F7F5]">
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#4cc02b]/8 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-[#4cc02b]/5 rounded-full blur-2xl pointer-events-none" />
-      <div className="relative z-10 max-w-225 mx-auto px-4 sm:px-6">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#dbdbd2] border border-black/8 text-[#5c5c5b] text-xs font-mono mb-6"
-        >
-          
-          <span>{badge}</span>
-        </motion.div>
-        <motion.h1
-          variants={fadeUp} custom={0.05} initial="hidden" animate="visible"
-          className="text-4xl sm:text-5xl lg:text-[56px] font-normal tracking-[-0.01em] text-[#141414] font-heading leading-[1.08] mb-4"
-        >
-          {title}
-        </motion.h1>
-        <motion.p
-          variants={fadeUp} custom={0.12} initial="hidden" animate="visible"
-          className="text-base sm:text-lg text-[#5c5c5b] max-w-2xl leading-relaxed mb-4"
-        >
-          {subtitle}
-        </motion.p>
-        <motion.p
-          variants={fadeUp} custom={0.18} initial="hidden" animate="visible"
-          className="text-xs font-mono text-[#8f8f8e]"
-        >
-          {date}
-        </motion.p>
-      </div>
-    </section>
+    <PageHero
+      eyebrow={badge}
+      title={title}
+      subtitle={subtitle}
+      visual={
+        <div className="rounded-3xl bg-white border border-black/10 shadow-[0_30px_60px_-30px_rgba(15,26,20,0.35)] p-6 max-w-md lg:ml-auto">
+          <p className="text-xs font-mono uppercase tracking-wide text-slate-caption mb-4">{date}</p>
+          <div className="space-y-3">
+            {['We only use public business data', 'Your workspace data stays yours', 'Delete your account any time'].map((t) => (
+              <div key={t} className="flex items-center gap-3 rounded-xl bg-[#F6FAF4] px-4 py-3">
+                <span className="w-2 h-2 rounded-full bg-[#3FCB2A] shrink-0" />
+                <span className="text-sm text-graphite-ink">{t}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      }
+    />
   )
 }
 

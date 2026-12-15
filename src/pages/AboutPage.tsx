@@ -5,6 +5,7 @@ import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
 import { ContactSection } from '@/components/marketing/ContactSection'
 import { TeamSection } from '@/components/marketing/TeamSection'
+import { PageHero, heroPrimary, heroSecondary } from '@/components/marketing/PageHero'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -51,40 +52,37 @@ const founders = [
 export function AboutPage() {
   return (
     <div className="min-h-screen bg-[#F5F7F5] text-charcoal-body font-sans selection:bg-lime-pulse selection:text-white overflow-x-hidden">
-      <PublicNavbar />      {/* Hero */}
-      <section className="relative py-24 lg:py-32 border-b border-black/10 overflow-hidden bg-[#F5F7F5]">
-        {/* Background Image with refined gradient overlay */}
-        <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=2000&q=80"
-            alt="Agency Modern Workspace"
-            className="w-full h-full object-cover opacity-35 brightness-95"
-          />
-          <div className="absolute inset-0 bg-linear-to-b from-[#F5F7F5]/70 via-[#F5F7F5]/65 to-[#F5F7F5]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(76,192,43,0.12),transparent_50%)]" />
-        </div>
-
-        <div className="relative z-10 max-w-300 mx-auto px-4 sm:px-6">
-          <motion.h1
-            variants={fadeUp}
-            custom={0.05}
-            initial="hidden"
-            animate="visible"
-            className="text-5xl sm:text-6xl lg:text-[72px] font-normal tracking-tight text-charcoal-body font-heading leading-[1.04] max-w-3xl mb-6"
-          >
-            Giving every business a digital identity.
-          </motion.h1>
-          <motion.p
-            variants={fadeUp}
-            custom={0.15}
-            initial="hidden"
-            animate="visible"
-            className="text-lg text-[#5c5c5b] max-w-2xl leading-relaxed"
-          >
-            ClientPilot was built on a simple belief: every small business deserves a great digital presence — and the agencies that build those presences deserve better tools to find the people who need them.
-          </motion.p>
-        </div>
-      </section>
+      <PublicNavbar />
+      <PageHero
+        eyebrow="About us"
+        title="Giving every business a digital identity."
+        subtitle="Small businesses deserve a great online presence — and the people who build it deserve better tools to find them."
+        actions={
+          <>
+            <a href="#team" className={heroPrimary}>Meet the team</a>
+            <a href="#contact" className={heroSecondary}>Contact us</a>
+          </>
+        }
+        visual={
+          <div className="grid grid-cols-2 gap-4 max-w-md lg:ml-auto">
+            {[
+              ['/team/rehan.jpg', 'Rehan', 'bg-brand-mint', ''],
+              ['/team/wajiha.jpg', 'Wajiha', 'bg-brand-sky', 'translate-y-8'],
+              ['/team/umer.jpg', 'Umer', 'bg-brand-sun', ''],
+              ['', 'Laiba', 'bg-brand-rose', 'translate-y-8'],
+            ].map(([src, name, bg, shift]) => (
+              <div key={name} className={`rounded-3xl overflow-hidden aspect-square ${bg} ${shift} shadow-[0_20px_40px_-24px_rgba(15,26,20,0.4)] relative`}>
+                {src ? (
+                  <img src={src} alt={name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-5xl font-heading text-graphite-ink/40">{name[0]}</div>
+                )}
+                <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-white/90 text-xs font-medium text-graphite-ink">{name}</span>
+              </div>
+            ))}
+          </div>
+        }
+      />
 
       <TeamSection />
 

@@ -1,60 +1,51 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { PageHero, heroPrimary, heroSecondary } from '@/components/marketing/PageHero'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (delay = 0) => ({
-    opacity: 1, y: 0,
-    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as any, delay }
-  })
-}
 
 export function FeaturesPage() {
   return (
     <div className="min-h-screen bg-warm-ivory text-charcoal-body font-sans selection:bg-lime-green selection:text-rich-black overflow-x-hidden">
       <PublicNavbar />
 
-      {/* Hero */}
-      <section className="py-20 lg:py-28 bg-warm-ivory border-b border-black/10">
-        <div className="max-w-300 mx-auto px-4 sm:px-6">
-          <motion.h1
-            variants={fadeUp} custom={0.1}
-            initial="hidden" animate="visible"
-            className="text-5xl sm:text-6xl lg:text-[72px] font-normal tracking-tight text-charcoal-body font-heading leading-[1.04] max-w-3xl mb-6"
-          >
-            Everything you need to win local clients.
-          </motion.h1>
-          <motion.p
-            variants={fadeUp} custom={0.2}
-            initial="hidden" animate="visible"
-            className="text-lg text-slate-caption max-w-2xl leading-relaxed mb-8"
-          >
-            From finding a business to sending the proposal — in one place.
-          </motion.p>
-          <motion.div
-            variants={fadeUp} custom={0.3}
-            initial="hidden" animate="visible"
-            className="flex flex-col sm:flex-row gap-3"
-          >
-            <Link
-              to="/signup"
-              className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-full text-sm text-white bg-graphite-ink hover:bg-charcoal-body transition-all"
-            >
-              Start Free
-              
-            </Link>
-            <Link
-              to="/pricing"
-              className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-full text-sm text-charcoal-body bg-warm-stone hover:bg-quartz transition-all"
-            >
-              View Pricing
-            </Link>
-          </motion.div>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Features"
+        title="Everything you need to win local clients."
+        subtitle="From finding a business to sending the proposal — in one place."
+        actions={
+          <>
+            <Link to="/signup" className={heroPrimary}>Start free</Link>
+            <Link to="/pricing" className={heroSecondary}>View pricing</Link>
+          </>
+        }
+        visual={
+          <div className="rounded-3xl bg-white border border-black/10 shadow-[0_30px_60px_-30px_rgba(15,26,20,0.35)] p-5">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-medium text-graphite-ink">Restaurants · Lahore</p>
+              <span className="text-xs text-slate-caption">24 found</span>
+            </div>
+            <div className="space-y-2">
+              {[
+                ['Bundu Khan', 'No online ordering', 84, '#15803D'],
+                ['Café Aylanto', 'Not mobile friendly', 71, '#15803D'],
+                ['Monal Grill', 'No booking', 66, '#B45309'],
+                ['Spice Bazaar', 'All good', 22, '#6B7280'],
+              ].map(([n, gap, score, c]) => (
+                <div key={n as string} className="flex items-center gap-3 rounded-xl bg-[#F6FAF4] px-3 py-2.5">
+                  <span className="w-9 h-9 rounded-lg bg-white border border-black/8 flex items-center justify-center text-sm font-semibold text-graphite-ink">{(n as string)[0]}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-graphite-ink truncate">{n}</p>
+                    <p className="text-xs text-slate-caption">{gap}</p>
+                  </div>
+                  <span className="text-lg font-heading" style={{ color: c as string }}>{score}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        }
+      />
 
       {/* Feature tiles — one idea each, a small visual instead of a paragraph */}
       <section className="py-20 border-b border-black/10">

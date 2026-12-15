@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
+import { PageHero } from '@/components/marketing/PageHero'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -128,67 +129,56 @@ export function PricingPage() {
     <div className="min-h-screen bg-warm-ivory text-charcoal-body font-sans selection:bg-lime-green selection:text-rich-black overflow-x-hidden">
       <PublicNavbar />
 
-      {/* Hero */}
-      <section className="relative py-20 lg:py-28 border-b border-black/10 overflow-hidden bg-warm-ivory">
-        {/* Background Image with refined gradient overlay */}
-        <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=2000&q=80"
-            alt="Agency Growth"
-            className="w-full h-full object-cover opacity-10"
-          />
-          <div className="absolute inset-0 bg-linear-to-b from-warm-ivory/90 via-warm-ivory/85 to-warm-ivory" />
-          <div className="absolute top-0 right-1/4 w-96 h-96 bg-lime-green/15 rounded-full blur-3xl pointer-events-none" />
-        </div>
-
-        <div className="relative z-10 max-w-300 mx-auto px-4 sm:px-6 text-left">
-          <motion.h1
-            variants={fadeUp} custom={0.05}
-            initial="hidden" animate="visible"
-            className="text-5xl sm:text-6xl lg:text-[72px] font-normal tracking-tight text-graphite-ink font-heading leading-[1.04] max-w-3xl mb-6"
-          >
-            Clear pricing. No surprises.
-          </motion.h1>
-          <motion.p
-            variants={fadeUp} custom={0.15}
-            initial="hidden" animate="visible"
-            className="text-lg text-[#5c5c5b] max-w-xl leading-relaxed mb-8"
-          >
-            Start free today. Paid plans are in development — join the waitlist to hear when they launch.
-          </motion.p>
-
-          {/* Billing toggle */}
-          <motion.div
-            variants={fadeUp} custom={0.25}
-            initial="hidden" animate="visible"
-            className="flex items-center gap-3"
-          >
+      <PageHero
+        eyebrow="Pricing"
+        title="Clear pricing. No surprises."
+        subtitle="Start free today. Paid plans are in development — join the waitlist to hear when they launch."
+        actions={
+          <div className="inline-flex p-1 rounded-full bg-white border border-black/10">
             <button
               onClick={() => setAnnual(false)}
-              className={`px-4 py-2 rounded-full text-sm transition-all ${
-                !annual
-                  ? 'bg-graphite-ink text-white'
-                  : 'bg-warm-stone text-charcoal-body hover:bg-quartz'
-              }`}
+              className={`px-5 h-10 rounded-full text-sm transition-all ${!annual ? 'bg-graphite-ink text-white' : 'text-charcoal-body hover:bg-[#F1F8EF]'}`}
             >
               Monthly
             </button>
             <button
               onClick={() => setAnnual(true)}
-              className={`px-4 py-2 rounded-full text-sm transition-all flex items-center gap-2 ${
-                annual
-                  ? 'bg-graphite-ink text-white'
-                  : 'bg-warm-stone text-charcoal-body hover:bg-quartz'
-              }`}
+              className={`px-5 h-10 rounded-full text-sm transition-all flex items-center gap-2 ${annual ? 'bg-graphite-ink text-white' : 'text-charcoal-body hover:bg-[#F1F8EF]'}`}
             >
               Annual
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium transition-colors ${
-                annual ? 'bg-white/20 text-white' : 'bg-lime-pulse/15 text-[#2a7a18]'
-              }`}>Save 20%</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${annual ? 'bg-white/20 text-white' : 'bg-[#DDF5D2] text-[#2a7a18]'}`}>Save 20%</span>
             </button>
-          </motion.div>
-        </div>
-      </section>
+          </div>
+        }
+        visual={
+          <div className="grid grid-cols-2 gap-4">
+            <div className="rounded-3xl bg-brand-mint p-6 flex flex-col justify-between min-h-60">
+              <div>
+                <p className="text-sm font-medium text-graphite-ink">Freelancer</p>
+                <p className="text-xs text-charcoal-body/70">Just you</p>
+              </div>
+              <div>
+                <p className="text-5xl font-heading text-graphite-ink">$0</p>
+                <p className="text-xs text-charcoal-body/70 mt-1">Free to start</p>
+              </div>
+            </div>
+            <div className="rounded-3xl bg-graphite-ink p-6 flex flex-col justify-between min-h-60 translate-y-6">
+              <div>
+                <p className="text-sm font-medium text-white">Agency</p>
+                <p className="text-xs text-white/60">Up to 5 teammates</p>
+              </div>
+              <div>
+                <div className="flex -space-x-2 mb-4">
+                  {['#4ADE36', '#6D5BF5', '#F59E0B', '#E11D74', '#3B82F6'].map((c) => (
+                    <span key={c} className="w-8 h-8 rounded-full border-2 border-graphite-ink" style={{ background: c }} />
+                  ))}
+                </div>
+                <p className="text-xs text-white/60">Shared pipeline</p>
+              </div>
+            </div>
+          </div>
+        }
+      />
 
       {/* Pricing grid */}
       <section className="py-20 border-b border-black/10">
