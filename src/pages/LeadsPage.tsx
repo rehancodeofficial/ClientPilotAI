@@ -1,8 +1,5 @@
 import { useEffect, useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
-import {
-  Search, Star, Globe, Clock, ChevronUp, ChevronDown, Filter, ArrowUpDown,
-} from 'lucide-react'
 import { Input, Badge, Skeleton, Select } from '@/components/ui'
 import { getAllLeads } from '@/lib/apiClient'
 import { useAppStore } from '@/store/useAppStore'
@@ -16,8 +13,6 @@ const STAGE_COLORS: Record<PipelineStage, string> = {
   client: 'text-emerald-600 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-950 dark:border-emerald-800',
 }
 
-import { CAT_ICON } from '@/lib/icons';
-import { Store } from 'lucide-react';
 
 type SortKey = 'name' | 'score' | 'city' | 'pipelineStage' | 'discoveredAt'
 
@@ -90,9 +85,9 @@ export function LeadsPage() {
     return result
   }, [leads, search, stageFilter, scoreFilter, sortKey, sortDir])
 
-  const SortIcon = ({ k }: { k: SortKey }) => {
-    if (sortKey !== k) return <ArrowUpDown className="h-3 w-3 opacity-30" />
-    return sortDir === 'asc' ? <ChevronUp className="h-3 w-3 text-teal-500" /> : <ChevronDown className="h-3 w-3 text-teal-500" />
+  const SortMark = ({ k }: { k: SortKey }) => {
+    if (sortKey !== k) return null
+    return <span className="text-[10px]">{sortDir === 'asc' ? 'asc' : 'desc'}</span>
   }
 
   const ColHeader = ({ k, label }: { k: SortKey; label: string }) => (
@@ -102,7 +97,7 @@ export function LeadsPage() {
     >
       <div className="flex items-center gap-1.5">
         {label}
-        <SortIcon k={k} />
+        <SortMark k={k} />
       </div>
     </th>
   )
@@ -126,7 +121,7 @@ export function LeadsPage() {
       <div className="flex flex-wrap gap-3 items-center">
         {/* Search */}
         <div className="relative flex-1 min-w-[200px] max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+          
           <Input
             placeholder="Search businesses, cities..."
             value={search}
@@ -211,7 +206,6 @@ export function LeadsPage() {
                     {/* Name */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="text-base">{(() => { const Icon = CAT_ICON[lead.category] || Store; return <Icon className="h-5 w-5" />; })()}</span>
                         <div>
                           <p className="font-medium text-zinc-900 dark:text-zinc-100 text-sm leading-none">
                             {lead.name}
@@ -249,11 +243,11 @@ export function LeadsPage() {
                     <td className="px-4 py-3">
                       <Badge variant={lead.websiteStatus === 'none' ? 'warning' : lead.websiteStatus === 'outdated' ? 'secondary' : 'muted'}>
                         {lead.websiteStatus === 'none' ? (
-                          <><Globe className="h-3 w-3" /> None</>
+                          <> None</>
                         ) : lead.websiteStatus === 'outdated' ? (
-                          <><Clock className="h-3 w-3" /> Outdated</>
+                          <> Outdated</>
                         ) : (
-                          <><Globe className="h-3 w-3" /> Active</>
+                          <> Active</>
                         )}
                       </Badge>
                     </td>

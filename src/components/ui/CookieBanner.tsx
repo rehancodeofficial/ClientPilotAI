@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import { X, Cookie } from 'lucide-react'
 
 const STORAGE_KEY = 'clientpilot_cookie_consent'
 
@@ -43,13 +42,10 @@ export function CookieBanner() {
         >
           <div className="relative bg-white/95 backdrop-blur-xl border border-black/8 rounded-2xl shadow-2xl shadow-black/12 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
             {/* Icon */}
-            <div className="shrink-0 w-10 h-10 rounded-xl bg-lime-pulse/10 border border-lime-pulse/20 flex items-center justify-center">
-              <Cookie className="w-5 h-5 text-[#2a7a18]" />
-            </div>
 
             {/* Text */}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-charcoal-body leading-snug mb-0.5">
+              <p className="text-sm font-medium text-charcoal-body leading-snug mb-0.5 pr-12 sm:pr-0">
                 We use cookies to improve your experience
               </p>
               <p className="text-xs text-slate-caption leading-relaxed">
@@ -86,9 +82,9 @@ export function CookieBanner() {
               id="cookie-close-btn"
               onClick={decline}
               aria-label="Close cookie banner"
-              className="absolute top-3 right-3 w-6 h-6 flex items-center justify-center rounded-full text-slate-caption hover:text-charcoal-body hover:bg-pebble transition-all sm:hidden"
+              className="absolute top-3 right-3 px-2 h-6 flex items-center justify-center rounded-full text-[11px] font-semibold text-slate-caption hover:text-charcoal-body hover:bg-pebble transition-all sm:hidden"
             >
-              <X className="w-3.5 h-3.5" />
+              Close
             </button>
           </div>
         </motion.div>

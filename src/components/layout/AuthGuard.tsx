@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
 import { apiGet } from '@/api/client'
-import { Loader2 } from 'lucide-react'
 
 export function AuthGuard() {
   const [loading, setLoading] = useState(true)
@@ -83,7 +82,7 @@ export function AuthGuard() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-        <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
+        
       </div>
     )
   }

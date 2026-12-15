@@ -12,27 +12,6 @@ import {
   Skeleton,
   Textarea,
 } from '@/components/ui'
-import {
-  User,
-  Shield,
-  Key,
-  Save,
-  AlertTriangle,
-  CheckCircle2,
-  Upload,
-  Trash2,
-  Loader2,
-  Building2,
-  Globe,
-  Phone,
-  Mail,
-  Sparkles,
-  Lock,
-  ExternalLink,
-  ShieldAlert,
-  Radio,
-  Clock,
-} from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { getProfile, updateProfile, getWorkspace, updateWorkspace, type Profile } from '@/api/profile'
 
@@ -359,16 +338,16 @@ export function ProfilePage() {
             onClick={() => navigate('/app/admin')}
             className="clay-btn-primary gap-2 h-10 px-4 text-xs sm:text-sm shrink-0"
           >
-            <Shield className="w-4 h-4" />
+            
             <span>Open Admin Portal</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+            
           </Button>
         )}
       </div>
 
       {loadError && (
         <div className="flex items-start gap-2 p-4 rounded-xl clay-inset text-sm text-(--danger)">
-          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+          
           <div>
             <p className="font-semibold">Could not load complete profile</p>
             <p className="text-(--text-secondary) mt-0.5">{loadError}</p>
@@ -383,7 +362,7 @@ export function ProfilePage() {
           <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl">
             <CardHeader className="p-0 pb-5 border-b border-(--border-subtle)">
               <CardTitle className="text-base sm:text-lg flex items-center gap-2 font-bold text-(--text-primary)">
-                <User className="h-5 w-5 text-(--primary)" />
+                
                 Personal Profile & Photo
               </CardTitle>
             </CardHeader>
@@ -424,7 +403,7 @@ export function ProfilePage() {
                       </div>
                       {isUploadingAvatar && (
                         <div className="absolute inset-0 bg-black/40 rounded-2xl flex items-center justify-center">
-                          <Loader2 className="h-6 w-6 text-white animate-spin" />
+                          
                         </div>
                       )}
                     </div>
@@ -439,7 +418,7 @@ export function ProfilePage() {
 
                       <div className="flex items-center gap-3 flex-wrap pt-1">
                         <label className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold clay-btn-primary cursor-pointer transition-transform hover:scale-[1.02]">
-                          <Upload className="h-3.5 w-3.5" />
+                          
                           <span>{isUploadingAvatar ? 'Uploading...' : 'Upload Photo (Max 2MB)'}</span>
                           <input
                             ref={fileInputRef}
@@ -458,7 +437,7 @@ export function ProfilePage() {
                             disabled={isUploadingAvatar}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-(--danger) hover:bg-red-500/10 transition-colors cursor-pointer"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            
                             <span>Remove</span>
                           </button>
                         )}
@@ -466,13 +445,13 @@ export function ProfilePage() {
 
                       {avatarError && (
                         <p className="text-xs text-(--danger) font-medium flex items-center gap-1 mt-1">
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                          
                           {avatarError}
                         </p>
                       )}
                       {avatarSuccess && (
                         <p className="text-xs text-(--success) font-medium flex items-center gap-1 mt-1">
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                          
                           {avatarSuccess}
                         </p>
                       )}
@@ -574,7 +553,7 @@ export function ProfilePage() {
                       disabled={isSaving || !fullName.trim()}
                       className="clay-btn-primary h-10 px-5 text-sm gap-2"
                     >
-                      <Save className="h-4 w-4" /> Save Profile Customization
+                       Save Profile Customization
                     </Button>
 
                     {saveMessage && (
@@ -583,11 +562,6 @@ export function ProfilePage() {
                           saveMessage.kind === 'ok' ? 'text-(--success)' : 'text-(--danger)'
                         }`}
                       >
-                        {saveMessage.kind === 'ok' ? (
-                          <CheckCircle2 className="h-4 w-4" />
-                        ) : (
-                          <AlertTriangle className="h-4 w-4" />
-                        )}
                         {saveMessage.text}
                       </span>
                     )}
@@ -603,7 +577,7 @@ export function ProfilePage() {
               <CardHeader className="p-0 pb-5 border-b border-(--border-subtle)">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base sm:text-lg flex items-center gap-2 font-bold text-(--text-primary)">
-                    <ShieldAlert className="h-5 w-5 text-(--primary)" />
+                    
                     Administrator Privilege Center
                   </CardTitle>
                   <span className="text-[10px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-(--primary) text-white">
@@ -658,12 +632,12 @@ export function ProfilePage() {
                       size="sm"
                       className="clay-btn-primary h-8 px-3 text-xs gap-1.5"
                     >
-                      <Radio className="h-3.5 w-3.5" />
+                      
                       <span>Apply Admin Configuration</span>
                     </Button>
                     {adminSettingNotice && (
                       <span className="text-xs font-semibold text-(--primary) flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        
                         {adminSettingNotice}
                       </span>
                     )}
@@ -676,7 +650,7 @@ export function ProfilePage() {
                       Active Database
                     </span>
                     <span className="text-sm font-extrabold text-(--success) flex items-center justify-center gap-1 mt-0.5">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Connected
+                       Connected
                     </span>
                   </div>
                   <div className="p-3 rounded-xl clay-inset text-center">
@@ -684,7 +658,7 @@ export function ProfilePage() {
                       AI Opportunity Model
                     </span>
                     <span className="text-sm font-extrabold text-(--primary) flex items-center justify-center gap-1 mt-0.5">
-                      <Sparkles className="w-3.5 h-3.5" /> Gemini 2.5 Active
+                       Gemini 2.5 Active
                     </span>
                   </div>
                 </div>
@@ -696,7 +670,7 @@ export function ProfilePage() {
           <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl">
             <CardHeader className="p-0 pb-5 border-b border-(--border-subtle)">
               <CardTitle className="text-base sm:text-lg flex items-center gap-2 font-bold text-(--text-primary)">
-                <Lock className="h-5 w-5 text-(--primary)" />
+                
                 Security & Password Management
               </CardTitle>
             </CardHeader>
@@ -733,7 +707,7 @@ export function ProfilePage() {
                   disabled={isChangingPassword || !newPassword || !confirmPassword}
                   className="clay-btn-primary h-9 px-4 text-xs font-semibold"
                 >
-                  <Key className="h-3.5 w-3.5" />
+                  
                   <span>Update Password</span>
                 </Button>
 
@@ -743,11 +717,6 @@ export function ProfilePage() {
                       passwordMessage.kind === 'ok' ? 'text-(--success)' : 'text-(--danger)'
                     }`}
                   >
-                    {passwordMessage.kind === 'ok' ? (
-                      <CheckCircle2 className="h-4 w-4" />
-                    ) : (
-                      <AlertTriangle className="h-4 w-4" />
-                    )}
                     {passwordMessage.text}
                   </span>
                 )}
@@ -761,7 +730,7 @@ export function ProfilePage() {
           <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl">
             <CardHeader className="p-0 pb-4 border-b border-(--border-subtle)">
               <CardTitle className="text-base flex items-center gap-2 font-bold text-(--text-primary)">
-                <Shield className="h-4 w-4 text-(--primary)" />
+                
                 Account Overview
               </CardTitle>
             </CardHeader>
@@ -803,7 +772,7 @@ export function ProfilePage() {
               <div className="flex items-center justify-between py-1">
                 <span className="text-(--text-secondary)">Security Status</span>
                 <span className="font-semibold text-(--success) flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+                   Verified
                 </span>
               </div>
             </CardContent>
@@ -813,7 +782,7 @@ export function ProfilePage() {
           <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl">
             <CardHeader className="p-0 pb-4 border-b border-(--border-subtle)">
               <CardTitle className="text-base flex items-center gap-2 font-bold text-(--text-primary)">
-                <Sparkles className="h-4 w-4 text-(--primary)" />
+                
                 Workspace Quick Links
               </CardTitle>
             </CardHeader>
@@ -824,7 +793,7 @@ export function ProfilePage() {
                 className="w-full justify-between text-xs h-9"
               >
                 <span>Workspace Settings</span>
-                <Building2 className="w-3.5 h-3.5 opacity-60" />
+                
               </Button>
 
               {isAdmin && (
@@ -834,7 +803,7 @@ export function ProfilePage() {
                   className="w-full justify-between text-xs h-9 text-(--primary) border-(--primary)/30"
                 >
                   <span>Administrator Portal</span>
-                  <Shield className="w-3.5 h-3.5" />
+                  
                 </Button>
               )}
 
@@ -844,7 +813,7 @@ export function ProfilePage() {
                 className="w-full justify-between text-xs h-9"
               >
                 <span>Prospecting Opportunities</span>
-                <Globe className="w-3.5 h-3.5 opacity-60" />
+                
               </Button>
             </CardContent>
           </Card>

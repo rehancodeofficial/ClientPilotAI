@@ -1,10 +1,5 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import {
-  LayoutDashboard, Radar, Kanban, Users, Settings, ChevronLeft, ChevronRight,
-  FileText, MessageSquare, Map, BarChart3, FlaskConical, Wand2, ShieldCheck,
-  UserCog,
-} from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { cn } from '@/lib/utils'
 
@@ -15,50 +10,50 @@ import { cn } from '@/lib/utils'
 const overviewGroupUser = {
   label: 'OVERVIEW',
   items: [
-    { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/app', label: 'Dashboard', end: true },
   ],
 }
 
 const overviewGroupAdmin = {
   label: 'OVERVIEW',
   items: [
-    { to: '/app/admin', label: 'Admin Portal', icon: ShieldCheck, end: false },
+    { to: '/app/admin', label: 'Admin Portal', end: false },
   ],
 }
 
 const intelligenceGroup = {
   label: 'INTELLIGENCE',
   items: [
-    { to: '/app/discover', label: 'Opportunity Discovery', icon: Radar, end: false },
-    { to: '/app/market', label: 'Market Intelligence', icon: BarChart3, end: false },
-    { to: '/app/zones', label: 'Opportunity Zones', icon: Map, end: false },
-    { to: '/app/evaluation', label: 'Intelligence Evaluation', icon: FlaskConical, end: false },
+    { to: '/app/discover', label: 'Opportunity Discovery', end: false },
+    { to: '/app/market', label: 'Market Intelligence', end: false },
+    { to: '/app/zones', label: 'Opportunity Zones', end: false },
+    { to: '/app/evaluation', label: 'Intelligence Evaluation', end: false },
   ],
 }
 
 const workspaceGroup = {
   label: 'WORKSPACE',
   items: [
-    { to: '/app/leads', label: 'All Opportunities', icon: Users, end: false },
-    { to: '/app/pipeline', label: 'Pipeline CRM', icon: Kanban, end: false },
-    { to: '/app/messages', label: 'Message Records', icon: MessageSquare, end: false },
-    { to: '/app/proposals', label: 'Proposals', icon: FileText, end: false },
+    { to: '/app/leads', label: 'All Opportunities', end: false },
+    { to: '/app/pipeline', label: 'Pipeline CRM', end: false },
+    { to: '/app/messages', label: 'Message Records', end: false },
+    { to: '/app/proposals', label: 'Proposals', end: false },
   ],
 }
 
 const systemGroupUser = {
   label: 'SYSTEM',
   items: [
-    { to: '/app/settings', label: 'Workspace & Team', icon: Settings, end: false },
-    { to: '/app/profile', label: 'Profile Settings', icon: UserCog, end: false },
+    { to: '/app/settings', label: 'Workspace & Team', end: false },
+    { to: '/app/profile', label: 'Profile Settings', end: false },
   ],
 }
 
 const systemGroupAdmin = {
   label: 'SYSTEM',
   items: [
-    { to: '/app/settings', label: 'Workspace & Team', icon: Settings, end: false },
-    { to: '/app/profile', label: 'Profile Settings', icon: UserCog, end: false },
+    { to: '/app/settings', label: 'Workspace & Team', end: false },
+    { to: '/app/profile', label: 'Profile Settings', end: false },
   ],
 }
 
@@ -72,7 +67,7 @@ function NavGroup({
   location,
 }: {
   label: string
-  items: { to: string; label: string; icon: React.ComponentType<{ className?: string }>; end: boolean }[]
+  items: { to: string; label: string;  end: boolean }[]
   collapsed: boolean
   location: { pathname: string }
 }) {
@@ -93,7 +88,7 @@ function NavGroup({
         )}
       </AnimatePresence>
       <div className="space-y-0.5">
-        {items.map(({ to, label: itemLabel, icon: Icon, end }) => {
+        {items.map(({ to, label: itemLabel, end }) => {
           const isActive = end ? location.pathname === to : location.pathname.startsWith(to)
           return (
             <NavLink
@@ -112,7 +107,7 @@ function NavGroup({
               {isActive && !collapsed && (
                 <div className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#101010]" />
               )}
-              <Icon className={cn('h-4.25 w-4.25 shrink-0', isActive ? 'text-[#101010]' : '', !collapsed && isActive ? 'ml-1' : '')} />
+              
               <AnimatePresence>
                 {!collapsed && (
                   <motion.span
@@ -206,7 +201,7 @@ export function Sidebar() {
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <span className="text-[11px] font-semibold px-1">Hide</span>
             </button>
           )}
         </div>
@@ -291,14 +286,7 @@ export function Sidebar() {
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <>
-                <span className="text-[11px] font-medium tracking-wide">Collapse sidebar</span>
-                <ChevronLeft className="h-4 w-4" />
-              </>
-            )}
+            <span className="text-[11px] font-medium tracking-wide">{collapsed ? 'Open' : 'Collapse sidebar'}</span>
           </button>
         </div>
       </motion.aside>

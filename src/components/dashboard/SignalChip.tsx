@@ -1,17 +1,5 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import {
-  Globe,
-  Lock,
-  Smartphone,
-  Calendar,
-  ShoppingCart,
-  Mail,
-  Share2,
-  AlertCircle,
-  CheckCircle2,
-  HelpCircle,
-} from 'lucide-react'
 
 export type SignalType =
   | 'website'
@@ -32,15 +20,6 @@ export interface SignalChipProps extends React.HTMLAttributes<HTMLSpanElement> {
   isMissing?: boolean // Shorthand for missing signal warnings like "No website"
 }
 
-const signalIcons: Record<string, React.ElementType> = {
-  website: Globe,
-  https: Lock,
-  mobile: Smartphone,
-  booking: Calendar,
-  ordering: ShoppingCart,
-  contact_form: Mail,
-  social: Share2,
-}
 
 const defaultLabels: Record<string, { detected: string; missing: string }> = {
   website: { detected: 'Website active', missing: 'No website' },
@@ -60,7 +39,6 @@ export function SignalChip({
   className,
   ...props
 }: SignalChipProps) {
-  const Icon = signalIcons[type] || Globe
 
   // If isMissing is explicitly provided or status is 'not_detected', treat as missing signal
   const missing = isMissing ?? status === 'not_detected'
@@ -88,15 +66,8 @@ export function SignalChip({
       role="status"
       {...props}
     >
-      <Icon className="w-3 h-3 shrink-0 opacity-80" aria-hidden="true" />
+      
       <span>{displayLabel}</span>
-      {missing ? (
-        <AlertCircle className="w-2.5 h-2.5 shrink-0 opacity-70" aria-hidden="true" />
-      ) : isUnknown ? (
-        <HelpCircle className="w-2.5 h-2.5 shrink-0 opacity-70" aria-hidden="true" />
-      ) : (
-        <CheckCircle2 className="w-2.5 h-2.5 shrink-0 opacity-70" aria-hidden="true" />
-      )}
     </span>
   )
 }

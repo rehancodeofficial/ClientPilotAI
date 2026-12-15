@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
 import { useAppStore } from '@/store/useAppStore'
-import { Loader2, Eye, EyeOff, User, ArrowRight, Shield, Wand2, KeyRound, Mail, CheckCircle2 } from 'lucide-react'
 
 interface LoginPageProps {
   initialMode?: 'login' | 'signup'
@@ -741,7 +740,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
           transition={{ delay: 0.5 }}
           style={{ display: 'flex', alignItems: 'center', gap: 6, zIndex: 10 }}
         >
-          <Shield size={11} style={{ color: '#8f8f8e' }} />
+          
           <span style={{ fontSize: 11, color: '#8f8f8e', fontWeight: 500 }}>
             SOC 2 Type II · 256-bit AES · Zero data sold
           </span>
@@ -792,7 +791,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       background: 'rgba(76,192,43,0.12)', border: '1px solid rgba(76,192,43,0.25)',
                       padding: '4px 10px', borderRadius: 999, marginBottom: 12,
                     }}>
-                      <Wand2 size={13} style={{ color: '#4cc02b' }} />
+                      
                       <span style={{ fontSize: 11, fontWeight: 700, color: '#2f851d' }}>Verification Required</span>
                     </div>
                     <h2 style={{
@@ -885,10 +884,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
                     {/* Verify button */}
                     <button type="submit" className="auth-btn-primary" disabled={loading}>
-                      {loading ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        <>Verify & Complete Sign Up <ArrowRight size={15} /></>
+                      {loading ? 'Please wait…' : (
+                        <>Verify & Complete Sign Up </>
                       )}
                     </button>
 
@@ -942,7 +939,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       background: 'rgba(76,192,43,0.12)', border: '1px solid rgba(76,192,43,0.25)',
                       padding: '4px 10px', borderRadius: 999, marginBottom: 12,
                     }}>
-                      <KeyRound size={13} style={{ color: '#4cc02b' }} />
+                      
                       <span style={{ fontSize: 11, fontWeight: 700, color: '#2f851d' }}>Password Assistance</span>
                     </div>
                     <h2 style={{
@@ -987,7 +984,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     </AnimatePresence>
 
                     <button type="submit" className="auth-btn-primary" disabled={loading}>
-                      {loading ? <Loader2 size={18} className="animate-spin" /> : <>Send Reset Code <ArrowRight size={15} /></>}
+                      {loading ? 'Sending…' : 'Send Reset Code'}
                     </button>
 
                     <div style={{ textAlign: 'center', marginTop: 4 }}>
@@ -1021,7 +1018,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       background: 'rgba(76,192,43,0.12)', border: '1px solid rgba(76,192,43,0.25)',
                       padding: '4px 10px', borderRadius: 999, marginBottom: 12,
                     }}>
-                      <KeyRound size={13} style={{ color: '#4cc02b' }} />
+                      
                       <span style={{ fontSize: 11, fontWeight: 700, color: '#2f851d' }}>Set New Password</span>
                     </div>
                     <h2 style={{
@@ -1091,7 +1088,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     </AnimatePresence>
 
                     <button type="submit" className="auth-btn-primary" disabled={loading}>
-                      {loading ? <Loader2 size={18} className="animate-spin" /> : <>Reset Password & Sign In <ArrowRight size={15} /></>}
+                      {loading ? 'Resetting…' : 'Reset Password & Sign In'}
                     </button>
 
                     <div style={{ textAlign: 'center', marginTop: 4 }}>
@@ -1310,7 +1307,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           onMouseEnter={(e) => (e.currentTarget.style.color = '#4cc02b')}
                           onMouseLeave={(e) => (e.currentTarget.style.color = '#8f8f8e')}
                         >
-                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                          <span style={{ fontSize: 12, fontWeight: 600 }}>{showPassword ? 'Hide' : 'Show'}</span>
                         </button>
                       </div>
                     </motion.div>
@@ -1343,10 +1340,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       transition={{ delay: 0.18 }}
                     >
                       <button type="submit" className="auth-btn-primary" disabled={loading}>
-                        {loading ? (
-                          <Loader2 size={18} className="animate-spin" />
-                        ) : (
-                          <>{mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={15} /></>
+                        {loading ? 'Please wait…' : (
+                          <>{mode === 'signup' ? 'Create account' : 'Sign in'} </>
                         )}
                       </button>
                     </motion.div>

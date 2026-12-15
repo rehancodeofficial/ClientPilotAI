@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import {
-  AlertCircle, CheckCircle, Clock, Mail, MessageSquare, RefreshCw, Send,
-} from 'lucide-react'
 import { Badge, Button, Skeleton } from '@/components/ui'
 import { getMessages, type MessageCounts, type MessageRecord } from '@/api/messages'
 import { useAppStore } from '@/store/useAppStore'
@@ -57,27 +54,27 @@ export function MessagesPage() {
     if (status === 'sent') {
       return (
         <Badge variant="success" className="capitalize">
-          <CheckCircle className="mr-1 h-3 w-3" /> sent
+           sent
         </Badge>
       )
     }
     if (status === 'failed') {
       return (
         <Badge variant="warning" className="capitalize">
-          <AlertCircle className="mr-1 h-3 w-3" /> failed
+           failed
         </Badge>
       )
     }
     if (status === 'approved') {
       return (
         <Badge variant="secondary" className="capitalize">
-          <Send className="mr-1 h-3 w-3" /> approved
+           approved
         </Badge>
       )
     }
     return (
       <Badge variant="muted" className="capitalize">
-        <Clock className="mr-1 h-3 w-3" /> {status}
+         {status}
       </Badge>
     )
   }
@@ -88,7 +85,7 @@ export function MessagesPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-zinc-900 dark:text-zinc-100">
-            <MessageSquare className="h-5 w-5 text-indigo-500" /> Message Records
+             Message Records
           </h1>
           <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
             Every outreach message generated or sent from this workspace.
@@ -99,7 +96,7 @@ export function MessagesPage() {
             {counts.total} total · {counts.sent} sent · {counts.draft} draft
           </span>
           <Button size="sm" variant="outline" onClick={() => load(filter)} disabled={loading}>
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} /> Refresh
+             Refresh
           </Button>
         </div>
       </div>
@@ -125,7 +122,7 @@ export function MessagesPage() {
 
       {error && (
         <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 dark:border-red-900/50 dark:bg-red-950/30">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+          
           <div>
             <p className="text-sm font-medium text-red-700 dark:text-red-300">
               Message records could not be loaded
@@ -189,7 +186,7 @@ export function MessagesPage() {
                     </td>
                     <td className="w-full max-w-md px-4 py-4">
                       <p className="flex items-center gap-1.5 font-medium text-zinc-900 dark:text-zinc-100">
-                        <Mail className="h-3.5 w-3.5 text-zinc-400" /> {message.subject}
+                         {message.subject}
                       </p>
                       <p className="mt-1 line-clamp-1 text-xs text-zinc-500">{message.body}</p>
                     </td>

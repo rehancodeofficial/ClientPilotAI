@@ -1,21 +1,6 @@
 import * as React from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Radar,
-  Sparkles,
-  ArrowRight,
-  Send,
-  Users,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  UserPlus,
-  Layers,
-  FileText,
-  ChevronRight,
-  Filter,
-} from 'lucide-react'
-import {
   ScoreBadge,
   SignalChip,
   StatTile,
@@ -204,7 +189,7 @@ export function DashboardPage() {
             onClick={() => navigate('/app/discover')}
             className="clay-btn-primary gap-2 h-10 px-4 text-xs sm:text-sm"
           >
-            <Radar className="w-4 h-4" />
+            
             <span>Discover Opportunities</span>
           </Button>
         </div>
@@ -213,7 +198,7 @@ export function DashboardPage() {
       {/* Error Banner if any */}
       {error && (
         <div className="p-4 rounded-xl bg-rose-500/10 border border-(--danger)/20 flex items-center gap-3 text-sm text-(--danger)">
-          <AlertCircle className="w-5 h-5 shrink-0" />
+          
           <span>{error}</span>
         </div>
       )}
@@ -266,7 +251,7 @@ export function DashboardPage() {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-(--accent)" />
+              
               <h2 className="text-base sm:text-lg font-heading font-bold text-(--text-primary)">
                 Best Opportunities Feed
               </h2>
@@ -284,7 +269,7 @@ export function DashboardPage() {
               className="text-xs gap-1.5"
             >
               <span>View All ({leads.length})</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              
             </Button>
           </div>
 
@@ -440,12 +425,10 @@ export function DashboardPage() {
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <CheckCircle2
-                      className={`w-4 h-4 ${task.done ? 'text-(--success)' : 'text-(--text-muted)'}`}
-                    />
+                    
                     <span>{task.label}</span>
                   </div>
-                  {!task.done && <ChevronRight className="w-3.5 h-3.5 opacity-60" />}
+                  {!task.done && null}
                 </a>
               ))}
             </div>
@@ -489,7 +472,7 @@ export function DashboardPage() {
             <div className="clay-raised p-5 space-y-3 rounded-xl">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-(--accent)" />
+                  
                   <h3 className="text-sm font-bold text-(--text-primary)">
                     Agency Team ({members.length}/{seatLimit})
                   </h3>
@@ -500,7 +483,7 @@ export function DashboardPage() {
                   onClick={() => navigate('/app/settings')}
                   className="text-xs h-7 px-2"
                 >
-                  <UserPlus className="w-3 h-3 mr-1" />
+                  
                   Invite
                 </Button>
               </div>

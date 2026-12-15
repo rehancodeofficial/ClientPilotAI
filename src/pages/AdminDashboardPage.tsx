@@ -1,21 +1,4 @@
 import * as React from 'react'
-import {
-  Shield,
-  Users,
-  Briefcase,
-  Layers,
-  Activity,
-  CheckCircle2,
-  AlertCircle,
-  Search,
-  Filter,
-  RefreshCw,
-  Cpu,
-  Mail,
-  Database,
-  Building2,
-  Zap,
-} from 'lucide-react'
 import { StatTile, EmptyState } from '@/components/dashboard'
 import { Button, Input, Badge, Skeleton } from '@/components/ui'
 import { apiGet, apiPatch } from '@/api/client'
@@ -159,7 +142,7 @@ export function AdminDashboardPage() {
             disabled={loading}
             className="gap-2 h-10 px-4 text-xs sm:text-sm shrink-0 clay-raised hover:bg-(--surface-hover)"
           >
-            <RefreshCw className={`w-4 h-4 text-(--accent) ${loading ? 'animate-spin' : ''}`} />
+            
             <span>Refresh Metrics</span>
           </Button>
         </div>
@@ -169,7 +152,7 @@ export function AdminDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 clay-inset rounded-2xl border border-(--border-subtle)">
         <div className="flex items-center gap-3 p-2">
           <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${system?.database === 'connected' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-500'}`}>
-            <Database className="w-4 h-4" />
+            
           </div>
           <div className="text-xs">
             <span className="text-(--text-muted) block font-medium">Database Cluster:</span>
@@ -181,7 +164,7 @@ export function AdminDashboardPage() {
 
         <div className="flex items-center gap-3 p-2">
           <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${system?.aiConfigured ? 'bg-(--accent-soft) text-(--accent)' : 'bg-amber-500/10 text-amber-500'}`}>
-            <Cpu className="w-4 h-4" />
+            
           </div>
           <div className="text-xs">
             <span className="text-(--text-muted) block font-medium">AI Intelligence:</span>
@@ -193,7 +176,7 @@ export function AdminDashboardPage() {
 
         <div className="flex items-center gap-3 p-2">
           <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${system?.emailConfigured ? 'bg-sky-500/10 text-sky-500' : 'bg-(--surface-raised) text-(--text-muted)'}`}>
-            <Mail className="w-4 h-4" />
+            
           </div>
           <div className="text-xs">
             <span className="text-(--text-muted) block font-medium">Outreach Delivery:</span>
@@ -206,7 +189,7 @@ export function AdminDashboardPage() {
 
       {actionMessage && (
         <div className="p-3 text-xs rounded-xl bg-(--accent-soft) border border-(--accent)/30 text-(--text-primary) flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-(--accent)" />
+          
           <span>{actionMessage}</span>
         </div>
       )}
@@ -251,7 +234,7 @@ export function AdminDashboardPage() {
       <div className="clay-raised p-5 space-y-4 rounded-xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Layers className="w-5 h-5 text-(--accent)" />
+            
             <h2 className="text-base font-bold text-(--text-primary)">
               Plan Distribution & Capacity
             </h2>
@@ -290,7 +273,7 @@ export function AdminDashboardPage() {
           {/* Search & Filter */}
           <div className="flex items-center gap-2 flex-wrap">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-(--text-muted)" />
+              
               <Input
                 placeholder="Search user or workspace..."
                 value={search}

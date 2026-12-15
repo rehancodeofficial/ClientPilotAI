@@ -9,11 +9,6 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import {
-  AlertTriangle, CheckCircle2, ChevronDown, Clock, ExternalLink, FileText,
-  Gauge, Image as ImageIcon, Lock, Search, Smartphone, Sparkles, Target,
-  TrendingUp, Wrench, XCircle, Zap,
-} from 'lucide-react'
 import type {
   WebsiteAuditCategoryId,
   WebsiteAuditIssue,
@@ -57,15 +52,6 @@ const SEVERITY_STYLE: Record<WebsiteIssueSeverity, { label: string; chip: string
   },
 }
 
-const CATEGORY_ICON: Record<WebsiteAuditCategoryId, typeof Gauge> = {
-  performance: Zap,
-  seo: Search,
-  security: Lock,
-  mobile: Smartphone,
-  accessibility: Target,
-  content: FileText,
-  conversion: TrendingUp,
-}
 
 const scoreColor = (score: number): string => {
   if (score >= 80) return '#22c55e'
@@ -149,9 +135,7 @@ function IssueRow({ issue }: { issue: WebsiteAuditIssue }) {
             <span className="mt-0.5 block truncate text-[11px] text-zinc-500">{issue.detail}</span>
           )}
         </span>
-        <ChevronDown
-          className={cn('mt-0.5 h-4 w-4 shrink-0 text-zinc-400 transition-transform', open && 'rotate-180')}
-        />
+        
       </button>
 
       {open && (
@@ -162,7 +146,7 @@ function IssueRow({ issue }: { issue: WebsiteAuditIssue }) {
           </div>
           <div>
             <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-emerald-600">
-              <Wrench className="h-3 w-3" /> How to fix it
+               How to fix it
             </p>
             <p className="mt-0.5 text-[12px] leading-relaxed text-zinc-700 dark:text-zinc-200">
               {issue.recommendation}
@@ -183,7 +167,7 @@ export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport 
     return (
       <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 p-4">
         <div className="flex items-start gap-2.5">
-          <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
+          
           <div className="min-w-0">
             <p className="text-sm font-bold text-red-700 dark:text-red-300">Website could not be loaded</p>
             <p className="mt-1 text-[12px] leading-relaxed text-red-600/90 dark:text-red-300/80">{report.verdict}</p>
@@ -220,15 +204,15 @@ export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport 
               rel="noreferrer noopener"
               className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-500 hover:underline break-all"
             >
-              {report.finalUrl} <ExternalLink className="h-3 w-3 shrink-0" />
+              {report.finalUrl} 
             </a>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-zinc-500">
             <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" /> audited {new Date(report.checkedAt).toLocaleString()}
+               audited {new Date(report.checkedAt).toLocaleString()}
             </span>
             <span className="inline-flex items-center gap-1">
-              <AlertTriangle className="h-3 w-3" /> {criticalCount} critical · {highCount} high · {report.issues.length} total
+               {criticalCount} critical · {highCount} high · {report.issues.length} total
             </span>
           </div>
         </div>
@@ -241,12 +225,11 @@ export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport 
         </p>
         <div className="space-y-2">
           {report.categories.map((category) => {
-            const Icon = CATEGORY_ICON[category.category]
             return (
               <div key={category.category}>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                    
                     <span className="truncate text-[12px] font-medium text-zinc-700 dark:text-zinc-300">
                       {category.label}
                     </span>
@@ -278,18 +261,18 @@ export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport 
         <p className="mb-2 text-[9px] font-bold uppercase tracking-widest text-zinc-400">Measured</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
-            { label: 'Server response', value: formatMs(report.metrics.ttfbMs), icon: Gauge },
-            { label: 'Page load', value: formatMs(report.metrics.loadMs), icon: Clock },
-            { label: 'Page weight', value: formatBytes(report.metrics.htmlBytes), icon: FileText },
-            { label: 'Words', value: String(report.metrics.wordCount), icon: FileText },
-            { label: 'Images', value: `${report.metrics.imagesWithAlt}/${report.metrics.imageCount} with alt`, icon: ImageIcon },
-            { label: 'Scripts', value: `${report.metrics.scriptCount} (${report.metrics.blockingScriptCount} blocking)`, icon: Zap },
-            { label: 'Headings', value: `H1×${report.metrics.headingCounts.h1} H2×${report.metrics.headingCounts.h2}`, icon: Search },
-            { label: 'Social profiles', value: String(report.metrics.socialLinks.length), icon: TrendingUp },
-          ].map(({ label, value, icon: Icon }) => (
+            { label: 'Server response', value: formatMs(report.metrics.ttfbMs) },
+            { label: 'Page load', value: formatMs(report.metrics.loadMs) },
+            { label: 'Page weight', value: formatBytes(report.metrics.htmlBytes) },
+            { label: 'Words', value: String(report.metrics.wordCount) },
+            { label: 'Images', value: `${report.metrics.imagesWithAlt}/${report.metrics.imageCount} with alt` },
+            { label: 'Scripts', value: `${report.metrics.scriptCount} (${report.metrics.blockingScriptCount} blocking)` },
+            { label: 'Headings', value: `H1×${report.metrics.headingCounts.h1} H2×${report.metrics.headingCounts.h2}` },
+            { label: 'Social profiles', value: String(report.metrics.socialLinks.length) },
+          ].map(({ label, value }) => (
             <div key={label} className="rounded-lg bg-zinc-50 px-2.5 py-2 dark:bg-zinc-800/50">
               <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-zinc-400">
-                <Icon className="h-3 w-3" /> {label}
+                 {label}
               </p>
               <p className="mt-0.5 truncate text-[12px] font-semibold text-zinc-700 dark:text-zinc-200">{value}</p>
             </div>
@@ -320,7 +303,7 @@ export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport 
       {report.quickWins.length > 0 && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-            <Sparkles className="h-3.5 w-3.5" /> Quick wins — fixable in a day
+             Quick wins — fixable in a day
           </p>
           <ul className="mt-2 space-y-1.5">
             {report.quickWins.map((issue) => (
@@ -342,7 +325,7 @@ export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport 
         </p>
         {report.issues.length === 0 ? (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-4 text-center dark:border-emerald-900/50 dark:bg-emerald-950/20">
-            <CheckCircle2 className="mx-auto mb-1 h-5 w-5 text-emerald-500" />
+            
             <p className="text-[12px] font-medium text-emerald-700 dark:text-emerald-300">
               Every check passed. This site has no technical faults worth reporting.
             </p>
@@ -379,7 +362,7 @@ export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport 
                 key={`${strength}-${index}`}
                 className="flex items-start gap-1.5 text-[11.5px] text-zinc-600 dark:text-zinc-400"
               >
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                
                 <span>{strength}</span>
               </li>
             ))}

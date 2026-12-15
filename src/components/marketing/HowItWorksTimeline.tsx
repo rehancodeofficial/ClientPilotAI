@@ -1,17 +1,12 @@
 import React, { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useInView } from 'framer-motion'
-import {
-  ArrowRight, Search, Globe, Brain, Target,
-  Mail, Code2, Terminal, ChevronRight,
-} from 'lucide-react'
 
 const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number]
 
 const steps = [
   {
     num: '01',
-    icon: Search,
     accent: '#4cc02b',
     title: 'Define Your Ideal Client',
     short: 'Profile Setup',
@@ -30,7 +25,6 @@ const steps = [
   },
   {
     num: '02',
-    icon: Globe,
     accent: '#2f851d',
     title: 'AI Discovers Businesses',
     short: 'Discovery',
@@ -49,7 +43,6 @@ const steps = [
   },
   {
     num: '03',
-    icon: Brain,
     accent: '#4cc02b',
     title: 'Analyze Digital Presence',
     short: 'Audit',
@@ -68,7 +61,6 @@ const steps = [
   },
   {
     num: '04',
-    icon: Target,
     accent: '#2f851d',
     title: 'Score and Qualify',
     short: 'Scoring',
@@ -87,7 +79,6 @@ const steps = [
   },
   {
     num: '05',
-    icon: Mail,
     accent: '#4cc02b',
     title: 'Generate Outreach',
     short: 'Outreach',
@@ -106,7 +97,6 @@ const steps = [
   },
   {
     num: '06',
-    icon: Code2,
     accent: '#2f851d',
     title: 'Hand Off to Your Team',
     short: 'Handoff',
@@ -256,7 +246,7 @@ function StepRow({ step, idx }: { step: typeof steps[0]; idx: number }) {
             style={{ background: `${step.accent}15`, color: step.accent, borderColor: `${step.accent}30` }}
             className="w-9 h-9 rounded-xl flex items-center justify-center border shrink-0"
           >
-            <step.icon size={18} />
+            
           </div>
         </div>
 
@@ -318,7 +308,7 @@ function StepRow({ step, idx }: { step: typeof steps[0]; idx: number }) {
               boxShadow: `0 0 24px ${step.accent}30`,
             }}
           >
-            <step.icon size={20} />
+            
           </motion.div>
           {idx < steps.length - 1 && (
             <div style={{

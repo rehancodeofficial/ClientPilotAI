@@ -4,11 +4,6 @@ import { motion } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
 import { HowItWorksTimeline } from '@/components/marketing/HowItWorksTimeline'
-import {
-  Search, Globe, Brain, Target, Mail, Code2,
-  ArrowRight, Check, Zap, Shield, Users, BarChart2,
-  MessageSquare, TrendingUp, Layers, Filter
-} from 'lucide-react'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -26,7 +21,6 @@ const accents = [
 const features = [
   {
     category: 'Discovery',
-    icon: Search,
     title: 'Business Discovery Engine',
     desc: 'Find businesses by type, location, size, and industry. ClientPilot searches across directories, maps, and open web data to surface businesses that match your ideal client profile.',
     bullets: ['Industry & location filters', 'Company size targeting', 'Contact info enrichment', 'Google Maps integration'],
@@ -34,7 +28,6 @@ const features = [
   },
   {
     category: 'Intelligence',
-    icon: Globe,
     title: 'Website Intelligence Analysis',
     desc: 'Analyze any website for website presence, HTTPS, mobile responsiveness, online booking, ordering, contact forms and social presence, then grade its digital maturity from the evidence collected.',
     bullets: ['Core Web Vitals audit', 'SEO & meta analysis', 'Mobile responsiveness', 'Accessibility scoring'],
@@ -42,7 +35,6 @@ const features = [
   },
   {
     category: 'AI Analysis',
-    icon: Brain,
     title: 'AI Opportunity Detection',
     desc: 'Our AI engine reads the analysis and identifies specific digital gaps — the kinds of problems your agency can actually solve and turn into billable work.',
     bullets: ['Gap identification', 'Severity ranking', 'Service matching', 'Opportunity scoring'],
@@ -50,7 +42,6 @@ const features = [
   },
   {
     category: 'Qualification',
-    icon: Target,
     title: 'Smart Prospect Qualification',
     desc: 'Score and rank prospects using AI-generated qualification signals. Know which leads are worth your time before you pick up the phone.',
     bullets: ['Lead scoring model', 'Budget signal detection', 'Decision-maker identification', 'Buying intent signals'],
@@ -58,7 +49,6 @@ const features = [
   },
   {
     category: 'Outreach',
-    icon: Mail,
     title: 'Personalized Outreach Generator',
     desc: 'Turn your findings into highly specific, evidence-backed outreach emails that reference the actual problems found on each prospect\'s site.',
     bullets: ['Evidence-based messaging', 'Multiple tone options', 'Follow-up sequences', 'A/B variant generation'],
@@ -66,7 +56,6 @@ const features = [
   },
   {
     category: 'Handoff',
-    icon: Code2,
     title: 'Developer Brief Generator',
     desc: 'Convert opportunity findings into structured technical briefs your development team can use to scope, estimate, and propose work.',
     bullets: ['Technical requirements', 'Effort estimates', 'Priority ordering', 'Client-ready format'],
@@ -74,7 +63,6 @@ const features = [
   },
   {
     category: 'Pipeline',
-    icon: Layers,
     title: 'Prospect Pipeline Management',
     desc: 'Track all your discovered prospects, outreach status, and deal stages in one organized view your whole team can use.',
     bullets: ['Kanban pipeline view', 'Status tracking', 'Team notes', 'Activity history'],
@@ -82,7 +70,6 @@ const features = [
   },
   {
     category: 'Analytics',
-    icon: BarChart2,
     title: 'Market Intelligence Dashboard',
     desc: 'See aggregate patterns across your target market — which industries have the most digital gaps, which locations are underserved, and where your agency\'s services are most needed.',
     bullets: ['Market trend view', 'Gap heatmaps', 'Industry benchmarks', 'Opportunity density maps'],
@@ -90,7 +77,6 @@ const features = [
   },
   {
     category: 'Collaboration',
-    icon: Users,
     title: 'Team Workspaces',
     desc: 'Collaborate across your agency with shared workspaces, prospect assignments, and status visibility.',
     bullets: ['Multi-user workspaces', 'Role-based access', 'Shared prospect lists', 'Team notes & comments'],
@@ -98,7 +84,6 @@ const features = [
   },
   {
     category: 'Speed',
-    icon: Zap,
     title: 'Batch Analysis at Scale',
     desc: 'Analyze hundreds of businesses in hours. Run bulk discovery jobs and get back comprehensive reports for your entire target list.',
     bullets: ['Batch discovery mode', 'Scheduled scans', 'Export to CSV/JSON', 'API access (Pro+)'],
@@ -106,7 +91,6 @@ const features = [
   },
   {
     category: 'Automation',
-    icon: Filter,
     title: 'Smart Filtering & Automation',
     desc: 'Set up saved searches, automated alerts for new opportunities, and rule-based lead routing so the most valuable prospects always reach the right person.',
     bullets: ['Saved search templates', 'Email alerts', 'Lead routing rules', 'Webhook triggers'],
@@ -114,7 +98,6 @@ const features = [
   },
   {
     category: 'Messaging',
-    icon: MessageSquare,
     title: 'Conversation Tracking',
     desc: 'Log and track outreach conversations, follow-ups, and prospect responses directly in ClientPilot without leaving your workflow.',
     bullets: ['Message threading', 'Response tracking', 'Follow-up reminders', 'Email sync (coming soon)'],
@@ -122,7 +105,6 @@ const features = [
   },
   {
     category: 'Growth',
-    icon: TrendingUp,
     title: 'Agency Performance Insights',
     desc: 'Understand which types of prospects convert best, which outreach approaches work, and where your pipeline is healthiest.',
     bullets: ['Conversion analytics', 'Outreach performance', 'Revenue forecasting', 'Win/loss analysis'],
@@ -130,7 +112,6 @@ const features = [
   },
   {
     category: 'Security',
-    icon: Shield,
     title: 'Privacy & Compliance',
     desc: 'ClientPilot analyzes only publicly available information. Nothing private is collected, and your workspace data is removed on request.',
     bullets: ['Public data only', 'No private data collected', 'Workspace deletion on request', 'Encrypted in transit and at rest'],
@@ -170,7 +151,7 @@ export function FeaturesPage() {
               className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-full text-sm text-white bg-graphite-ink hover:bg-charcoal-body transition-all"
             >
               Start Free
-              <ArrowRight className="w-4 h-4" />
+              
             </Link>
             <Link
               to="/pricing"
@@ -220,7 +201,7 @@ export function FeaturesPage() {
                           color: accent
                         }}
                       >
-                        <f.icon className="w-5.5 h-5.5" style={{ width: 22, height: 22 }} />
+                        
                       </div>
                       <span
                         className="text-[9px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full border font-semibold"
@@ -239,7 +220,7 @@ export function FeaturesPage() {
                     {f.bullets.map((b) => (
                       <li key={b} className="flex items-center gap-2 text-xs text-[#5c5c5b]">
                         <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0" style={{ background: accent + '18' }}>
-                          <Check className="w-2 h-2" style={{ color: accent }} />
+                          
                         </span>
                         <span>{b}</span>
                       </li>
@@ -281,7 +262,7 @@ export function FeaturesPage() {
               className="inline-flex items-center gap-2 px-8 h-12 rounded-full text-sm text-graphite-ink bg-white hover:bg-[#F5F7F5] transition-all"
             >
               Get Started Free
-              <ArrowRight className="w-4 h-4" />
+              
             </Link>
           </motion.div>
         </div>

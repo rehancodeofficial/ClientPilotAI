@@ -2,13 +2,6 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import L from 'leaflet'
 import {
-  Radar, CheckCircle2, Loader2, MapPin, Phone, Globe, Clock,
-  Filter, ArrowUpDown, Search, Wand2, Map as MapIcon, List, X,
-  Utensils, ShoppingBag, Scissors, Activity, Wrench, Pill, Coffee, Monitor, Star, Home, Store,
-  SlidersHorizontal, ChevronDown, Sparkles, Building2, Layers, AlertCircle, ArrowRight, Eye, RefreshCw,
-  Crosshair, Compass, Laptop, Briefcase, Dumbbell, ShieldCheck, RotateCcw, Mail
-} from 'lucide-react'
-import {
   Button, Badge, Card, Input, Label,
 } from '@/components/ui'
 import { discoverLeads } from '@/lib/apiClient'
@@ -64,26 +57,25 @@ interface NicheOption {
   value: string
   categoryKey: BusinessCategory
   label: string
-  icon: React.ElementType
 }
 
 const NICHE_OPTIONS: NicheOption[] = [
-  { value: 'all', categoryKey: 'retail', label: 'All High-Intent Niches', icon: Sparkles },
-  { value: 'web_dev', categoryKey: 'retail', label: 'Web Dev & Software Prospects', icon: Laptop },
-  { value: 'restaurant', categoryKey: 'restaurant', label: 'Restaurants & Dining', icon: Utensils },
-  { value: 'cafe', categoryKey: 'cafe', label: 'Cafés & Bakeries', icon: Coffee },
-  { value: 'salon', categoryKey: 'salon', label: 'Salons, Spas & Beauty', icon: Scissors },
-  { value: 'clinic', categoryKey: 'clinic', label: 'Clinics, Medical & Dental', icon: Activity },
-  { value: 'auto_service', categoryKey: 'auto_service', label: 'Auto Repair & Services', icon: Wrench },
-  { value: 'retail', categoryKey: 'retail', label: 'Retail & Boutique Shops', icon: ShoppingBag },
-  { value: 'gym', categoryKey: 'gym', label: 'Gyms, Yoga & Fitness', icon: Dumbbell },
-  { value: 'real_estate', categoryKey: 'real_estate', label: 'Real Estate Agencies', icon: Home },
-  { value: 'pharmacy', categoryKey: 'pharmacy', label: 'Pharmacies & Healthcare', icon: Pill },
-  { value: 'tailor', categoryKey: 'tailor', label: 'Tailors & Fashion Designers', icon: Scissors },
-  { value: 'jewellery', categoryKey: 'jewellery', label: 'Jewellery & Luxury Stores', icon: Star },
-  { value: 'electronics', categoryKey: 'electronics', label: 'Electronics & Gadgets', icon: Monitor },
-  { value: 'catering', categoryKey: 'catering', label: 'Catering & Event Venues', icon: Utensils },
-  { value: 'other', categoryKey: 'retail', label: 'Other Custom Niche...', icon: Store },
+  { value: 'all', categoryKey: 'retail', label: 'All High-Intent Niches' },
+  { value: 'web_dev', categoryKey: 'retail', label: 'Web Dev & Software Prospects' },
+  { value: 'restaurant', categoryKey: 'restaurant', label: 'Restaurants & Dining' },
+  { value: 'cafe', categoryKey: 'cafe', label: 'Cafés & Bakeries' },
+  { value: 'salon', categoryKey: 'salon', label: 'Salons, Spas & Beauty' },
+  { value: 'clinic', categoryKey: 'clinic', label: 'Clinics, Medical & Dental' },
+  { value: 'auto_service', categoryKey: 'auto_service', label: 'Auto Repair & Services' },
+  { value: 'retail', categoryKey: 'retail', label: 'Retail & Boutique Shops' },
+  { value: 'gym', categoryKey: 'gym', label: 'Gyms, Yoga & Fitness' },
+  { value: 'real_estate', categoryKey: 'real_estate', label: 'Real Estate Agencies' },
+  { value: 'pharmacy', categoryKey: 'pharmacy', label: 'Pharmacies & Healthcare' },
+  { value: 'tailor', categoryKey: 'tailor', label: 'Tailors & Fashion Designers' },
+  { value: 'jewellery', categoryKey: 'jewellery', label: 'Jewellery & Luxury Stores' },
+  { value: 'electronics', categoryKey: 'electronics', label: 'Electronics & Gadgets' },
+  { value: 'catering', categoryKey: 'catering', label: 'Catering & Event Venues' },
+  { value: 'other', categoryKey: 'retail', label: 'Other Custom Niche...' },
 ]
 
 // ── Radius Options ────────────────────────────────────────────
@@ -184,7 +176,7 @@ function LeadCard({
               {lead.name}
             </h3>
             <p className="text-xs text-(--text-secondary) truncate flex items-center gap-1 mt-1">
-              <MapPin className="h-3 w-3 text-(--primary) shrink-0" />
+              
               <span>{lead.address || 'Address registered on OSM'}</span>
             </p>
           </div>
@@ -196,11 +188,11 @@ function LeadCard({
         <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-(--border-subtle) text-[11px]">
           {stillChecking ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/5 text-(--text-secondary) font-semibold">
-              <Loader2 className="h-3 w-3 animate-spin text-(--primary)" /> Checking website &amp; contacts…
+               Checking website &amp; contacts…
             </span>
           ) : isNoWebsite ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 text-red-500 font-bold border border-red-500/20">
-              <Globe className="h-3 w-3" /> No Website (Instant Lead)
+               No Website (Instant Lead)
             </span>
           ) : isOutdated ? (
             <a
@@ -211,7 +203,7 @@ function LeadCard({
               title={`Outdated website — ${websiteUrl}`}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-500 font-semibold border border-amber-500/20 hover:underline max-w-55"
             >
-              <Clock className="h-3 w-3 shrink-0" />
+              
               <span className="truncate">{domainOf(websiteUrl)}</span>
               <span className="shrink-0 opacity-70">· outdated</span>
             </a>
@@ -228,7 +220,7 @@ function LeadCard({
               }
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-(--primary-soft) text-(--primary) font-semibold hover:underline max-w-60"
             >
-              <Globe className="h-3 w-3 shrink-0" />
+              
               <span className="truncate">{domainOf(websiteUrl)}</span>
               {lead.websiteSource === 'domain_match' && (
                 <span className="shrink-0 opacity-70">· likely</span>
@@ -238,7 +230,7 @@ function LeadCard({
 
           {phone && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/5 text-(--text-secondary) font-mono">
-              <Phone className="h-3 w-3 text-(--primary)" /> {phone}
+               {phone}
             </span>
           )}
 
@@ -247,7 +239,7 @@ function LeadCard({
               title={email}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/5 text-(--text-secondary) font-mono max-w-50"
             >
-              <Mail className="h-3 w-3 text-(--primary) shrink-0" />
+              
               <span className="truncate">{email}</span>
             </span>
           )}
@@ -255,7 +247,7 @@ function LeadCard({
           <div className="ml-auto">
             <span className="text-xs text-(--primary) font-bold group-hover:underline flex items-center gap-0.5">
               <span>View Audit</span>
-              <ArrowRight className="h-3 w-3" />
+              
             </span>
           </div>
         </div>
@@ -270,8 +262,8 @@ function ProgressIndicator({ steps }: { steps: ProgressStep[] }) {
     <div className="space-y-2 p-4 clay-inset rounded-xl">
       {steps.map((step) => (
         <div key={step.id} className="flex items-center gap-2.5 text-xs">
-          {step.status === 'done' && <CheckCircle2 className="h-4 w-4 text-(--primary) shrink-0" />}
-          {step.status === 'active' && <Loader2 className="h-4 w-4 animate-spin text-(--primary) shrink-0" />}
+          {step.status === 'done' && null}
+          {step.status === 'active' && null}
           {step.status === 'pending' && <div className="h-4 w-4 rounded-full border-2 border-zinc-400 opacity-40 shrink-0" />}
           <span className={step.status === 'active' ? 'font-bold text-(--text-primary)' : 'text-(--text-secondary)'}>
             {step.label}
@@ -415,7 +407,7 @@ function RectangularMapPanel({
     <div className="relative w-full h-full min-h-135 rounded-2xl overflow-hidden shadow-xl border border-(--border-subtle) clay-floating">
       {/* Top Floating Rectangular Map Pill */}
       <div className="absolute top-3 left-3 z-1000 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black text-white dark:bg-white dark:text-black shadow-lg border border-black/20 dark:border-white/20 text-xs font-semibold">
-        <Compass className="w-4 h-4 text-(--primary) shrink-0" />
+        
         <span className="font-bold text-white dark:text-black truncate max-w-56">{locationTitle}</span>
         <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/20 text-white dark:bg-black/10 dark:text-black font-semibold">
           {radius} km scan
@@ -424,7 +416,7 @@ function RectangularMapPanel({
 
       {leads.length > 0 && (
         <div className="absolute top-3 right-3 z-1000 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black text-white dark:bg-white dark:text-black shadow-lg border border-black/20 dark:border-white/20 text-xs font-bold">
-          <MapPin className="w-3.5 h-3.5 text-(--primary)" />
+          
           <span className="text-white dark:text-black font-bold">{leads.length} Discovered</span>
         </div>
       )}
@@ -753,7 +745,7 @@ export function LeadDiscoveryPage() {
 
           {discoveryResults.length > 0 && (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-(--primary-soft) text-(--primary) text-xs font-bold border border-(--primary)/20 self-start sm:self-center">
-              <MapPin className="h-3.5 w-3.5" />
+              
               <span>{filtered.length} Leads Active</span>
             </div>
           )}
@@ -859,7 +851,7 @@ export function LeadDiscoveryPage() {
 
           {/* Compact Location Search Input */}
           <div className="relative w-52 shrink-0">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-(--text-muted)" />
+            
             <Input
               value={geoSearch}
               onChange={(e) => setGeoSearch(e.target.value)}
@@ -870,9 +862,9 @@ export function LeadDiscoveryPage() {
             {geoSearch && (
               <button
                 onClick={() => setGeoSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-(--text-muted) hover:text-(--text-primary)"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-(--text-muted) hover:text-(--text-primary)"
               >
-                <X className="h-3 w-3" />
+                Clear
               </button>
             )}
           </div>
@@ -884,7 +876,7 @@ export function LeadDiscoveryPage() {
             disabled={isRunning}
             className="clay-btn-primary h-9 px-4 text-xs font-bold gap-2 ml-auto shrink-0 shadow-sm"
           >
-            <Wand2 className="h-4 w-4" />
+            
             <span>{isRunning ? 'Discovering…' : 'Discover Opportunities'}</span>
           </Button>
         </div>
@@ -1035,7 +1027,7 @@ export function LeadDiscoveryPage() {
                 <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                   <Card className="clay-floating p-5 rounded-2xl border-none">
                     <div className="flex items-center gap-2 mb-3">
-                      <Loader2 className="h-4 w-4 animate-spin text-(--primary)" />
+                      
                       <p className="text-sm font-bold text-(--text-primary)">
                         Scanning Commercial Entities in {locationText}...
                       </p>
@@ -1054,7 +1046,7 @@ export function LeadDiscoveryPage() {
                 className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg"
               >
                 <div className="flex items-center gap-2.5">
-                  <AlertCircle className="h-4 w-4 text-amber-400 shrink-0" />
+                  
                   <div>
                     <p className="font-semibold text-amber-300">Discovery Notice</p>
                     <p className="text-amber-200/90 text-[11px] mt-0.5">{discoveryError}</p>
@@ -1068,7 +1060,7 @@ export function LeadDiscoveryPage() {
                     variant="outline"
                     className="gap-1.5 h-7 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20"
                   >
-                    <RotateCcw className="h-3 w-3" />
+                    
                     Retry
                   </Button>
                   <button
@@ -1095,7 +1087,7 @@ export function LeadDiscoveryPage() {
 
                 {filtered.length === 0 ? (
                   <div className="p-8 text-center clay-inset rounded-2xl space-y-2">
-                    <AlertCircle className="w-6 h-6 text-(--text-muted) mx-auto" />
+                    
                     <p className="text-xs font-bold text-(--text-primary)">No prospects match the active filter criteria.</p>
                     <p className="text-[11px] text-(--text-muted)">Try adjusting the Opportunity, Popularity, or Leads filters above.</p>
                   </div>

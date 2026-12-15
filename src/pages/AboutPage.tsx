@@ -4,7 +4,6 @@ import { motion } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
 import { ContactSection } from '@/components/marketing/ContactSection'
-import { ArrowRight, Heart, Globe, Wand2, Layers, Cpu, Compass, CheckCircle2, Search, Shield, Zap, Star } from 'lucide-react'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -238,7 +237,7 @@ export function AboutPage() {
                   className="group inline-flex items-center justify-center gap-2 px-6 h-12 rounded-full text-sm font-medium text-graphite-ink bg-white hover:bg-[#F5F7F5] transition-all duration-200 shadow-md w-full sm:w-auto"
                 >
                   <span>Explore ClientPilot</span>
-                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  
                 </Link>
                 <Link
                   to="/features#how-it-works"
@@ -292,21 +291,14 @@ export function AboutPage() {
               </div>
 
               {[
-                {
-                  icon: Globe,
-                  title: 'A world where businesses have great digital presences',
+                { title: 'A world where businesses have great digital presences',
                   desc: 'We believe that every small and medium business deserves a professional, effective digital presence — and that the agencies capable of delivering that deserve better ways to find their clients.',
                 },
-                {
-                  icon: Heart,
-                  title: 'Built with agencies, for agencies',
+                { title: 'Built with agencies, for agencies',
                   desc: 'ClientPilot was designed with real feedback from digital agencies, development studios, SEO specialists, and freelancers. Every feature solves a real workflow problem.',
                 },
               ].map((item) => (
                 <div key={item.title} className="p-6 sm:p-7 rounded-2xl bg-[#F5F7F5] border border-black/5 space-y-3">
-                  <div className="w-10 h-10 rounded-full bg-warm-stone flex items-center justify-center text-iron-nav shadow-xs">
-                    <item.icon className="w-5 h-5" />
-                  </div>
                   <h3 className="text-base font-normal text-charcoal-body font-heading">{item.title}</h3>
                   <p className="text-sm text-slate-caption leading-relaxed">{item.desc}</p>
                 </div>
@@ -356,44 +348,32 @@ export function AboutPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {[
-              {
-                icon: Search,
-                num: '01',
+              { num: '01',
                 title: 'Evidence before outreach',
                 desc: 'We believe cold outreach should be grounded in real findings, not assumptions. ClientPilot helps agencies reach out with evidence, not guesses.',
                 accent: '#4cc02b',
               },
-              {
-                icon: Star,
-                num: '02',
+              { num: '02',
                 title: 'Quality over quantity',
                 desc: 'A hundred businesses with genuine digital problems are more valuable than ten thousand contacts without context. We optimize for relevance, not volume.',
                 accent: '#2f851d',
               },
-              {
-                icon: Wand2,
-                num: '03',
+              { num: '03',
                 title: 'Transparency in AI',
                 desc: 'Every AI finding in ClientPilot is traceable. We show agencies exactly what signals we found and why we scored opportunities the way we did.',
                 accent: '#4cc02b',
               },
-              {
-                icon: Shield,
-                num: '04',
+              { num: '04',
                 title: 'Privacy by design',
                 desc: 'ClientPilot analyzes only publicly available information. We don\'t scrape private data or use anything that isn\'t already visible to anyone on the internet.',
                 accent: '#2f851d',
               },
-              {
-                icon: Zap,
-                num: '05',
+              { num: '05',
                 title: 'Built for craft',
                 desc: 'The best agencies win because of their craft. We help them find clients who deserve that craft — not just any client who\'ll sign a contract.',
                 accent: '#4cc02b',
               },
-              {
-                icon: Heart,
-                num: '06',
+              { num: '06',
                 title: 'Genuine opportunity',
                 desc: 'We exist to create win-win outcomes: agencies find better clients, and businesses get the digital help they actually need.',
                 accent: '#2f851d',
@@ -419,7 +399,7 @@ export function AboutPage() {
                     className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm"
                     style={{ background: val.accent + '18', color: val.accent }}
                   >
-                    <val.icon className="w-5 h-5" />
+                    
                   </div>
                   <span
                     className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border"

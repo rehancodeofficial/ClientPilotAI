@@ -1,10 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import {
-  FileText, Calendar, MapPin, Eye, Edit2, Save, Trash2,
-  RefreshCw, X, ArrowUpRight, CheckCircle2,
-  Utensils, ShoppingBag, Scissors, Activity, Wrench, Pill, Coffee, Monitor, Star, Home, Store
-} from 'lucide-react'
-import {
   Button, Badge, Input, Textarea, Select, Separator, Sheet, Skeleton
 } from '@/components/ui'
 import { getProposals, updateProposalStatusApi, deleteProposalApi, saveProposalApi } from '@/lib/apiClient'
@@ -74,12 +69,6 @@ const STATUS_META: Record<ProposalStatus, {
   }
 }
 
-const CAT_ICON: Record<string, React.ElementType> = {
-  restaurant: Utensils, retail: ShoppingBag, salon: Scissors, clinic: Activity,
-  auto_service: Wrench, bakery: Coffee, pharmacy: Pill, tailor: Scissors,
-  cafe: Coffee, gym: Activity, electronics: Monitor, jewellery: Star,
-  real_estate: Home, catering: Utensils,
-}
 
 // ── Markdown Parser Helper ────────────────────────────────────
 function parseBold(text: string) {
@@ -137,7 +126,6 @@ function KanbanCard({ proposal, onSelect, onDragStart }: KanbanCardProps) {
   const meta = STATUS_META[proposal.status]
   const leadName = proposal.leads?.business_name || 'Unknown Business'
   const leadCat = proposal.leads?.category || 'general'
-  const LeadIcon = CAT_ICON[leadCat] || Store
 
   return (
     <div
@@ -151,17 +139,17 @@ function KanbanCard({ proposal, onSelect, onDragStart }: KanbanCardProps) {
           <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
             {proposal.title}
           </span>
-          <ArrowUpRight className="h-3 w-3 text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5" />
+          
         </div>
 
         <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-          <LeadIcon className="h-3.5 w-3.5 shrink-0" />
+          
           <span className="font-medium text-zinc-700 dark:text-zinc-300 truncate">{leadName}</span>
         </div>
 
         <div className="flex items-center justify-between mt-1 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
           <div className="flex items-center gap-1 text-[10px] text-zinc-400">
-            <Calendar className="h-3 w-3 shrink-0" />
+            
             <span>{formattedDate}</span>
           </div>
 
@@ -416,7 +404,7 @@ export function ProposalsPage() {
       <div className="flex items-center justify-between mb-6 shrink-0">
         <div>
           <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <FileText className="h-5 w-5 text-indigo-500" />
+            
             Proposals Board
           </h1>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
@@ -430,7 +418,7 @@ export function ProposalsPage() {
           onClick={handleRefresh}
           className="gap-1.5 h-8 text-xs"
         >
-          <RefreshCw className="h-3 w-3" />
+          
           Refresh
         </Button>
       </div>
@@ -460,9 +448,6 @@ export function ProposalsPage() {
             {/* Sheet Header */}
             <div className="sticky top-0 z-10 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-9 w-9 rounded-lg bg-indigo-50 dark:bg-indigo-950 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-                  <FileText className="h-4 w-4" />
-                </div>
                 <div className="min-w-0">
                   <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                     {selectedProposal.title}
@@ -476,18 +461,18 @@ export function ProposalsPage() {
               <div className="flex items-center gap-1.5 ml-4">
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 hover:text-red-500"
+                  size="sm"
+                  className="hover:text-red-500"
                   onClick={handleDeleteProposal}
                   isLoading={isDeleting}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  Delete
                 </Button>
                 <button
                   onClick={() => setSelectedProposal(null)}
-                  className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 transition-colors shrink-0"
+                  className="h-8 px-3 flex items-center justify-center rounded-md text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition-colors shrink-0"
                 >
-                  <X className="h-4 w-4" />
+                  Close
                 </button>
               </div>
             </div>
@@ -504,7 +489,7 @@ export function ProposalsPage() {
                       : "text-zinc-500 dark:text-zinc-400 border-transparent hover:text-zinc-700 dark:hover:text-zinc-300"
                   )}
                 >
-                  <Eye className="h-3.5 w-3.5 inline mr-1 -mt-0.5" />
+                  
                   Preview
                 </button>
                 <button
@@ -516,7 +501,7 @@ export function ProposalsPage() {
                       : "text-zinc-500 dark:text-zinc-400 border-transparent hover:text-zinc-700 dark:hover:text-zinc-300"
                   )}
                 >
-                  <Edit2 className="h-3.5 w-3.5 inline mr-1 -mt-0.5" />
+                  
                   Edit Markdown
                 </button>
               </div>
@@ -528,14 +513,14 @@ export function ProposalsPage() {
                   size="sm"
                   className="h-7 text-[11px] gap-1 px-3 bg-indigo-600 hover:bg-indigo-700 text-white"
                 >
-                  <Save className="h-3 w-3" />
+                  
                   Save Edits
                 </Button>
               )}
 
               {saveSuccess && (
                 <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 animate-pulse">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Saved!
+                   Saved!
                 </span>
               )}
             </div>
@@ -573,7 +558,7 @@ export function ProposalsPage() {
                 <div>
                   <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">Business Address</label>
                   <p className="text-xs text-zinc-700 dark:text-zinc-300 mt-2 flex items-center gap-1 truncate">
-                    <MapPin className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                    
                     <span>{selectedProposal.leads?.address || 'N/A'}, {selectedProposal.leads?.city || ''}</span>
                   </p>
                 </div>

@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
-import { Check, ArrowRight, Wand2, Rocket } from 'lucide-react'
 
 export function OnboardingPage() {
   const [step, setStep] = useState(1)
@@ -54,7 +53,7 @@ export function OnboardingPage() {
                       : 'bg-white text-[#8f8f8e] border border-black/10'
                   }`}
                 >
-                  {s < step ? <Check className="w-3.5 h-3.5 text-[#4cc02b]" /> : s}
+                  {s}
                 </div>
                 {s < 5 && <div className={`w-8 sm:w-12 h-0.5 ${s < step ? 'bg-[#141414]' : 'bg-black/10'}`} />}
               </div>
@@ -150,7 +149,7 @@ export function OnboardingPage() {
                         }`}
                       >
                         <span>{srv}</span>
-                        {sel && <Check className="w-3.5 h-3.5 text-[#4cc02b]" />}
+                        {sel && null}
                       </button>
                     )
                   })}
@@ -207,7 +206,7 @@ export function OnboardingPage() {
                     'Streamline developer handoff workflow'
                   ].map((goal, idx) => (
                     <div key={idx} className="p-3 rounded-md bg-[#F5F7F5] border border-black/5 flex items-center gap-3 text-xs text-[#292929]">
-                      <Wand2 className="w-3.5 h-3.5 text-[#353535] shrink-0" />
+                      
                       <span>{goal}</span>
                     </div>
                   ))}
@@ -218,9 +217,6 @@ export function OnboardingPage() {
             {/* Step 5: Finish */}
             {step === 5 && (
               <div className="text-center space-y-3 py-4">
-                <div className="w-10 h-10 rounded-full bg-[#c0c0c0] flex items-center justify-center text-[#353535] mx-auto">
-                  <Rocket className="w-5 h-5" />
-                </div>
                 <h2 className="text-2xl font-normal text-[#292929] font-heading">Your ClientPilot workspace is ready.</h2>
                 <p className="text-xs text-[#6f6f6e] max-w-sm mx-auto">
                   Your agency profile, services, and opportunity scoring models have been configured.
@@ -246,7 +242,7 @@ export function OnboardingPage() {
                 className="inline-flex items-center gap-2 px-6 h-10 rounded-[200px] text-xs font-normal text-white bg-[#141414] hover:bg-[#292929] transition-all"
               >
                 <span>{step === 5 ? 'Start Finding Opportunities' : 'Continue'}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                
               </button>
             </div>
 

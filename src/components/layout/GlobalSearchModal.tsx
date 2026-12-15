@@ -1,8 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Search, X, Building2, Target, FileText, ArrowRight, ShieldCheck, MapPin, Wand2
-} from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { cn, getCategoryLabel, getScoreColor } from '@/lib/utils';
 import type { Lead, Proposal } from '@/types';
@@ -100,7 +97,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         >
           {/* Search Input Bar */}
           <div className="flex items-center gap-3 px-5 py-4 border-b border-(--border)">
-            <Search className="h-5 w-5 text-(--text-muted) shrink-0" />
+            
             <input
               ref={inputRef}
               type="text"
@@ -112,9 +109,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
             {query && (
               <button
                 onClick={() => setQuery('')}
-                className="p-1 rounded-md text-(--text-muted) hover:text-(--text-primary) transition-colors"
+                className="px-1.5 py-1 rounded-md text-xs font-semibold text-(--text-muted) hover:text-(--text-primary) transition-colors"
               >
-                <X className="h-4 w-4" />
+                Clear
               </button>
             )}
             <kbd className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-(--surface-raised) text-(--text-muted) border border-(--border)">
@@ -126,7 +123,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
           <div className="max-h-[60vh] overflow-y-auto p-3 space-y-4">
             {!query.trim() ? (
               <div className="py-12 text-center text-(--text-muted)">
-                <Search className="h-8 w-8 mx-auto mb-2 opacity-30" />
+                
                 <p className="text-xs font-semibold uppercase tracking-wider">
                   Real Database Search
                 </p>
@@ -136,7 +133,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
               </div>
             ) : totalResultsCount === 0 ? (
               <div className="py-12 text-center text-(--text-muted)">
-                <Building2 className="h-8 w-8 mx-auto mb-2 opacity-30" />
+                
                 <p className="text-xs font-semibold uppercase tracking-wider">
                   No records found
                 </p>
@@ -150,7 +147,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                 {results.opportunities.length > 0 && (
                   <div>
                     <div className="px-3 py-1 text-[10px] font-bold text-(--text-muted) uppercase tracking-widest flex items-center gap-1.5">
-                      <Target className="h-3 w-3 text-(--primary)" />
+                      
                       <span>High-Priority Opportunities ({results.opportunities.length})</span>
                     </div>
                     <div className="space-y-1 mt-1">
@@ -161,9 +158,6 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                           className="flex items-center justify-between p-3 rounded-xl hover:bg-(--surface-hover) cursor-pointer transition-colors group"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="h-8 w-8 rounded-lg bg-(--surface-raised) border border-(--border) flex items-center justify-center shrink-0">
-                              <Wand2 className="h-4 w-4 text-(--accent)" />
-                            </div>
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-(--text-primary) truncate group-hover:text-(--primary) transition-colors">
                                 {opp.name}
@@ -183,7 +177,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                             >
                               Score {opp.score}
                             </span>
-                            <ArrowRight className="h-4 w-4 text-(--text-muted) opacity-0 group-hover:opacity-100 transition-opacity" />
+                            
                           </div>
                         </div>
                       ))}
@@ -195,7 +189,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                 {results.businesses.length > 0 && (
                   <div>
                     <div className="px-3 py-1 text-[10px] font-bold text-(--text-muted) uppercase tracking-widest flex items-center gap-1.5">
-                      <Building2 className="h-3 w-3 text-(--text-secondary)" />
+                      
                       <span>Businesses ({results.businesses.length})</span>
                     </div>
                     <div className="space-y-1 mt-1">
@@ -206,15 +200,12 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                           className="flex items-center justify-between p-3 rounded-xl hover:bg-(--surface-hover) cursor-pointer transition-colors group"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="h-8 w-8 rounded-lg bg-(--surface-raised) border border-(--border) flex items-center justify-center shrink-0">
-                              <Building2 className="h-4 w-4 text-(--text-secondary)" />
-                            </div>
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-(--text-primary) truncate group-hover:text-(--primary) transition-colors">
                                 {biz.name}
                               </p>
                               <p className="text-[11px] text-(--text-muted) truncate flex items-center gap-1">
-                                <MapPin className="h-3 w-3 shrink-0" />
+                                
                                 {biz.address || biz.city}
                               </p>
                             </div>
@@ -223,7 +214,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                             <span className="text-[11px] font-semibold text-(--text-muted)">
                               {getCategoryLabel(biz.category)}
                             </span>
-                            <ArrowRight className="h-4 w-4 text-(--text-muted) opacity-0 group-hover:opacity-100 transition-opacity" />
+                            
                           </div>
                         </div>
                       ))}
@@ -235,7 +226,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                 {results.proposals.length > 0 && (
                   <div>
                     <div className="px-3 py-1 text-[10px] font-bold text-(--text-muted) uppercase tracking-widest flex items-center gap-1.5">
-                      <FileText className="h-3 w-3 text-(--warning)" />
+                      
                       <span>Proposals ({results.proposals.length})</span>
                     </div>
                     <div className="space-y-1 mt-1">
@@ -248,9 +239,6 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                           className="flex items-center justify-between p-3 rounded-xl hover:bg-(--surface-hover) cursor-pointer transition-colors group"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="h-8 w-8 rounded-lg bg-(--surface-raised) border border-(--border) flex items-center justify-center shrink-0">
-                              <FileText className="h-4 w-4 text-(--warning)" />
-                            </div>
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-(--text-primary) truncate group-hover:text-(--primary) transition-colors">
                                 {prop.title}
@@ -260,7 +248,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                               </p>
                             </div>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-(--text-muted) opacity-0 group-hover:opacity-100 transition-opacity" />
+                          
                         </div>
                       ))}
                     </div>
@@ -273,7 +261,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
           {/* Footer Bar */}
           <div className="px-4 py-2.5 bg-(--surface-raised) border-t border-(--border) flex items-center justify-between text-[11px] text-(--text-muted)">
             <span className="flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-(--success)" />
+              
               Verified Database & Opportunity Index
             </span>
             <span className="font-mono text-[10px]">

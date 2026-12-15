@@ -1,10 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import L from 'leaflet';
-import {
-  MapPin, Radar, Filter, RefreshCw, Layers, Compass, Building2,
-  CheckCircle2, ArrowUpRight, Target, Wand2, AlertTriangle
-} from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, Badge, Button, Select, Slider } from '@/components/ui';
 import { getOpportunityZones, getAllLeads } from '@/lib/apiClient';
 import type { OpportunityZone, Lead, BusinessCategory } from '@/types';
@@ -174,7 +170,7 @@ export function OpportunityZonesPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="p-1.5 rounded-xl clay-raised text-(--primary)">
-              <Radar className="h-5 w-5" />
+              
             </span>
             <h1 className="text-2xl font-bold tracking-tight text-(--text-primary)">
               Geographic Opportunity Zones
@@ -192,14 +188,14 @@ export function OpportunityZonesPage() {
           disabled={isLoading}
           className="gap-2 shrink-0"
         >
-          <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+          
           Reload Zones
         </Button>
       </div>
 
       {error && (
         <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/50 dark:bg-red-950/30">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+          
           <div>
             <p className="text-sm font-semibold text-red-700 dark:text-red-300">
               Opportunity zones could not be loaded
@@ -212,7 +208,7 @@ export function OpportunityZonesPage() {
       {/* Filter Bar */}
       <div className="clay-raised p-4 flex flex-wrap items-center gap-4 text-xs">
         <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-(--text-muted)" />
+          
           <span className="font-semibold text-(--text-secondary)">Filters:</span>
         </div>
 
@@ -292,7 +288,7 @@ export function OpportunityZonesPage() {
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <MapPin className={cn("h-4 w-4 shrink-0", isSelected ? "text-(--primary)" : "text-(--text-muted)")} />
+                    
                     <h3 className="font-bold text-sm text-(--text-primary)">
                       {z.zoneName}
                     </h3>

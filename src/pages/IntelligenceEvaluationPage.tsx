@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import {
-  Award, CheckCircle2, TrendingUp, ShieldCheck, HelpCircle,
-  BarChart2, RefreshCw, FileText, Check, AlertCircle, ArrowUpRight,
-  Wand2, Database
-} from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, Badge, Button, Skeleton } from '@/components/ui';
 import { getModelEvaluation } from '@/lib/apiClient';
 import type { ModelEvaluationStats } from '@/types';
@@ -43,7 +38,7 @@ export function IntelligenceEvaluationPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="p-1.5 rounded-xl clay-raised text-(--primary)">
-              <Award className="h-5 w-5" />
+              
             </span>
             <h1 className="text-2xl font-bold tracking-tight text-(--text-primary)">
               Intelligence Model Evaluation & Research Validation
@@ -61,14 +56,14 @@ export function IntelligenceEvaluationPage() {
           disabled={isLoading}
           className="gap-2 shrink-0"
         >
-          <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+          
           Recompute Evaluation
         </Button>
       </div>
 
       {error && (
         <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/50 dark:bg-red-950/30">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+          
           <div>
             <p className="text-sm font-semibold text-red-700 dark:text-red-300">
               Evaluation could not be computed
@@ -81,7 +76,7 @@ export function IntelligenceEvaluationPage() {
       {/* Academic Research Questions Card */}
       <div className="clay-raised p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Wand2 className="h-5 w-5 text-(--primary)" />
+          
           <h2 className="text-base font-bold text-(--text-primary)">
             FYP Research Hypotheses & Experimental Architecture
           </h2>
@@ -131,7 +126,7 @@ export function IntelligenceEvaluationPage() {
               Measured from logged operational outcome events (replies, proposals sent, and accepted clients)
             </p>
           </div>
-          <BarChart2 className="h-5 w-5 text-(--text-muted)" />
+          
         </div>
 
         <div className="overflow-x-auto">
@@ -184,7 +179,7 @@ export function IntelligenceEvaluationPage() {
 
         {/* Academic Statistical Integrity Note */}
         <div className="p-4 clay-inset rounded-xl flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+          
           <div className="text-xs space-y-1">
             <span className="font-bold text-(--text-primary)">Statistical Observation & Rigor:</span>
             <p className="text-(--text-secondary) leading-relaxed">
@@ -199,7 +194,7 @@ export function IntelligenceEvaluationPage() {
         <div className="clay-raised p-5 space-y-2">
           <div className="flex items-center justify-between text-(--text-secondary)">
             <span className="text-xs font-bold uppercase tracking-wider">Avg Confidence Rating</span>
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />
+            
           </div>
           <div className="text-3xl font-extrabold text-(--text-primary)">
             {isLoading ? <Skeleton className="h-9 w-16" /> : `${stats?.evidenceQualityStats.avgConfidencePct ?? 0}%`}
@@ -210,7 +205,7 @@ export function IntelligenceEvaluationPage() {
         <div className="clay-raised p-5 space-y-2">
           <div className="flex items-center justify-between text-(--text-secondary)">
             <span className="text-xs font-bold uppercase tracking-wider">Verified Contact Rate</span>
-            <Database className="h-4 w-4 text-indigo-500" />
+            
           </div>
           <div className="text-3xl font-extrabold text-(--text-primary)">
             {isLoading ? <Skeleton className="h-9 w-16" /> : `${stats?.evidenceQualityStats.verifiedContactsPct ?? 0}%`}
@@ -221,7 +216,7 @@ export function IntelligenceEvaluationPage() {
         <div className="clay-raised p-5 space-y-2">
           <div className="flex items-center justify-between text-(--text-secondary)">
             <span className="text-xs font-bold uppercase tracking-wider">Direct Crawler Coverage</span>
-            <CheckCircle2 className="h-4 w-4 text-blue-500" />
+            
           </div>
           <div className="text-3xl font-extrabold text-(--text-primary)">
             {isLoading ? <Skeleton className="h-9 w-16" /> : `${stats?.evidenceQualityStats.directCrawlCoveragePct ?? 0}%`}

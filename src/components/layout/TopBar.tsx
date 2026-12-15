@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { Moon, Sun, ChevronDown, LogOut, Search, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { useTheme } from 'next-themes'
 import { supabase } from '@/lib/supabaseClient'
@@ -91,11 +90,7 @@ export function TopBar() {
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {sidebarCollapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
+            <span className="text-xs font-semibold px-1">{sidebarCollapsed ? 'Menu' : 'Hide'}</span>
           </button>
 
           <div className="flex items-center gap-3 px-3.5 py-1.5 clay-inset cursor-pointer hover:bg-(--surface-hover) transition-colors">
@@ -103,7 +98,7 @@ export function TopBar() {
             <span className="text-[14px] font-bold text-(--text-primary) tracking-tight">
               {displayWorkspace}
             </span>
-            <ChevronDown className="h-3.5 w-3.5 text-(--text-muted)" />
+            
           </div>
 
           {/* Center-Left: Global Search Button */}
@@ -111,7 +106,7 @@ export function TopBar() {
             onClick={() => setIsSearchOpen(true)}
             className="hidden md:flex items-center gap-2.5 px-3 py-1.5 clay-inset text-(--text-muted) hover:text-(--text-primary) text-xs font-medium transition-colors"
           >
-            <Search className="h-3.5 w-3.5 text-(--text-muted)" />
+            
             <span>Search businesses, opportunities, proposals...</span>
             <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-(--surface) text-(--text-muted) border border-(--border)">
               ⌘K
@@ -140,7 +135,7 @@ export function TopBar() {
           title={isDark ? "Switch to light mode" : "Switch to dark mode"}
         >
           <div className={`h-8 w-8 rounded-full clay-raised flex items-center justify-center transition-transform duration-300 ${isDark ? 'translate-x-6' : 'translate-x-0'}`}>
-            {isDark ? <Moon className="h-4 w-4 text-(--primary)" /> : <Sun className="h-4 w-4 text-(--primary)" />}
+            <span className="text-[10px] font-bold">{isDark ? 'Dark' : 'Light'}</span>
           </div>
         </button>
 
@@ -186,9 +181,9 @@ export function TopBar() {
         <button 
           onClick={handleLogout} 
           title="Log out" 
-          className="relative h-10 w-10 flex items-center justify-center clay-raised hover:text-(--danger) text-(--text-secondary) ml-2"
+          className="relative h-10 px-3 flex items-center justify-center clay-raised hover:text-(--danger) text-(--text-secondary) text-xs font-semibold ml-2"
         >
-          <LogOut className="h-5 w-5" />
+          Log out
         </button>
       </div>
     </header>

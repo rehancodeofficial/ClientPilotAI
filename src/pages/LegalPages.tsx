@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
 import { motion } from 'framer-motion'
-import { Shield, FileText, Cookie, CheckCircle2, ChevronDown, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 const fadeUp = {
@@ -13,8 +12,7 @@ const fadeUp = {
   })
 }
 
-function LegalHero({ icon: Icon, badge, title, subtitle, date }: {
-  icon: React.ElementType
+function LegalHero({ badge, title, subtitle, date }: {
   badge: string
   title: string
   subtitle: string
@@ -30,7 +28,7 @@ function LegalHero({ icon: Icon, badge, title, subtitle, date }: {
           animate={{ opacity: 1, scale: 1 }}
           className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#dbdbd2] border border-black/8 text-[#5c5c5b] text-xs font-mono mb-6"
         >
-          <Icon className="w-3.5 h-3.5" />
+          
           <span>{badge}</span>
         </motion.div>
         <motion.h1
@@ -66,7 +64,7 @@ function AccordionSection({ title, children }: { title: string; children: React.
       >
         <h2 className="text-base sm:text-lg font-medium text-[#141414] font-heading">{title}</h2>
         <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
-          <ChevronDown className="w-4 h-4 text-[#8f8f8e] shrink-0" />
+          
         </motion.div>
       </button>
       <motion.div
@@ -108,7 +106,7 @@ function LegalNavLinks({ exclude }: { exclude: string }) {
           className="flex items-center justify-between px-5 py-3.5 rounded-xl bg-white border border-black/8 text-sm text-[#292929] hover:border-[#4cc02b]/40 hover:bg-[#eaf5e7] transition-all group"
         >
           <span>{link.label}</span>
-          <ArrowRight className="w-3.5 h-3.5 text-[#8f8f8e] group-hover:text-[#4cc02b] group-hover:translate-x-0.5 transition-all" />
+          
         </Link>
       ))}
     </div>
@@ -121,7 +119,6 @@ export function PrivacyPage() {
     <div className="min-h-screen bg-[#F5F7F5] text-[#292929] font-sans selection:bg-[#4cc02b] selection:text-white overflow-x-hidden">
       <PublicNavbar />
       <LegalHero
-        icon={Shield}
         badge="PRIVACY POLICY"
         title="Your privacy, protected."
         subtitle="ClientPilot AI is built on the principle that your agency data, workspace intelligence, and client information belong to you — not us."
@@ -259,7 +256,6 @@ export function TermsPage() {
     <div className="min-h-screen bg-[#F5F7F5] text-[#292929] font-sans selection:bg-[#4cc02b] selection:text-white overflow-x-hidden">
       <PublicNavbar />
       <LegalHero
-        icon={FileText}
         badge="TERMS OF SERVICE"
         title="Terms of Service"
         subtitle="By accessing or using ClientPilot AI, you agree to these Terms of Service. Please read them carefully before using our platform."
@@ -351,7 +347,6 @@ export function CookiePolicyPage() {
     <div className="min-h-screen bg-[#F5F7F5] text-[#292929] font-sans selection:bg-[#4cc02b] selection:text-white overflow-x-hidden">
       <PublicNavbar />
       <LegalHero
-        icon={Cookie}
         badge="COOKIE POLICY"
         title="Cookie Policy"
         subtitle="This policy explains what cookies are, which cookies ClientPilot AI uses, and how you can manage your preferences."
@@ -430,7 +425,6 @@ export function AcceptableUsePage() {
     <div className="min-h-screen bg-[#F5F7F5] text-[#292929] font-sans selection:bg-[#4cc02b] selection:text-white overflow-x-hidden">
       <PublicNavbar />
       <LegalHero
-        icon={CheckCircle2}
         badge="ACCEPTABLE USE POLICY"
         title="Acceptable Use Policy"
         subtitle="ClientPilot AI is a professional platform for ethical business discovery and digital intelligence. These rules protect all users and the integrity of our services."

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, X, CheckCheck, Trash2, Star, GitBranch, Mail, FileText, Cpu } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import type { Notification, NotificationType } from '@/types'
 
@@ -15,13 +14,13 @@ function relativeTime(iso: string): string {
 
 const typeConfig: Record<
   NotificationType,
-  { icon: React.ElementType; color: string; bgClass: string }
+  { color: string; bgClass: string }
 > = {
-  lead:     { icon: Star,      color: 'var(--accent)',   bgClass: 'notif-icon-lead'     },
-  pipeline: { icon: GitBranch, color: 'var(--primary)',  bgClass: 'notif-icon-pipeline' },
-  outreach: { icon: Mail,      color: 'var(--success)',  bgClass: 'notif-icon-outreach' },
-  proposal: { icon: FileText,  color: 'var(--warning)',  bgClass: 'notif-icon-proposal' },
-  system:   { icon: Cpu,       color: 'var(--danger)',   bgClass: 'notif-icon-system'   },
+  lead:     { color: 'var(--accent)',   bgClass: 'notif-icon-lead'     },
+  pipeline: { color: 'var(--primary)',  bgClass: 'notif-icon-pipeline' },
+  outreach: { color: 'var(--success)',  bgClass: 'notif-icon-outreach' },
+  proposal: { color: 'var(--warning)',  bgClass: 'notif-icon-proposal' },
+  system:   { color: 'var(--danger)',   bgClass: 'notif-icon-system'   },
 }
 
 // ─── Single notification row ─────────────────────────────────────────────────
@@ -31,7 +30,6 @@ function NotificationRow({ notification, onMarkRead }: {
   onMarkRead: (id: string) => void
 }) {
   const cfg = typeConfig[notification.type]
-  const Icon = cfg.icon
 
   return (
     <div
@@ -41,7 +39,7 @@ function NotificationRow({ notification, onMarkRead }: {
     >
       {/* Type icon */}
       <div className={`notif-icon-wrap ${cfg.bgClass}`}>
-        <Icon size={14} color={cfg.color} />
+        
       </div>
 
       {/* Content */}
@@ -110,7 +108,7 @@ export function NotificationBell() {
         onClick={() => setOpen((v) => !v)}
         className={`relative h-10 w-10 flex items-center justify-center clay-raised text-(--text-secondary) hover:text-(--text-primary) transition-colors ${open ? 'notif-bell--active' : ''}`}
       >
-        <Bell className="h-5 w-5" />
+        
         {unreadCount > 0 && (
           <span className="notif-badge" aria-label={`${unreadCount} unread`}>
             {unreadCount > 9 ? '9+' : unreadCount}
@@ -130,7 +128,7 @@ export function NotificationBell() {
           {/* Header */}
           <div className="notif-header">
             <div className="notif-header-left">
-              <Bell size={16} color="var(--primary)" />
+              
               <h2 className="notif-header-title">Notifications</h2>
               {unreadCount > 0 && (
                 <span className="notif-count-chip">{unreadCount} new</span>
@@ -143,7 +141,7 @@ export function NotificationBell() {
                   onClick={markAllRead}
                   title="Mark all as read"
                 >
-                  <CheckCheck size={14} />
+                  
                   <span>Mark all read</span>
                 </button>
               )}
@@ -153,7 +151,7 @@ export function NotificationBell() {
                   onClick={clear}
                   title="Clear all notifications"
                 >
-                  <Trash2 size={14} />
+                  Clear
                 </button>
               )}
               <button
@@ -161,7 +159,7 @@ export function NotificationBell() {
                 onClick={() => setOpen(false)}
                 aria-label="Close notifications"
               >
-                <X size={16} />
+                Close
               </button>
             </div>
           </div>
@@ -173,7 +171,7 @@ export function NotificationBell() {
           <div className="notif-list" role="list" aria-live="polite">
             {notifications.length === 0 ? (
               <div className="notif-empty">
-                <Bell size={32} color="var(--text-secondary)" />
+                
                 <p>All caught up!</p>
                 <span>No notifications right now.</span>
               </div>
@@ -198,7 +196,7 @@ export function NotificationBell() {
                 </span>
                 {notifications.every((n) => n.read) && (
                   <span className="notif-all-read-chip">
-                    <CheckCheck size={11} />
+                    
                     All read
                   </span>
                 )}

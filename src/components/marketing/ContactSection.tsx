@@ -1,15 +1,5 @@
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import {
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Send,
-  Wand2,
-  Mail,
-  Clock,
-  ShieldCheck
-} from 'lucide-react'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -114,7 +104,7 @@ export function ContactSection() {
                   animate={{ opacity: 1, y: 0 }}
                   className="mb-6 p-4 rounded-xl bg-soft-sage/40 text-[#206312] border border-pale-green-border text-xs sm:text-sm flex items-start gap-3 shadow-xs"
                 >
-                  <CheckCircle2 className="w-5 h-5 text-lime-green shrink-0 mt-0.5" />
+                  
                   <div>
                     <span className="font-semibold block text-[#1b5e10]">Thank you! Your message has been received.</span>
                     <span className="text-[#206312] text-xs">Our partnerships and sales team will review your note and get back to you shortly.</span>
@@ -128,7 +118,7 @@ export function ContactSection() {
                   animate={{ opacity: 1, y: 0 }}
                   className="mb-6 p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs sm:text-sm flex items-center gap-3 shadow-xs"
                 >
-                  <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+                  
                   <span>{errorMessage}</span>
                 </motion.div>
               )}
@@ -238,13 +228,13 @@ export function ContactSection() {
                 >
                   {status === 'loading' ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-lime-green" />
+                      
                       <span>Sending inquiry...</span>
                     </>
                   ) : (
                     <>
                       <span>Send Message</span>
-                      <Send className="w-4 h-4 text-lime-green transition-transform group-hover:translate-x-1" />
+                      
                     </>
                   )}
                 </button>
@@ -261,7 +251,7 @@ export function ContactSection() {
               {/* Highlight Card with Soft Sage Accent */}
               <div className="p-7 rounded-2xl bg-soft-sage/40 border border-pale-green-border shadow-[0_8px_30px_rgba(74,195,41,0.1)] space-y-4">
                 <div className="flex items-center gap-2 text-xs font-mono text-[#206312] font-semibold uppercase">
-                  <Wand2 className="w-4 h-4 text-lime-green" />
+                  
                   <span>Custom Agency Workflows</span>
                 </div>
                 <h3 className="text-xl font-normal text-graphite-ink font-heading leading-snug">
@@ -284,9 +274,6 @@ export function ContactSection() {
 
                 <div className="space-y-4">
                   <div className="flex items-start gap-3.5">
-                    <div className="w-9 h-9 rounded-xl bg-warm-ivory border border-black/5 flex items-center justify-center text-charcoal-body shrink-0">
-                      <Mail className="w-4 h-4" />
-                    </div>
                     <div>
                       <div className="text-xs text-ash-subheading">General & Sales Email</div>
                       <a href="mailto:support@clientpilot.ai" className="text-sm font-medium text-graphite-ink hover:text-lime-pulse transition-colors">
@@ -296,9 +283,6 @@ export function ContactSection() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#f4f4ef] border border-black/5 flex items-center justify-center text-charcoal-body shrink-0">
-                      <Clock className="w-4 h-4" />
-                    </div>
                     <div>
                       <div className="text-xs text-ash-subheading">Operating Hours</div>
                       <div className="text-sm font-medium text-graphite-ink">
@@ -308,9 +292,6 @@ export function ContactSection() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#f4f4ef] border border-black/5 flex items-center justify-center text-charcoal-body shrink-0">
-                      <ShieldCheck className="w-4 h-4 text-lime-pulse" />
-                    </div>
                     <div>
                       <div className="text-xs text-ash-subheading">Privacy Promise</div>
                       <div className="text-xs text-[#5c5c5b] leading-relaxed">

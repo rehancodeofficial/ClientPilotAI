@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
-import { Mail, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -31,7 +30,7 @@ export function ForgotPasswordPage() {
 
             {status === 'success' ? (
               <div className="p-4 rounded-md bg-[#dbdbd2] text-[#292929] text-xs space-y-2">
-                <div className="flex items-center gap-2 font-normal"><CheckCircle2 className="w-4 h-4 text-[#4cc02b]" /> Email Sent</div>
+                <div className="flex items-center gap-2 font-normal"> Email Sent</div>
                 <p>If an account exists for {email}, a password reset link has been dispatched to your inbox.</p>
               </div>
             ) : (
@@ -53,7 +52,7 @@ export function ForgotPasswordPage() {
                   disabled={status === 'loading'}
                   className="w-full h-11 rounded-[200px] bg-[#141414] hover:bg-[#292929] text-white font-normal text-sm transition-all flex items-center justify-center gap-2"
                 >
-                  {status === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Send Reset Link</span>}
+                  <span>{status === 'loading' ? 'Sending…' : 'Send Reset Link'}</span>
                 </button>
               </form>
             )}
@@ -110,14 +109,14 @@ export function ResetPasswordPage() {
 
             {errorMsg && (
               <div className="p-3.5 rounded-md bg-red-50 text-red-700 border border-red-200 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {status === 'success' ? (
               <div className="p-4 rounded-md bg-[#dbdbd2] text-[#292929] text-xs space-y-3">
-                <div className="flex items-center gap-2 font-normal"><CheckCircle2 className="w-4 h-4 text-[#4cc02b]" /> Password Reset Complete</div>
+                <div className="flex items-center gap-2 font-normal"> Password Reset Complete</div>
                 <p>Your password has been updated successfully.</p>
                 <button
                   onClick={() => navigate('/login')}
@@ -155,7 +154,7 @@ export function ResetPasswordPage() {
                   disabled={status === 'loading'}
                   className="w-full h-11 rounded-[200px] bg-[#141414] hover:bg-[#292929] text-white font-normal text-sm transition-all flex items-center justify-center gap-2"
                 >
-                  {status === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Reset Password</span>}
+                  <span>{status === 'loading' ? 'Saving…' : 'Reset Password'}</span>
                 </button>
               </form>
             )}
@@ -188,9 +187,6 @@ export function VerifyEmailPage() {
       <main className="py-16 sm:py-24">
         <div className="max-w-md mx-auto px-4 w-full">
           <div className="p-8 rounded-xl bg-white border border-black/10 text-center space-y-6 shadow-sm">
-            <div className="w-10 h-10 rounded-full bg-[#c0c0c0] flex items-center justify-center text-[#353535] mx-auto">
-              <Mail className="w-5 h-5" />
-            </div>
             <div className="space-y-2">
               <h1 className="text-2xl font-normal text-[#292929] font-heading">Verify your email.</h1>
               <p className="text-xs text-[#6f6f6e]">Check your inbox for the verification link sent to your registered address.</p>

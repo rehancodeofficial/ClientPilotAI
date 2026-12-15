@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { motion, useInView } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
-import { ArrowRight, Search, ChevronRight } from 'lucide-react'
 
 // ─── Animation helpers ───────────────────────────────────────────────────────
 const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number]
@@ -157,7 +156,7 @@ export function LandingPage() {
                   className="inline-flex items-center justify-center gap-2 px-7 h-12 rounded-full text-sm font-normal text-white bg-graphite-ink hover:bg-charcoal-body hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-black/20 transition-all"
                 >
                   <span>Start Finding Opportunities</span>
-                  <ArrowRight className="w-4 h-4" />
+                  
                 </Link>
                 <Link
                   to="/features#how-it-works"
@@ -263,7 +262,7 @@ export function LandingPage() {
                   className="inline-flex items-center gap-2 text-sm text-charcoal-body hover:text-graphite-ink transition-colors group"
                 >
                   Explore all features
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                  
                 </Link>
               </motion.div>
             </div>
@@ -433,7 +432,7 @@ export function LandingPage() {
                   className="inline-flex items-center gap-2 px-6 h-11 rounded-full text-sm font-normal text-white bg-graphite-ink hover:bg-charcoal-body transition-all"
                 >
                   See full walkthrough
-                  <ArrowRight className="w-4 h-4" />
+                  
                 </Link>
               </motion.div>
             </div>

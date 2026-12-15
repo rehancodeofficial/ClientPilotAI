@@ -8,7 +8,6 @@ import {
   SortableContext, verticalListSortingStrategy, useSortable,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { MapPin, Star, Globe, Clock, GripVertical } from 'lucide-react'
 import { Badge, Skeleton } from '@/components/ui'
 import { getAllLeads } from '@/lib/apiClient'
 import { updateLeadStage } from '@/lib/apiClient'
@@ -25,8 +24,6 @@ const STAGE_META: Record<PipelineStage, { color: string; dot: string; bg: string
   client: { color: 'text-(--text-primary)', dot: 'bg-(--text-primary)', bg: 'clay-inset' },
 }
 
-import { CAT_ICON } from '@/lib/icons';
-import { Store } from 'lucide-react';
 
 // ── Kanban Card ──────────────────────────────────────────────
 function KanbanCard({ lead, isDragging }: { lead: Lead; isDragging?: boolean }) {
@@ -59,7 +56,7 @@ function KanbanCard({ lead, isDragging }: { lead: Lead; isDragging?: boolean }) 
             className="mt-0.5 text-(--text-muted) hover:text-(--text-secondary) cursor-grab active:cursor-grabbing shrink-0 touch-none"
             onClick={(e) => e.stopPropagation()}
           >
-            <GripVertical className="h-4 w-4" />
+            
           </div>
 
           <div className="flex-1 min-w-0">
@@ -73,11 +70,11 @@ function KanbanCard({ lead, isDragging }: { lead: Lead; isDragging?: boolean }) 
             </div>
 
             <p className="text-[11px] font-semibold text-(--text-secondary) mb-2 flex items-center gap-1.5">
-              {(() => { const Icon = CAT_ICON[lead.category] || Store; return <Icon className="h-3.5 w-3.5" />; })()} {getCategoryLabel(lead.category)}
+              {getCategoryLabel(lead.category)}
             </p>
 
             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-(--text-secondary) mb-2">
-              <MapPin className="h-3 w-3 shrink-0 text-(--primary)" />
+              
               <span className="truncate">{lead.city}</span>
             </div>
 
@@ -87,14 +84,14 @@ function KanbanCard({ lead, isDragging }: { lead: Lead; isDragging?: boolean }) 
                 className="text-[10px] px-1.5 py-0"
               >
                 {lead.websiteStatus === 'none' ? (
-                  <><Globe className="h-2.5 w-2.5" /> No site</>
+                  <> No site</>
                 ) : (
-                  <><Clock className="h-2.5 w-2.5" /> Outdated</>
+                  <> Outdated</>
                 )}
               </Badge>
               {lead.rating && (
                 <span className="flex items-center gap-0.5 text-[10px] font-semibold text-(--text-secondary)">
-                  <Star className="h-2.5 w-2.5 text-(--warning) fill-(--warning)" />
+                  
                   {lead.rating}
                 </span>
               )}

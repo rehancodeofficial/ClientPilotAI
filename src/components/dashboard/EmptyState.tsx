@@ -1,12 +1,10 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui'
-import { Inbox } from 'lucide-react'
 
 export interface EmptyStateProps {
   title: string
   description?: string
-  icon?: React.ElementType
   actionLabel?: string
   onAction?: () => void
   actionHref?: string
@@ -16,7 +14,6 @@ export interface EmptyStateProps {
 export function EmptyState({
   title,
   description,
-  icon: Icon = Inbox,
   actionLabel,
   onAction,
   actionHref,
@@ -31,9 +28,6 @@ export function EmptyState({
       role="region"
       aria-label={title}
     >
-      <div className="w-14 h-14 rounded-2xl clay-inset flex items-center justify-center text-(--text-muted) mb-4">
-        <Icon className="w-7 h-7" aria-hidden="true" />
-      </div>
 
       <h4 className="text-base sm:text-lg font-heading font-bold text-(--text-primary) mb-1.5">
         {title}

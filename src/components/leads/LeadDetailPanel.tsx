@@ -1,16 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  X, MapPin, Phone, Globe, ExternalLink, Wand2,
-  Send, Save, CheckCircle2, Store, Mail, AlertCircle,
-  Loader2, AtSign, Shield, Smartphone, ShoppingCart, Calendar,
-  Activity, Zap, Copy, Check, FileText, Users,
-  Star, BarChart3, Target, MessageSquare, AlertTriangle,
-  LayoutDashboard, ChevronRight, Info, RefreshCw, Award, TrendingUp, Navigation,
-  Sparkles, ArrowRight,
-} from 'lucide-react'
-import { CAT_ICON } from '@/lib/icons'
-import {
   Button, Badge, Skeleton, Separator, Textarea, Progress,
 } from '@/components/ui'
 import {
@@ -117,19 +107,6 @@ const MATURITY_BG: Record<DigitalMaturityLevel, string> = {
   4: 'bg-emerald-100 dark:bg-emerald-950/50',
 }
 
-const OUTCOME_ICONS: Record<OutcomeEventType, typeof Activity> = {
-  discovered: Target,
-  audited: BarChart3,
-  qualified: CheckCircle2,
-  contacted: Send,
-  replied: MessageSquare,
-  meeting_booked: Calendar,
-  proposal_sent: FileText,
-  accepted: Award,
-  rejected: AlertTriangle,
-  won: Award,
-  lost: AlertTriangle,
-}
 
 const OUTCOME_COLORS: Record<OutcomeEventType, string> = {
   discovered: 'text-blue-500',
@@ -146,9 +123,9 @@ const OUTCOME_COLORS: Record<OutcomeEventType, string> = {
 }
 
 function detectionBadge(status: DetectionStatus) {
-  if (status === 'detected') return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full"><CheckCircle2 className="h-3 w-3" />Detected</span>
-  if (status === 'not_detected') return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/50 px-2 py-0.5 rounded-full"><X className="h-3 w-3" />Not Detected</span>
-  return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full"><Info className="h-3 w-3" />Unknown</span>
+  if (status === 'detected') return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full">Detected</span>
+  if (status === 'not_detected') return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/50 px-2 py-0.5 rounded-full">Not Detected</span>
+  return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">Unknown</span>
 }
 
 // ============================================================
@@ -175,7 +152,7 @@ function StageStepper({ current, onAdvance }: { current: PipelineStage; onAdvanc
                   active && 'active'
                 )}
               >
-                {done ? <CheckCircle2 className="h-3 w-3" /> : i + 1}
+                {i + 1}
               </motion.div>
               <span className={cn(
                 'text-xs font-medium whitespace-nowrap',
@@ -212,7 +189,7 @@ function PreparationBanner({ lead }: { lead: Lead }) {
       className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 p-4 space-y-3"
     >
       <div className="flex items-center gap-2">
-        <Loader2 className="h-4 w-4 text-indigo-500 animate-spin" />
+        
         <span className="text-sm font-semibold text-indigo-700 dark:text-indigo-400">
           Intelligence Engine analyzing {lead.name}…
         </span>
@@ -220,7 +197,7 @@ function PreparationBanner({ lead }: { lead: Lead }) {
       <div className="space-y-1.5 pl-6">
         {steps.map((step, i) => (
           <div key={i} className="flex items-center gap-2 text-xs text-indigo-500 dark:text-indigo-400">
-            <Loader2 className="h-3 w-3 animate-spin" style={{ animationDelay: `${i * 0.2}s` }} />
+            
             {step}
           </div>
         ))}
@@ -349,7 +326,7 @@ function OverviewTab({
             {/* Bottom Gradient with Rating */}
             <div className="absolute inset-x-0 bottom-0 p-3 bg-linear-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between text-white">
               <div className="flex items-center gap-1.5">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                
                 <span className="text-xs font-bold">{lead.rating ? lead.rating.toFixed(1) : '4.5'}</span>
                 <span className="text-[11px] text-zinc-300">({lead.reviewCount ?? 0} reviews)</span>
               </div>
@@ -409,9 +386,6 @@ function OverviewTab({
             {/* Address */}
             <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 flex flex-col justify-between gap-2.5 shadow-xs hover:border-(--primary)/40 transition-colors">
               <div className="flex items-start gap-2.5">
-                <div className="h-7 w-7 rounded-lg bg-(--primary)/10 text-(--primary) flex items-center justify-center shrink-0 mt-0.5">
-                  <MapPin className="h-3.5 w-3.5" />
-                </div>
                 <div className="min-w-0">
                   <span className="text-[10px] uppercase font-bold text-zinc-400 dark:text-zinc-500 block tracking-wider">
                     Physical Address
@@ -428,16 +402,13 @@ function OverviewTab({
                 className="text-[11px] font-semibold text-(--primary) hover:underline flex items-center gap-1 self-start pt-1"
               >
                 <span>View on Google Maps</span>
-                <ExternalLink className="h-3 w-3" />
+                
               </a>
             </div>
 
             {/* Phone */}
             <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 flex flex-col justify-between gap-2.5 shadow-xs hover:border-(--primary)/40 transition-colors">
               <div className="flex items-start gap-2.5">
-                <div className="h-7 w-7 rounded-lg bg-(--primary)/10 text-(--primary) flex items-center justify-center shrink-0 mt-0.5">
-                  <Phone className="h-3.5 w-3.5" />
-                </div>
                 <div className="min-w-0">
                   <span className="text-[10px] uppercase font-bold text-zinc-400 dark:text-zinc-500 block tracking-wider">
                     Phone Contact
@@ -460,7 +431,6 @@ function OverviewTab({
                     onClick={() => copyToClipboard(lead.contactPhone || lead.phone || '', 'phone')}
                     className="text-[11px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center gap-1 cursor-pointer"
                   >
-                    {copiedPhone ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
                     <span>{copiedPhone ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
@@ -472,9 +442,6 @@ function OverviewTab({
             {/* Online Presence */}
             <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 flex flex-col justify-between gap-2.5 shadow-xs hover:border-(--primary)/40 transition-colors">
               <div className="flex items-start gap-2.5">
-                <div className="h-7 w-7 rounded-lg bg-(--primary)/10 text-(--primary) flex items-center justify-center shrink-0 mt-0.5">
-                  <Globe className="h-3.5 w-3.5" />
-                </div>
                 <div className="min-w-0">
                   <span className="text-[10px] uppercase font-bold text-zinc-400 dark:text-zinc-500 block tracking-wider">
                     Online Presence
@@ -504,7 +471,7 @@ function OverviewTab({
                   className="text-[11px] font-semibold text-(--primary) hover:underline flex items-center gap-1 truncate pt-1"
                 >
                   <span className="truncate">{lead.websiteUrl || lead.website}</span>
-                  <ExternalLink className="h-3 w-3 shrink-0" />
+                  
                 </a>
               ) : (
                 <span className="text-[11px] text-zinc-400 font-medium pt-1">Prime candidate for website pitch</span>
@@ -514,9 +481,6 @@ function OverviewTab({
             {/* Direct Email */}
             <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 flex flex-col justify-between gap-2.5 shadow-xs hover:border-(--primary)/40 transition-colors">
               <div className="flex items-start gap-2.5">
-                <div className="h-7 w-7 rounded-lg bg-(--primary)/10 text-(--primary) flex items-center justify-center shrink-0 mt-0.5">
-                  <Mail className="h-3.5 w-3.5" />
-                </div>
                 <div className="min-w-0">
                   <span className="text-[10px] uppercase font-bold text-zinc-400 dark:text-zinc-500 block tracking-wider">
                     Direct Email
@@ -536,7 +500,6 @@ function OverviewTab({
                     onClick={() => copyToClipboard(lead.contactEmail || '', 'email')}
                     className="text-[11px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center gap-1 cursor-pointer"
                   >
-                    {copiedEmail ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
                     <span>{copiedEmail ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
@@ -559,7 +522,7 @@ function OverviewTab({
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-[#1F241F] text-zinc-600 dark:text-zinc-300 hover:text-(--primary) border border-zinc-200/50 dark:border-white/5 capitalize transition-colors"
                 >
                   {platform}
-                  <ExternalLink className="h-2.5 w-2.5" />
+                  
                 </a>
               ))}
             </div>
@@ -622,7 +585,7 @@ function OverviewTab({
       <div className="rounded-2xl border border-zinc-200/80 dark:border-white/5 bg-zinc-50/60 dark:bg-[#181C18] p-5 space-y-4 shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-(--primary)" />
+            
             <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider">
               Digital Maturity Progression
             </span>
@@ -672,9 +635,6 @@ function OverviewTab({
       {/* ── Strategic AI Insights & Next Steps ── */}
       <div className="rounded-2xl border border-zinc-200/80 dark:border-white/5 bg-zinc-50/60 dark:bg-[#181C18] p-5 space-y-4 shadow-xs">
         <div className="flex items-center gap-2">
-          <div className="h-6 w-6 rounded-lg bg-(--primary)/15 flex items-center justify-center">
-            <Sparkles className="h-3.5 w-3.5 text-(--primary)" />
-          </div>
           <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider">
             Strategic AI Insights
           </span>
@@ -724,7 +684,7 @@ function OverviewTab({
               className="px-3 py-1.5 rounded-lg text-xs font-bold bg-(--primary) hover:bg-(--primary-hover) text-white shrink-0 flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
             >
               <span>Draft Outreach</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              
             </button>
           )}
         </div>
@@ -811,11 +771,11 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
     <Button size="sm" variant="outline" onClick={handleRun} disabled={running}>
       {running ? (
         <>
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Auditing website…
+           Auditing website…
         </>
       ) : (
         <>
-          <RefreshCw className="h-3.5 w-3.5" /> {audit ? 'Re-run audit' : 'Run website audit'}
+           {audit ? 'Re-run audit' : 'Run website audit'}
         </>
       )}
     </Button>
@@ -825,7 +785,7 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
     return (
       <div className="space-y-3">
         <div className="rounded-xl border-2 border-dashed border-zinc-200 dark:border-zinc-700 px-4 py-10 text-center">
-          <BarChart3 className="mx-auto mb-2 h-8 w-8 text-zinc-300 dark:text-zinc-600" />
+          
           <p className="text-sm font-medium text-zinc-400">No audit yet</p>
           <p className="mx-auto mt-1 max-w-xs text-xs text-zinc-400">
             {hasWebsite
@@ -840,21 +800,21 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
   }
 
   const categoryScores = [
-    { label: 'Website', value: audit.auditData.websiteScore, icon: Globe },
-    { label: 'Discoverability', value: audit.auditData.discoverabilityScore, icon: TrendingUp },
-    { label: 'Engagement', value: audit.auditData.engagementScore, icon: Users },
-    { label: 'Conversion', value: audit.auditData.conversionScore, icon: Zap },
-    { label: 'Information', value: audit.auditData.informationScore, icon: Info },
+    { label: 'Website', value: audit.auditData.websiteScore },
+    { label: 'Discoverability', value: audit.auditData.discoverabilityScore },
+    { label: 'Engagement', value: audit.auditData.engagementScore },
+    { label: 'Conversion', value: audit.auditData.conversionScore },
+    { label: 'Information', value: audit.auditData.informationScore },
   ]
 
   const detectionItems = [
-    { label: 'Website Presence', status: audit.websiteExists, icon: Globe },
-    { label: 'HTTPS / SSL', status: audit.httpsEnabled, icon: Shield },
-    { label: 'Mobile Responsive', status: audit.mobileIndicator, icon: Smartphone },
-    { label: 'Online Booking', status: audit.bookingDetected, icon: Calendar },
-    { label: 'Online Ordering', status: audit.orderingDetected, icon: ShoppingCart },
-    { label: 'Contact Form', status: audit.contactFormDetected, icon: Mail },
-    { label: 'Social Presence', status: audit.socialPresenceDetected, icon: Users },
+    { label: 'Website Presence', status: audit.websiteExists },
+    { label: 'HTTPS / SSL', status: audit.httpsEnabled },
+    { label: 'Mobile Responsive', status: audit.mobileIndicator },
+    { label: 'Online Booking', status: audit.bookingDetected },
+    { label: 'Online Ordering', status: audit.orderingDetected },
+    { label: 'Contact Form', status: audit.contactFormDetected },
+    { label: 'Social Presence', status: audit.socialPresenceDetected },
   ]
 
   return (
@@ -886,7 +846,7 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
           <Separator />
           <div>
             <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-500">
-              <Globe className="h-3.5 w-3.5" /> Website technical report
+               Website technical report
             </p>
             <WebsiteAuditReportView report={report} />
           </div>
@@ -894,7 +854,7 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
       ) : (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 dark:border-amber-900/50 dark:bg-amber-950/20">
           <p className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
-            <AlertTriangle className="h-3.5 w-3.5" /> No website to audit
+             No website to audit
           </p>
           <p className="mt-1 text-[12px] leading-relaxed text-amber-700/90 dark:text-amber-200/80">
             This business has no website on record, so only its public listing could be assessed. That gap is
@@ -909,11 +869,11 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
       <div>
         <p className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">Presence Breakdown</p>
         <div className="space-y-2">
-          {categoryScores.map(({ label, value, icon: Icon }) => (
+          {categoryScores.map(({ label, value }) => (
             <div key={label}>
               <div className="mb-0.5 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <Icon className="h-3.5 w-3.5 text-zinc-400" />
+                  
                   <span className="text-xs text-zinc-600 dark:text-zinc-400">{label}</span>
                 </div>
                 <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{value}/100</span>
@@ -930,13 +890,13 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
       <div>
         <p className="mb-3 text-xs font-bold uppercase tracking-wide text-zinc-500">Feature Detection</p>
         <div className="grid grid-cols-1 gap-2">
-          {detectionItems.map(({ label, status, icon: Icon }) => (
+          {detectionItems.map(({ label, status }) => (
             <div
               key={label}
               className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-1.5 dark:bg-zinc-800/50"
             >
               <div className="flex items-center gap-2">
-                <Icon className="h-3.5 w-3.5 text-zinc-400" />
+                
                 <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
               </div>
               {detectionBadge(status)}
@@ -1038,7 +998,7 @@ function OutreachTab({ lead }: { lead: Lead }) {
     <div className="space-y-4">
       {/* Intelligence summary badge */}
       <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-(--primary)/10 border border-(--primary)/20 text-xs">
-        <Sparkles className="h-4 w-4 text-(--primary) shrink-0" />
+        
         <p className="text-zinc-800 dark:text-zinc-200">
           AI Outreach tailored for <strong className="text-zinc-900 dark:text-white font-semibold">{lead.name}</strong> based on digital audit signals.
         </p>
@@ -1046,7 +1006,7 @@ function OutreachTab({ lead }: { lead: Lead }) {
 
       {error && (
         <div className="flex items-center gap-2 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/60 rounded-lg px-3 py-2">
-          <AlertCircle className="h-3.5 w-3.5 shrink-0" />{error}
+          {error}
         </div>
       )}
 
@@ -1061,7 +1021,7 @@ function OutreachTab({ lead }: { lead: Lead }) {
           <div>
             <label className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1 block">Recipient Email</label>
             <div className="flex items-center gap-2">
-              <AtSign className="h-4 w-4 text-zinc-400 shrink-0" />
+              
               <input
                 type="email"
                 value={recipientEmail}
@@ -1094,24 +1054,24 @@ function OutreachTab({ lead }: { lead: Lead }) {
           {/* Actions */}
           <div className="flex items-center gap-2 flex-wrap">
             <Button onClick={handleRegenerate} isLoading={isRegenerating} variant="outline" size="sm" className="gap-1.5">
-              <RefreshCw className="h-4 w-4" /> Regenerate
+               Regenerate
             </Button>
             <Button onClick={handleSend} isLoading={isSending} size="sm" className="gap-1.5">
-              {sentSuccess ? <><CheckCircle2 className="h-4 w-4 text-emerald-400" />Sent!</> : <><Send className="h-4 w-4" />Send</>}
+              {sentSuccess ? <>Sent!</> : <>Send</>}
             </Button>
             <Button onClick={handleSaveDraft} isLoading={isSaving} variant="outline" size="sm" className="gap-1.5">
-              {savedSuccess ? <><CheckCircle2 className="h-4 w-4 text-emerald-500" />Saved</> : <><Save className="h-4 w-4" />Save Draft</>}
+              {savedSuccess ? <>Saved</> : <>Save Draft</>}
             </Button>
           </div>
         </div>
       ) : (
         <div className="rounded-lg border-2 border-dashed border-zinc-200 dark:border-zinc-700 px-4 py-6 text-center">
-          <Mail className="h-8 w-8 text-zinc-300 dark:text-zinc-600 mx-auto mb-2" />
+          
           <p className="text-xs text-zinc-400 dark:text-zinc-500">
             Outreach is generated automatically during intelligence preparation. Click the button below to generate now.
           </p>
           <Button onClick={handleRegenerate} isLoading={isRegenerating} size="sm" className="mt-3 gap-1.5">
-            <Wand2 className="h-4 w-4" /> Generate with AI
+             Generate with AI
           </Button>
         </div>
       )}
@@ -1127,7 +1087,7 @@ function ActivityTab({ lead }: { lead: Lead }) {
   if (events.length === 0) {
     return (
       <div className="rounded-xl border-2 border-dashed border-zinc-200 dark:border-zinc-700 px-4 py-10 text-center">
-        <Activity className="h-8 w-8 text-zinc-300 dark:text-zinc-600 mx-auto mb-2" />
+        
         <p className="text-sm font-medium text-zinc-400">No events recorded yet</p>
         <p className="text-xs text-zinc-400 mt-1">Events are logged as the lead progresses through the pipeline.</p>
       </div>
@@ -1138,11 +1098,10 @@ function ActivityTab({ lead }: { lead: Lead }) {
     <div className="space-y-2">
       <p className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-3">{events.length} Events</p>
       {events.map((event) => {
-        const Icon = OUTCOME_ICONS[event.eventType] ?? Activity
         const colorClass = OUTCOME_COLORS[event.eventType] ?? 'text-zinc-400'
         return (
           <div key={event.id} className="flex items-start gap-3 py-2.5 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700">
-            <Icon className={cn('h-4 w-4 mt-0.5 shrink-0', colorClass)} />
+            
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 capitalize">{event.eventType.replace(/_/g, ' ')}</p>
               {event.notes && <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">{event.notes}</p>}
@@ -1160,11 +1119,11 @@ function ActivityTab({ lead }: { lead: Lead }) {
 // ============================================================
 type TabId = 'overview' | 'audit' | 'outreach' | 'activity'
 
-const TABS: { id: TabId; label: string; icon: typeof Activity }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'audit', label: 'Digital Audit', icon: BarChart3 },
-  { id: 'outreach', label: 'Outreach', icon: Send },
-  { id: 'activity', label: 'Activity', icon: Activity },
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'audit', label: 'Digital Audit' },
+  { id: 'outreach', label: 'Outreach' },
+  { id: 'activity', label: 'Activity' },
 ]
 
 
@@ -1246,9 +1205,9 @@ export function LeadDetailPanel() {
               <div className="space-y-2"><Skeleton className="h-5 w-48" /><Skeleton className="h-4 w-32" /></div>
               <button
                 onClick={() => setSelectedLeadId(null)}
-                className="h-9 w-9 flex items-center justify-center rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 shrink-0 cursor-pointer"
+                className="h-9 px-3 flex items-center justify-center rounded-xl text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 shrink-0 cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                Close
               </button>
             </div>
           ) : (
@@ -1256,7 +1215,7 @@ export function LeadDetailPanel() {
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="h-11 w-11 rounded-xl bg-(--primary)/10 text-(--primary) flex items-center justify-center text-xl shrink-0 border border-(--primary)/20">
-                    {(() => { const Icon = CAT_ICON[lead.category] || Store; return <Icon className="h-6 w-6" /> })()}
+                    {(lead.name || '?').charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -1294,21 +1253,21 @@ export function LeadDetailPanel() {
                     isLoading={lead.isPreparing}
                     className="text-xs h-9 px-4 gap-1.5 shadow-sm font-bold bg-(--primary) hover:bg-(--primary-hover) text-white"
                   >
-                    <Wand2 className="h-3.5 w-3.5" />
+                    
                     <span>Run AI Analysis</span>
                   </Button>
                   <button
                     onClick={() => setSelectedLeadId(null)}
-                    className="h-9 w-9 flex items-center justify-center rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors shrink-0 cursor-pointer"
+                    className="h-9 px-3 flex items-center justify-center rounded-xl text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors shrink-0 cursor-pointer"
                   >
-                    <X className="h-5 w-5" />
+                    Close
                   </button>
                 </div>
               </div>
 
               {/* Tab Bar */}
               <div className="flex items-center gap-1.5 p-1 bg-zinc-100 dark:bg-white/5 rounded-xl border border-zinc-200/60 dark:border-white/5 w-fit">
-                {TABS.map(({ id, label, icon: Icon }) => (
+                {TABS.map(({ id, label }) => (
                   <button
                     key={id}
                     onClick={() => setActiveTab(id)}
@@ -1319,7 +1278,7 @@ export function LeadDetailPanel() {
                         : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-white/5'
                     )}
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    
                     {label}
                   </button>
                 ))}
@@ -1344,7 +1303,7 @@ export function LeadDetailPanel() {
               </AnimatePresence>
               {lead.lastError && !lead.isPreparing && (
                 <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 rounded-xl px-3 py-2 mb-4 border border-amber-500/20">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  
                   Partial enrichment: {lead.lastError}
                 </div>
               )}

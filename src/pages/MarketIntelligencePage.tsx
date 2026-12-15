@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  TrendingUp, Compass, Target, Layers, AlertCircle, BarChart3,
-  PieChart as PieChartIcon, RefreshCw, MapPin, CheckCircle2, ShieldCheck,
-  Building2, ArrowUpRight
-} from 'lucide-react';
-import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, PieChart, Pie, Legend
 } from 'recharts';
@@ -45,7 +40,7 @@ export function MarketIntelligencePage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="p-1.5 rounded-xl clay-raised text-(--primary)">
-              <Compass className="h-5 w-5" />
+              
             </span>
             <h1 className="text-2xl font-bold tracking-tight text-(--text-primary)">
               Market Opportunity Intelligence
@@ -63,7 +58,7 @@ export function MarketIntelligencePage() {
           disabled={isLoading}
           className="gap-2 shrink-0"
         >
-          <RefreshCw className={cn("h-4 w-4", isLoading && "animate-spin")} />
+          
           Refresh Intelligence
         </Button>
       </div>
@@ -73,7 +68,7 @@ export function MarketIntelligencePage() {
         <div className="clay-raised p-5 space-y-2">
           <div className="flex items-center justify-between text-(--text-secondary)">
             <span className="text-xs font-bold uppercase tracking-wider">Total Scanned Market</span>
-            <Building2 className="h-4 w-4 text-blue-500" />
+            
           </div>
           <div className="text-3xl font-extrabold text-(--text-primary)">
             {isLoading ? <Skeleton className="h-9 w-20" /> : stats?.totalOpportunities}
@@ -84,7 +79,7 @@ export function MarketIntelligencePage() {
         <div className="clay-raised p-5 space-y-2">
           <div className="flex items-center justify-between text-(--text-secondary)">
             <span className="text-xs font-bold uppercase tracking-wider">Avg Opportunity Score</span>
-            <Target className="h-4 w-4 text-emerald-500" />
+            
           </div>
           <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
             {isLoading ? <Skeleton className="h-9 w-16" /> : `${stats?.avgOpportunityScore ?? 0}/100`}
@@ -95,7 +90,7 @@ export function MarketIntelligencePage() {
         <div className="clay-raised p-5 space-y-2">
           <div className="flex items-center justify-between text-(--text-secondary)">
             <span className="text-xs font-bold uppercase tracking-wider">Avg Confidence</span>
-            <ShieldCheck className="h-4 w-4 text-indigo-500" />
+            
           </div>
           <div className="text-3xl font-extrabold text-(--text-primary)">
             {isLoading ? <Skeleton className="h-9 w-16" /> : `${stats?.avgConfidenceScore ?? 0}%`}
@@ -106,7 +101,7 @@ export function MarketIntelligencePage() {
         <div className="clay-raised p-5 space-y-2">
           <div className="flex items-center justify-between text-(--text-secondary)">
             <span className="text-xs font-bold uppercase tracking-wider">Primary Opportunity Gap</span>
-            <Layers className="h-4 w-4 text-amber-500" />
+            
           </div>
           <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 truncate">
             {isLoading ? <Skeleton className="h-9 w-28" /> : (stats?.digitalGapDistribution[0]?.gap || 'Online Booking')}
@@ -128,7 +123,7 @@ export function MarketIntelligencePage() {
                 Breakdown of local businesses across the 5 digital maturity stages
               </p>
             </div>
-            <BarChart3 className="h-5 w-5 text-(--text-muted)" />
+            
           </div>
 
           <div className="h-64">
@@ -176,7 +171,7 @@ export function MarketIntelligencePage() {
                 Specific missing capabilities actionable as software agency interventions
               </p>
             </div>
-            <PieChartIcon className="h-5 w-5 text-(--text-muted)" />
+            
           </div>
 
           <div className="h-64">
@@ -231,7 +226,7 @@ export function MarketIntelligencePage() {
               Ranked by concentrated business volume and average opportunity score
             </p>
           </div>
-          <TrendingUp className="h-5 w-5 text-emerald-500" />
+          
         </div>
 
         <div className="overflow-x-auto">

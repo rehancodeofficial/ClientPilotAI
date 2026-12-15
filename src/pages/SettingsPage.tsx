@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Input, Label } from '@/components/ui'
-import { Users, Mail, AlertTriangle, Building2, UserPlus, Trash2, Crown, Check } from 'lucide-react'
 import {
   getWorkspace,
   getWorkspaceMembers,
@@ -132,7 +131,7 @@ export function SettingsPage() {
 
       {error && (
         <div className="flex items-start gap-2 p-4 rounded-xl bg-rose-500/10 text-sm text-(--danger)">
-          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+          
           <span>{error}</span>
         </div>
       )}
@@ -142,7 +141,7 @@ export function SettingsPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
-                <Users className="h-4 w-4 text-(--primary)" />
+                
                 Team members
                 {!loading && (
                   <span className="ml-auto text-xs font-normal text-(--text-muted)">
@@ -168,10 +167,10 @@ export function SettingsPage() {
                         <div className="min-w-0">
                           <p className="text-sm font-semibold flex items-center gap-1.5">
                             <span className="truncate">{member.full_name || 'Unnamed member'}</span>
-                            {member.is_owner && <Crown className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
+                            {member.is_owner && null}
                           </p>
                           <p className="text-xs text-(--text-muted) flex items-center gap-1.5 min-w-0">
-                            <Mail className="h-3 w-3 shrink-0" />
+                            
                             <span className="truncate">{member.email || '—'}</span>
                           </p>
                         </div>
@@ -186,12 +185,12 @@ export function SettingsPage() {
                         {isOwner && !member.is_owner && (
                           <Button
                             variant="ghost"
-                            size="icon"
+                            size="sm"
                             aria-label={`Remove ${member.full_name || member.email}`}
                             isLoading={removingId === member.id}
                             onClick={() => handleRemove(member)}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            Remove
                           </Button>
                         )}
                       </div>
@@ -206,7 +205,7 @@ export function SettingsPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <UserPlus className="h-4 w-4 text-(--primary)" />
+                  
                   Add a teammate
                 </CardTitle>
               </CardHeader>
@@ -253,7 +252,7 @@ export function SettingsPage() {
                         Share the password with them; they can change it from their profile.
                       </p>
                       <Button type="submit" isLoading={adding} className="gap-2">
-                        <UserPlus className="h-4 w-4" /> Add member
+                         Add member
                       </Button>
                     </div>
                     {formError && <p className="sm:col-span-3 text-xs text-(--danger)">{formError}</p>}
@@ -268,7 +267,7 @@ export function SettingsPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-(--primary)" />
+                
                 Workspace
               </CardTitle>
             </CardHeader>
@@ -285,13 +284,13 @@ export function SettingsPage() {
                   {isOwner && (
                     <Button
                       variant="outline"
-                      size="icon"
+                      size="sm"
                       aria-label="Save name"
                       isLoading={savingName}
                       disabled={!name.trim() || name.trim() === workspace?.name}
                       onClick={handleRename}
                     >
-                      <Check className={nameSaved ? 'h-4 w-4 text-(--success)' : 'h-4 w-4'} />
+                      {nameSaved ? 'Saved' : 'Save'}
                     </Button>
                   )}
                 </div>

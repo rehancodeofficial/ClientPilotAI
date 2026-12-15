@@ -1,6 +1,5 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
 
 export function PublicFooter() {
   return (
@@ -24,7 +23,7 @@ export function PublicFooter() {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 h-12 rounded-full text-sm font-medium text-white bg-graphite-ink hover:bg-charcoal-body transition-all shadow-xs"
             >
               <span>Start Free</span>
-              <ArrowRight className="w-4 h-4" />
+              
             </Link>
             {/* Stone Pill Secondary Button */}
             <Link

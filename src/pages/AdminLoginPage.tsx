@@ -2,19 +2,6 @@ import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/store/useAppStore'
-import {
-  ShieldCheck,
-  Lock,
-  Mail,
-  Eye,
-  EyeOff,
-  ArrowRight,
-  Loader2,
-  AlertCircle,
-  KeyRound,
-  ArrowLeft,
-  Server
-} from 'lucide-react'
 
 export function AdminLoginPage() {
   const navigate = useNavigate()
@@ -153,7 +140,7 @@ export function AdminLoginPage() {
             e.currentTarget.style.borderColor = '#B2DCA0'
           }}
         >
-          <ArrowLeft size={14} />
+          
           Back to ClientPilot
         </Link>
 
@@ -206,7 +193,7 @@ export function AdminLoginPage() {
               boxShadow: '0 4px 12px rgba(74,195,41,0.15)',
             }}
           >
-            <ShieldCheck size={28} color="#206312" strokeWidth={2.2} />
+            
           </div>
 
           <div
@@ -226,7 +213,7 @@ export function AdminLoginPage() {
               marginBottom: '10px',
             }}
           >
-            <Lock size={12} />
+            
             Restricted Admin Portal
           </div>
 
@@ -267,7 +254,7 @@ export function AdminLoginPage() {
             gap: '10px',
           }}
         >
-          <Server size={18} color="#4AC329" style={{ marginTop: '2px', flexShrink: 0 }} />
+          
           <div style={{ fontSize: '12px', color: '#676864', lineHeight: 1.45 }}>
             <strong style={{ color: '#101010', display: 'block', marginBottom: '2px' }}>
               Root Control Access
@@ -296,7 +283,7 @@ export function AdminLoginPage() {
                 overflow: 'hidden',
               }}
             >
-              <AlertCircle size={18} style={{ flexShrink: 0 }} />
+              
               <div style={{ flex: 1, lineHeight: 1.4 }}>{error}</div>
             </motion.div>
           )}
@@ -322,7 +309,7 @@ export function AdminLoginPage() {
                 marginBottom: '18px',
               }}
             >
-              <ShieldCheck size={18} style={{ flexShrink: 0 }} />
+              
               <div>Authenticated! Entering Admin Control Center...</div>
             </motion.div>
           )}
@@ -358,7 +345,7 @@ export function AdminLoginPage() {
                   alignItems: 'center',
                 }}
               >
-                <Mail size={16} />
+                
               </div>
               <input
                 id="admin-identifier"
@@ -422,7 +409,7 @@ export function AdminLoginPage() {
                   alignItems: 'center',
                 }}
               >
-                <KeyRound size={16} />
+                
               </div>
               <input
                 id="admin-password"
@@ -474,7 +461,7 @@ export function AdminLoginPage() {
                   padding: '4px',
                 }}
               >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                <span style={{ fontSize: 12, fontWeight: 600 }}>{showPassword ? 'Hide' : 'Show'}</span>
               </button>
             </div>
           </div>
@@ -516,13 +503,13 @@ export function AdminLoginPage() {
           >
             {loading ? (
               <>
-                <Loader2 size={16} className="animate-spin" />
+                
                 Verifying Credentials...
               </>
             ) : (
               <>
                 Authenticate Administrator
-                <ArrowRight size={16} color="#4AC329" />
+                
               </>
             )}
           </button>

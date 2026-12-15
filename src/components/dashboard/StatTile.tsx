@@ -8,7 +8,6 @@ export interface StatTileProps {
   label: string
   value?: number | string
   subtext?: string
-  icon?: React.ElementType
   trendData?: SparklineDataPoint[] | number[]
   trendColor?: string
   isLoading?: boolean
@@ -31,7 +30,6 @@ export function StatTile({
   label,
   value,
   subtext,
-  icon: Icon,
   trendData,
   trendColor,
   isLoading = false,
@@ -52,11 +50,6 @@ export function StatTile({
         <span className="text-xs font-semibold uppercase tracking-wider text-(--text-secondary) truncate">
           {label}
         </span>
-        {Icon && (
-          <div className="w-8 h-8 rounded-lg clay-inset flex items-center justify-center shrink-0 text-(--text-primary)">
-            <Icon className="w-4 h-4" aria-hidden="true" />
-          </div>
-        )}
       </div>
 
       <div className="my-1">
