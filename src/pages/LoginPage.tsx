@@ -598,180 +598,89 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
         }
       `}</style>
 
-      {/* LEFT PANEL */}
+      {/* LEFT PANEL — dark brand panel with a live-looking product preview */}
       <div
-        className="auth-left"
-        style={{
-          width: '46%', height: '100%',
-          background: 'var(--bg)',
-          position: 'relative',
-          display: 'flex', flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: '48px', overflow: 'hidden',
-          borderRight: '1px solid rgba(0,0,0,0.08)',
-        }}
+        className="auth-left relative overflow-hidden flex flex-col justify-between p-12 bg-[#0F1A14] text-white"
+        style={{ width: '46%', height: '100%' }}
       >
-        {/* Animated mesh gradient blobs */}
-        <motion.div
-          style={{ position: 'absolute', top: -120, left: -80, width: 420, height: 420, borderRadius: '50%', background: 'radial-gradient(circle, rgba(76,192,43,0.12) 0%, transparent 70%)', pointerEvents: 'none' }}
-          animate={{ scale: [1, 1.15, 1], opacity: [0.6, 1, 0.6] }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          style={{ position: 'absolute', bottom: -100, right: -60, width: 360, height: 360, borderRadius: '50%', background: 'radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%)', pointerEvents: 'none' }}
-          animate={{ scale: [1, 1.2, 1], opacity: [0.4, 0.8, 0.4] }}
-          transition={{ duration: 10, delay: 2, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          style={{ position: 'absolute', top: '45%', right: -40, width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(139,92,246,0.06) 0%, transparent 70%)', pointerEvents: 'none' }}
-          animate={{ scale: [1, 1.3, 1] }}
-          transition={{ duration: 7, delay: 1, repeat: Infinity, ease: 'easeInOut' }}
+        <div aria-hidden="true" className="pointer-events-none absolute -top-40 -left-32 w-[30rem] h-[30rem] rounded-full bg-[#3FCB2A]/25 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-32 w-[28rem] h-[28rem] rounded-full bg-[#6D5BF5]/25 blur-3xl" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:26px_26px]"
         />
 
-        {/* Particle field */}
-        <ParticleField />
+        <Link to="/" className="relative z-10 flex items-center gap-3 no-underline">
+          <span className="w-11 h-11 rounded-2xl overflow-hidden bg-white flex items-center justify-center">
+            <img src="/logo.png" alt="" className="w-full h-full object-cover" />
+          </span>
+          <span className="text-lg font-bold tracking-tight text-white">ClientPilot AI</span>
+        </Link>
 
-        {/* Grid lines */}
-        <div style={{
-          position: 'absolute', inset: 0,
-          backgroundImage: 'linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-          pointerEvents: 'none',
-        }} />
-
-        {/* Branding */}
-        <motion.div
-          initial={{ opacity: 0, y: -16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: EASE }}
-          style={{ zIndex: 10 }}
-        >
-          <Link
-            to="/"
-            style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}
-          >
-            <div style={{
-              width: 44, height: 44, borderRadius: 14, overflow: 'hidden',
-              flexShrink: 0, boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-              border: '1px solid rgba(0,0,0,0.08)',
-            }}>
-              <img
-                src="/logo.png" alt="ClientPilot AI"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                onError={(e) => {
-                  const t = e.currentTarget as HTMLImageElement
-                  t.style.display = 'none'
-                  const p = t.parentElement!
-                  p.style.background = '#141414'
-                  p.style.display = 'flex'
-                  p.style.alignItems = 'center'
-                  p.style.justifyContent = 'center'
-                  p.innerHTML = '<span style="font-size:20px;font-weight:900;color:#fff">C</span>'
-                }}
-              />
-            </div>
-            <div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: '#141414', letterSpacing: '-0.5px' }}>
-                ClientPilot AI
-              </div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: '#4cc02b', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
-                Acquire High-Value Clients
-              </div>
-            </div>
-          </Link>
-        </motion.div>
-
-        {/* Hero copy — mode-aware */}
-        <div style={{ position: 'relative', zIndex: 10 }}>
+        <div className="relative z-10">
           <AnimatePresence mode="wait">
             <motion.div
               key={mode}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
+              exit={{ opacity: 0, y: -16 }}
               transition={{ duration: 0.45, ease: EASE }}
             >
-              <TagChip>
-                <span style={{ fontSize: 11, fontWeight: 700, color: '#292929', letterSpacing: '0.5px' }}>
-                  {mode === 'signup' ? 'Join 2,400+ agencies' : 'Secure · Encrypted · Private'}
-                </span>
-              </TagChip>
-
-              <h1 style={{
-                fontSize: 'clamp(3rem, 5vw, 4.5rem)',
-                fontWeight: 900, lineHeight: 0.95, letterSpacing: '-0.05em',
-                color: '#141414', margin: '0 0 20px',
-                fontFamily: 'var(--font-heading)',
-              }}>
+              <h1 className="font-heading text-5xl xl:text-6xl leading-[1.02] tracking-tight mb-4">
                 {mode === 'signup' ? (
-                  <>
-                    Start<br />
-                    <span style={{ color: '#4cc02b' }}>
-                      Growing
-                    </span><br />
-                    Today
-                  </>
+                  <>Find your next<br /><span className="text-[#4ADE36]">client today.</span></>
                 ) : (
-                  <>
-                    Welcome<br />
-                    <span style={{ color: '#4cc02b' }}>
-                      Back
-                    </span><br />
-                    Pilot
-                  </>
+                  <>Welcome<br /><span className="text-[#4ADE36]">back.</span></>
                 )}
               </h1>
-
-              <p style={{ fontSize: 15, color: '#5c5c5b', lineHeight: 1.65, maxWidth: 340, margin: '0 0 40px' }}>
+              <p className="text-white/65 text-[15px] leading-relaxed max-w-sm mb-10">
                 {mode === 'signup'
-                  ? 'Unlock AI-driven lead discovery, pipeline automation, and predictive client acquisition — all in one place.'
-                  : 'Your pipeline, proposals, and AI intelligence are ready. Pick up right where you left off.'}
+                  ? 'Discover local businesses, see what their website is missing, and send the pitch — free to start.'
+                  : 'Your leads, audits and drafts are where you left them.'}
               </p>
-
-              {/* Stat row */}
-              <div style={{ display: 'flex', gap: 12 }}>
-                {[
-                  { val: '3.2x', label: 'Close rate' },
-                  { val: '48h', label: 'First deal' },
-                  { val: '94%', label: 'Retention' },
-                ].map((s, i) => (
-                  <motion.div
-                    key={s.val}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 + i * 0.08, ease: EASE, duration: 0.5 }}
-                    style={{
-                      background: '#ffffff',
-                      border: '1px solid rgba(0,0,0,0.08)',
-                      borderRadius: 14, padding: '12px 16px',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                    }}
-                  >
-                    <div style={{ fontSize: 20, fontWeight: 800, color: '#141414', letterSpacing: '-0.04em', fontFamily: 'var(--font-heading)' }}>
-                      {s.val}
-                    </div>
-                    <div style={{ fontSize: 10, color: '#6f6f6e', fontWeight: 500, marginTop: 2 }}>
-                      {s.label}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
             </motion.div>
           </AnimatePresence>
+
+          {/* Product preview */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.15, ease: EASE }}
+            className="relative max-w-md"
+          >
+            <div className="rounded-2xl bg-white text-graphite-ink p-4 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-medium">Clinics · Lahore</span>
+                <span className="text-xs text-slate-caption">18 found</span>
+              </div>
+              {[
+                ['Lakeside Dental', 'No online booking', 78],
+                ['City Skin Clinic', 'Not mobile friendly', 71],
+                ['Care Physio', 'No contact form', 64],
+              ].map(([n, gap, score]) => (
+                <div key={n as string} className="flex items-center gap-3 py-2 border-t border-black/6 first:border-t-0">
+                  <span className="w-8 h-8 rounded-lg bg-[#EEF7EA] flex items-center justify-center text-xs font-semibold text-[#15803D]">{(n as string)[0]}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{n}</p>
+                    <p className="text-[11px] text-[#B42318]">{gap}</p>
+                  </div>
+                  <span className="text-base font-heading text-[#15803D]">{score}</span>
+                </div>
+              ))}
+            </div>
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.5, ease: EASE }}
+              className="absolute -right-6 -bottom-8 w-56 rounded-2xl bg-[#4ADE36] text-graphite-ink p-3.5 shadow-xl"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-wide opacity-70 mb-1">Draft ready</p>
+              <p className="text-xs leading-snug">&ldquo;Patients can&rsquo;t book online — we can fix that in two weeks.&rdquo;</p>
+            </motion.div>
+          </motion.div>
         </div>
 
-        {/* Footer */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, zIndex: 10 }}
-        >
-          
-          <span style={{ fontSize: 11, color: '#8f8f8e', fontWeight: 500 }}>
-            SOC 2 Type II · 256-bit AES · Zero data sold
-          </span>
-        </motion.div>
+        <p className="relative z-10 text-xs text-white/45">Public data only · Free to start · Cancel any time</p>
       </div>
 
       {/* RIGHT PANEL - Expanded Width */}
@@ -1159,7 +1068,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     </h2>
                     <p style={{ fontSize: 13, color: '#6f6f6e', margin: 0, fontWeight: 400 }}>
                       {mode === 'signup'
-                        ? 'Start your free 14-day trial — no credit card needed.'
+                        ? 'Free to start — no credit card needed.'
                         : 'Enter your credentials to continue.'}
                     </p>
                   </motion.div>
