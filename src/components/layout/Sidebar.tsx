@@ -21,23 +21,22 @@ const overviewGroupAdmin = {
   ],
 }
 
+// The product is one flow: find a business on the map → check its website →
+// pitch a fix → track the deal. The sidebar follows that order.
 const intelligenceGroup = {
-  label: 'INTELLIGENCE',
+  label: 'FIND',
   items: [
-    { to: '/app/discover', label: 'Opportunity Discovery', end: false },
-    { to: '/app/market', label: 'Market Intelligence', end: false },
-    { to: '/app/zones', label: 'Opportunity Zones', end: false },
-    { to: '/app/evaluation', label: 'Intelligence Evaluation', end: false },
+    { to: '/app/discover', label: 'Find businesses', end: false },
+    { to: '/app/leads', label: 'Saved businesses', end: false },
   ],
 }
 
 const workspaceGroup = {
-  label: 'WORKSPACE',
+  label: 'WIN',
   items: [
-    { to: '/app/leads', label: 'All Opportunities', end: false },
-    { to: '/app/pipeline', label: 'Pipeline CRM', end: false },
-    { to: '/app/messages', label: 'Message Records', end: false },
+    { to: '/app/messages', label: 'Outreach', end: false },
     { to: '/app/proposals', label: 'Proposals', end: false },
+    { to: '/app/pipeline', label: 'Pipeline', end: false },
   ],
 }
 
@@ -45,7 +44,7 @@ const systemGroupUser = {
   label: 'SYSTEM',
   items: [
     { to: '/app/settings', label: 'Workspace & Team', end: false },
-    { to: '/app/profile', label: 'Profile Settings', end: false },
+    { to: '/app/profile', label: 'Profile', end: false },
   ],
 }
 
@@ -53,7 +52,7 @@ const systemGroupAdmin = {
   label: 'SYSTEM',
   items: [
     { to: '/app/settings', label: 'Workspace & Team', end: false },
-    { to: '/app/profile', label: 'Profile Settings', end: false },
+    { to: '/app/profile', label: 'Profile', end: false },
   ],
 }
 

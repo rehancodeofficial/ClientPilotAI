@@ -37,9 +37,6 @@ import { OnboardingPage } from '@/pages/OnboardingPage'
 import { PrivacyPage, TermsPage, CookiePolicyPage, AcceptableUsePage } from '@/pages/LegalPages'
 import { NotFoundPage, ErrorPage } from '@/pages/SystemPages'
 import { ProfilePage } from '@/pages/ProfilePage'
-import { MarketIntelligencePage } from '@/pages/MarketIntelligencePage'
-import { OpportunityZonesPage } from '@/pages/OpportunityZonesPage'
-import { IntelligenceEvaluationPage } from '@/pages/IntelligenceEvaluationPage'
 import { useAppStore } from '@/store/useAppStore'
 
 // Role Guard for Admin Panel
@@ -107,9 +104,9 @@ function App() {
             <Route path="/app/messages" element={<MessagesPage />} />
             <Route path="/app/proposals" element={<ProposalsPage />} />
             <Route path="/app/profile" element={<ProfilePage />} />
-            <Route path="/app/market" element={<MarketIntelligencePage />} />
-            <Route path="/app/zones" element={<OpportunityZonesPage />} />
-            <Route path="/app/evaluation" element={<IntelligenceEvaluationPage />} />
+            <Route path="/app/market" element={<Navigate to="/app" replace />} />
+            <Route path="/app/zones" element={<Navigate to="/app" replace />} />
+            <Route path="/app/evaluation" element={<Navigate to="/app" replace />} />
             <Route
               path="/app/admin"
               element={
