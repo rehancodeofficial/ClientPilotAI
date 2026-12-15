@@ -41,3 +41,8 @@ supabase/_apply_missing.sql
 # Local scratch / test files
 api.md
 
+
+# Any env file, whatever it is named (env.env, prod.env, …)
+*.env
+.env.*
+!.env.example

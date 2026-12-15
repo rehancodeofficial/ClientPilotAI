@@ -159,11 +159,10 @@ if (!hasAnyAiKey) {
   );
 }
 
-if (geminiApiKey && !geminiApiKey.startsWith('AIza')) {
-  warnings.push(
-    'GEMINI_API_KEY does not start with "AIza". Google AI Studio keys always do; ' +
-      'this key will be rejected by the Gemini API.'
-  );
+// Google AI Studio issues keys in more than one format now (not only "AIza…"),
+// so only catch values that are clearly not a key at all.
+if (geminiApiKey && geminiApiKey.length < 30) {
+  warnings.push('GEMINI_API_KEY looks too short to be a Google AI Studio key.');
 }
 
 /** The provider the AI layer will actually use, for the boot summary. */
