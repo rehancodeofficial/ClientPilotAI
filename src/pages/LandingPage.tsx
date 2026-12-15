@@ -58,30 +58,6 @@ function StatCard({ value, label, delay }: { value: string; label: string; delay
   )
 }
 
-// ─── Step card ───────────────────────────────────────────────────────────────
-function StepCard({ num, title, desc, delay }: { num: string; title: string; desc: string; delay: number }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
-  return (
-    <motion.div
-      ref={ref}
-      variants={fadeUp}
-      custom={delay}
-      initial="hidden"
-      animate={inView ? 'visible' : 'hidden'}
-      className="flex gap-4 group"
-    >
-      <div className="shrink-0 w-9 h-9 rounded-xl bg-linen-canvas border border-black/8 group-hover:bg-lime-pulse/15 group-hover:border-lime-pulse/30 group-hover:text-[#1e6112] flex items-center justify-center font-mono text-xs text-graphite-ink font-semibold transition-colors duration-200">
-        {num}
-      </div>
-      <div className="pt-1">
-        <h3 className="text-base font-medium text-charcoal-body font-heading mb-1">{title}</h3>
-        <p className="text-sm text-slate-caption leading-relaxed">{desc}</p>
-      </div>
-    </motion.div>
-  )
-}
-
 // ─── Main component ──────────────────────────────────────────────────────────
 export function LandingPage() {
   return (
@@ -159,7 +135,7 @@ export function LandingPage() {
                   
                 </Link>
                 <Link
-                  to="/features#how-it-works"
+                  to="/#how"
                   className="inline-flex items-center justify-center gap-2 px-7 h-12 rounded-full text-sm font-normal text-charcoal-body bg-white/80 backdrop-blur-sm border border-black/10 hover:bg-white hover:scale-[1.02] active:scale-[0.98] transition-all"
                 >
                   <span>See How It Works</span>
@@ -197,262 +173,84 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── 4. WEBSITE AUDIT — one sample report, read top to bottom ─────── */}
-      <section className="py-20 bg-white border-b border-black/10">
-        <div className="max-w-300 mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-5">
-              <span className="text-xs font-mono text-ash-subheading uppercase block mb-4">Website audit</span>
-              <h2 className="text-3xl sm:text-4xl font-normal text-charcoal-body font-heading tracking-tight mb-5">
-                Know what to pitch before you send the first message.
-              </h2>
-              <p className="text-base text-slate-caption leading-relaxed mb-8">
-                Every business you discover gets checked against seven signals. What&rsquo;s missing becomes your pitch — backed by evidence the owner can see for themselves.
-              </p>
-              <ol className="space-y-5">
-                {[
-                  ['Check', 'Website, HTTPS, mobile, booking, ordering, contact form and social presence.'],
-                  ['Score', 'A 0–100 opportunity score ranks who needs you most.'],
-                  ['Pitch', 'Each gap turns into a concrete offer and an outreach draft.'],
-                ].map(([t, d], i) => (
-                  <li key={t} className="flex gap-4">
-                    <span className="shrink-0 w-8 h-8 rounded-full bg-graphite-ink text-white text-xs font-mono flex items-center justify-center">{i + 1}</span>
-                    <div>
-                      <p className="text-sm font-semibold text-graphite-ink">{t}</p>
-                      <p className="text-sm text-slate-caption leading-relaxed">{d}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-80px' }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-7"
-            >
-              <div className="rounded-3xl bg-linen-canvas p-3 sm:p-4 shadow-[0_30px_60px_-30px_rgba(15,60,30,0.35)]">
-                <div className="rounded-2xl bg-white border border-black/8 overflow-hidden">
-                  <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-black/8">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-graphite-ink truncate">Lakeside Dental Clinic</p>
-                      <p className="text-xs text-slate-caption">Clinic · Lahore</p>
-                    </div>
-                    <span className="text-[10px] font-mono uppercase tracking-wide px-2 py-1 rounded-md bg-black/6 text-ash-subheading">Sample report</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-5">
-                    <div className="sm:col-span-2 flex flex-col items-center justify-center gap-3 p-6 border-b sm:border-b-0 sm:border-r border-black/8">
-                      <div
-                        className="relative w-32 h-32 rounded-full"
-                        style={{ background: 'conic-gradient(#3FCB2A 0% 78%, #E6EEE8 78% 100%)' }}
-                      >
-                        <div className="absolute inset-3 rounded-full bg-white flex flex-col items-center justify-center">
-                          <span className="text-3xl font-heading text-graphite-ink">78</span>
-                          <span className="text-[10px] uppercase tracking-wider text-ash-subheading">Opportunity</span>
-                        </div>
-                      </div>
-                      <p className="text-xs text-center text-slate-caption max-w-40">High fit — four gaps you can fix.</p>
-                    </div>
-
-                    <ul className="sm:col-span-3 divide-y divide-black/6">
-                      {[
-                        ['Website', true],
-                        ['HTTPS', true],
-                        ['Mobile friendly', false],
-                        ['Online booking', false],
-                        ['Contact form', false],
-                        ['Social presence', true],
-                        ['Online ordering', false],
-                      ].map(([label, ok]) => (
-                        <li key={label as string} className="flex items-center justify-between px-5 py-2.5 text-sm">
-                          <span className="text-charcoal-body">{label as string}</span>
-                          <span
-                            className={
-                              ok
-                                ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E2F7DA] text-[#15803D]'
-                                : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FFE4E1] text-[#B42318]'
-                            }
-                          >
-                            {ok ? 'Found' : 'Missing'}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="px-5 py-4 bg-[#F5F3FF] border-t border-black/8">
-                    <p className="text-[11px] font-mono uppercase tracking-wide text-[#5A47E8] mb-1">Suggested pitch</p>
-                    <p className="text-sm text-graphite-ink leading-relaxed">
-                      &ldquo;Patients can&rsquo;t book online and the site breaks on phones. A mobile booking page would fix both.&rdquo;
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5. FEATURES BENTO GRID ───────────────────────────────────────── */}
-      <section className="py-20 bg-linen-canvas border-b border-black/10">
+      {/* ── 3. HOW IT WORKS — three steps beside one sample result ──────── */}
+      <section id="how" className="py-24 bg-white border-b border-black/10">
         <div className="max-w-300 mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mb-14">
-            <motion.span
-              initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              className="text-xs font-mono text-ash-subheading uppercase block mb-3"
-            >
-              What ClientPilot Does
-            </motion.span>
-            <motion.h2
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ duration: 0.55, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-              className="text-3xl sm:text-4xl font-normal text-charcoal-body font-heading tracking-tight"
-            >
-              Every tool your agency needs to win more business.
-            </motion.h2>
+            <span className="text-xs font-mono text-ash-subheading uppercase block mb-3">How it works</span>
+            <h2 className="text-3xl sm:text-[44px] leading-[1.1] font-normal text-graphite-ink font-heading tracking-tight">
+              Find a business, see what it&rsquo;s missing, pitch the fix.
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { title: 'Find local businesses', desc: 'Search by category and city. Every result comes with its website, phone and location.', tone: 'bg-brand-mint' },
-              { title: 'Audit their website', desc: 'Seven signals checked per business — HTTPS, mobile, booking, ordering, contact form, socials — scored 0–100.', tone: 'bg-brand-sky' },
-              { title: 'Send outreach & proposals', desc: 'AI drafts an email and a proposal grounded in what the audit actually found.', tone: 'bg-brand-sun' },
-              { title: 'Work as a team', desc: 'Agencies share one pipeline, assign leads to teammates and track every deal to won.', tone: 'bg-brand-rose' },
-            ].map((f, i) => (
-              <motion.div
-                key={f.title}
-                initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.06 }}
-                className={`rounded-2xl p-7 ${f.tone}`}
-              >
-                <span className="font-mono text-xs text-graphite-ink/60">0{i + 1}</span>
-                <h3 className="text-xl font-heading text-graphite-ink mt-3 mb-2">{f.title}</h3>
-                <p className="text-sm text-charcoal-body/80 leading-relaxed">{f.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 6. HOW IT WORKS (steps) ─────────────────────────────────────── */}
-      <section className="py-20 bg-white border-b border-black/10">
-        <div className="max-w-300 mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
-
-            <div>
-              <motion.span
-                initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
-                className="text-xs font-mono text-ash-subheading uppercase block mb-3"
-              >
-                How It Works
-              </motion.span>
-              <motion.h2
-                initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="text-3xl sm:text-4xl font-normal text-charcoal-body font-heading tracking-tight mb-4"
-              >
-                From discovery to proposal in one workflow.
-              </motion.h2>
-              <motion.p
-                initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ duration: 0.55, delay: 0.1 }}
-                className="text-base text-slate-caption leading-relaxed mb-10"
-              >
-                ClientPilot replaces hours of manual research with an AI-powered workflow that surfaces the right prospects at the right time.
-              </motion.p>
-
-              <div className="space-y-8">
-                <StepCard num="01" title="Discover" desc="Pick a category and a city. ClientPilot finds the businesses and their websites." delay={0} />
-                <StepCard num="02" title="Audit & score" desc="Each website is checked and scored, so the businesses that need you most rise to the top." delay={0.08} />
-                <StepCard num="03" title="Reach out" desc="Send an evidence-based email and proposal, then track the deal in your pipeline." delay={0.16} />
-              </div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: 0.4 }}
-                className="mt-10"
-              >
-                <Link
-                  to="/features#how-it-works"
-                  className="inline-flex items-center gap-2 px-6 h-11 rounded-full text-sm font-normal text-white bg-graphite-ink hover:bg-charcoal-body transition-all"
-                >
-                  See full walkthrough
-                  
-                </Link>
-              </motion.div>
-            </div>
-
-            {/* Real agency team photo + Pipeline mock */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: '-80px' }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:sticky lg:top-24 space-y-4"
-            >
-              <div className="rounded-2xl overflow-hidden border border-black/10 shadow-md h-48 bg-linen-canvas">
-                <img
-                  src="https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1000&q=80"
-                  alt="Modern team executing client acquisition workflow"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-
-              <div className="p-3 bg-linen-canvas rounded-2xl border border-black/10 shadow-xl">
-                <div className="bg-white border border-black/8 overflow-hidden">
-                  <div className="px-4 py-3 border-b border-black/8 flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-lime-pulse" />
-                    <span className="text-xs font-medium text-charcoal-body">Discovery Pipeline</span>
-                    <span className="text-[10px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded bg-black/8 text-ash-subheading">
-                      Example
-                    </span>
-                    <span className="ml-auto text-xs text-ash-subheading font-mono">14 prospects</span>
-                  </div>
-                  <div className="p-4 space-y-2">
-                    {[
-                      { name: 'Mario\'s Pizza Co.', score: 87, tag: 'Web redesign', status: 'Hot' },
-                      { name: 'Lakeside Dental', score: 74, tag: 'SEO + Mobile', status: 'Warm' },
-                      { name: 'Greene & Sons Law', score: 91, tag: 'Full rebuild', status: 'Hot' },
-                      { name: 'Riverdale HVAC', score: 62, tag: 'Performance', status: 'Warm' },
-                      { name: 'Peak Fitness Studio', score: 78, tag: 'Booking UX', status: 'Hot' },
-                    ].map((item) => (
-                      <div key={item.name} className="flex items-center gap-3 py-2 border-b border-black/5 last:border-0">
-                        <div className="w-7 h-7 rounded-full bg-linen-canvas flex items-center justify-center text-[10px] font-mono text-charcoal-body shrink-0">
-                          {item.name.charAt(0)}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-medium text-charcoal-body truncate">{item.name}</div>
-                          <div className="text-[10px] text-slate-caption">{item.tag}</div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                            item.status === 'Hot'
-                              ? 'bg-lime-pulse/10 text-[#2a7a18]'
-                              : 'bg-[#f59e0b]/10 text-[#92400e]'
-                          }`}>{item.status}</div>
-                          <div className="text-[10px] text-ash-subheading mt-0.5 font-mono">{item.score}/100</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="px-4 pb-4">
-                    <div className="w-full py-2 rounded-full text-center text-xs font-normal text-white bg-graphite-ink cursor-pointer hover:bg-charcoal-body transition-colors">
-                      Generate outreach for top 5
-                    </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
+            <div className="divide-y divide-black/8 border-y border-black/8">
+              {[
+                ['Discover', 'Choose a category and a city. You get a list of local businesses with their website, phone and address.'],
+                ['Audit', 'Each website is checked for seven things customers expect — HTTPS, mobile layout, online booking, ordering, a contact form and social links — and given a 0–100 opportunity score.'],
+                ['Pitch', 'Every gap becomes a specific offer. ClientPilot drafts the email and the proposal; you review and send.'],
+              ].map(([title, desc], i) => (
+                <div key={title} className="grid grid-cols-[3rem_1fr] gap-4 py-7">
+                  <span className="font-mono text-sm text-[#15803D] pt-1">0{i + 1}</span>
+                  <div>
+                    <h3 className="text-xl font-heading text-graphite-ink mb-2">{title}</h3>
+                    <p className="text-[15px] text-slate-caption leading-relaxed">{desc}</p>
                   </div>
                 </div>
+              ))}
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-60px' }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:sticky lg:top-24 rounded-2xl border border-black/10 bg-white shadow-[0_24px_48px_-28px_rgba(15,26,20,0.35)] overflow-hidden"
+            >
+              <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-5">
+                <div>
+                  <p className="text-[11px] font-mono uppercase tracking-wide text-ash-subheading mb-1">Example result</p>
+                  <p className="text-lg font-heading text-graphite-ink">Lakeside Dental Clinic</p>
+                  <p className="text-sm text-slate-caption">Clinic · Lahore</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-4xl font-heading text-[#15803D] leading-none">78</p>
+                  <p className="text-[11px] text-ash-subheading mt-1">opportunity score</p>
+                </div>
+              </div>
+
+              <div className="px-6 pb-6 flex flex-wrap gap-2">
+                {[
+                  ['Website', true],
+                  ['HTTPS', true],
+                  ['Social links', true],
+                  ['Mobile layout', false],
+                  ['Online booking', false],
+                  ['Contact form', false],
+                ].map(([label, ok]) => (
+                  <span
+                    key={label as string}
+                    className={
+                      'text-xs font-medium px-3 py-1.5 rounded-full ' +
+                      (ok ? 'bg-[#EEF7EA] text-[#3F6B33]' : 'bg-[#FDECEA] text-[#A3271B]')
+                    }
+                  >
+                    {ok ? '' : 'No '}
+                    {(ok ? label : (label as string).toLowerCase()) as string}
+                  </span>
+                ))}
+              </div>
+
+              <div className="px-6 py-5 bg-linen-canvas border-t border-black/8">
+                <p className="text-[11px] font-mono uppercase tracking-wide text-ash-subheading mb-2">Your pitch</p>
+                <p className="text-[15px] text-graphite-ink leading-relaxed">
+                  Patients can&rsquo;t book online and the site breaks on phones. A mobile booking page fixes both.
+                </p>
               </div>
             </motion.div>
-
           </div>
         </div>
       </section>
-
-     
 
       {/* ── 7. WHO IT'S FOR ───────────────────────────────────────────── */}
       <section id="pricing" className="py-20 bg-white border-b border-black/10">
