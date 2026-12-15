@@ -165,7 +165,7 @@ function evidenceSourceBadge(source: EvidenceItem['source'], isAiInference: bool
     return (
       <span className="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-violet-100 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-700">
         <Wand2 className="h-2.5 w-2.5" />
-        ✦ AI INFERENCE
+        AI INFERENCE
       </span>
     )
   }
@@ -173,7 +173,7 @@ function evidenceSourceBadge(source: EvidenceItem['source'], isAiInference: bool
   return (
     <span className="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
       <CheckCircle2 className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400" />
-      ✓ VERIFIED · {labels[source] || source}
+      VERIFIED · {labels[source] || source}
     </span>
   )
 }
@@ -1196,33 +1196,33 @@ function CompetitorsTab({ lead }: { lead: Lead }) {
               <tr>
                 <td className="py-2 px-3 font-medium text-(--text-secondary)">Website Presence</td>
                 <td className="py-2 px-3 font-bold bg-(--primary-soft)/20">
-                  {analysis.targetComparison.targetHasWebsite ? <span className="text-emerald-500 font-bold">✓ Detected</span> : <span className="text-red-500 font-bold">✕ None</span>}
+                  {analysis.targetComparison.targetHasWebsite ? <span className="text-emerald-500 font-bold">Detected</span> : <span className="text-red-500 font-bold">None</span>}
                 </td>
                 {analysis.competitors.slice(0, 2).map((c) => (
                   <td key={c.id} className="py-2 px-3">
-                    {c.websiteExists ? <span className="text-emerald-500">✓ Detected</span> : <span className="text-zinc-400">✕ None</span>}
+                    {c.websiteExists ? <span className="text-emerald-500">Detected</span> : <span className="text-zinc-400">None</span>}
                   </td>
                 ))}
               </tr>
               <tr>
                 <td className="py-2 px-3 font-medium text-(--text-secondary)">Online Booking Flow</td>
                 <td className="py-2 px-3 font-bold bg-(--primary-soft)/20">
-                  {analysis.targetComparison.targetHasBooking ? <span className="text-emerald-500 font-bold">✓ Detected</span> : <span className="text-red-500 font-bold">✕ Missing</span>}
+                  {analysis.targetComparison.targetHasBooking ? <span className="text-emerald-500 font-bold">Detected</span> : <span className="text-red-500 font-bold">Missing</span>}
                 </td>
                 {analysis.competitors.slice(0, 2).map((c) => (
                   <td key={c.id} className="py-2 px-3">
-                    {c.bookingExists ? <span className="text-emerald-500">✓ Available</span> : <span className="text-zinc-400">✕ None</span>}
+                    {c.bookingExists ? <span className="text-emerald-500">Available</span> : <span className="text-zinc-400">None</span>}
                   </td>
                 ))}
               </tr>
               <tr>
                 <td className="py-2 px-3 font-medium text-(--text-secondary)">Online Ordering</td>
                 <td className="py-2 px-3 font-bold bg-(--primary-soft)/20">
-                  <span className="text-red-500 font-bold">✕ None</span>
+                  <span className="text-red-500 font-bold">None</span>
                 </td>
                 {analysis.competitors.slice(0, 2).map((c) => (
                   <td key={c.id} className="py-2 px-3">
-                    {c.orderingExists ? <span className="text-emerald-500">✓ Available</span> : <span className="text-zinc-400">✕ None</span>}
+                    {c.orderingExists ? <span className="text-emerald-500">Available</span> : <span className="text-zinc-400">None</span>}
                   </td>
                 ))}
               </tr>
@@ -1261,7 +1261,7 @@ function CompetitorsTab({ lead }: { lead: Lead }) {
                 {peer.websiteExists && <span className="text-[10px] bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded-full font-medium">Website</span>}
                 {peer.bookingExists && <span className="text-[10px] bg-violet-100 dark:bg-violet-950/40 text-violet-700 dark:text-violet-400 px-2 py-0.5 rounded-full font-medium">Booking</span>}
                 {peer.orderingExists && <span className="text-[10px] bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full font-medium">Ordering</span>}
-                {peer.rating && <span className="text-[10px] bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400 px-2 py-0.5 rounded-full font-medium">★ {peer.rating.toFixed(1)}</span>}
+                {peer.rating && <span className="text-[10px] bg-zinc-100 dark:bg-zinc-700 text-zinc-600 dark:text-zinc-400 px-2 py-0.5 rounded-full font-medium">Rating {peer.rating.toFixed(1)}</span>}
                 {peer.distanceKm && <span className="text-[10px] bg-zinc-100 dark:bg-zinc-700 text-zinc-500 px-2 py-0.5 rounded-full">{peer.distanceKm.toFixed(1)} km</span>}
               </div>
             </div>

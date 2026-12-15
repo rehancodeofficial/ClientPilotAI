@@ -3,24 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion, useInView } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
-import {
-  ArrowRight,
-  Check,
-  Search,
-  Globe,
-  Target,
-  Mail,
-  Code2,
-  Brain,
-  Zap,
-  Shield,
-  TrendingUp,
-  Users,
-  BarChart2,
-  MessageSquare,
-  Star,
-  ChevronRight
-} from 'lucide-react'
+import { ArrowRight, Search, ChevronRight } from 'lucide-react'
 
 // ─── Animation helpers ───────────────────────────────────────────────────────
 const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number]
@@ -77,107 +60,7 @@ function StatCard({ value, label, delay }: { value: string; label: string; delay
 }
 
 // ─── Workflow Circle card (Section 3) ────────────────────────────────────────
-function WorkflowCircleCard({
-  num,
-  icon: Icon,
-  title,
-  desc,
-  delay = 0,
-  className = '',
-}: {
-  num: string
-  icon: React.ElementType
-  title: string
-  desc: string
-  delay?: number
-  className?: string
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
-  return (
-    <motion.div
-      ref={ref}
-      variants={fadeUp}
-      custom={delay}
-      initial="hidden"
-      animate={inView ? 'visible' : 'hidden'}
-      whileHover={{ scale: 1.03, y: -3 }}
-      transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-      className={`relative rounded-2xl bg-white/95 backdrop-blur-sm border border-black/8 p-3.5 sm:p-5 flex flex-col justify-center items-center text-center group cursor-default shadow-2xs hover:shadow-md hover:border-lime-pulse/40 transition-all duration-300 overflow-hidden min-h-43.75 sm:min-h-50 sm:aspect-square ${className}`}
-    >
-      {/* Subtle greenish hover tint glow */}
-      <div className="absolute inset-0 bg-linear-to-b from-lime-pulse/4 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-      
-      {/* Step badge top pill */}
-      <div className="mb-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-lime-pulse/10 border border-lime-pulse/25 text-slate-caption group-hover:border-lime-pulse/40 transition-colors">
-        <span className="w-1 h-1 rounded-full bg-lime-pulse" />
-        <span className="font-mono text-[9px] sm:text-[10px] font-semibold text-graphite-ink">{num}</span>
-      </div>
-
-      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-linen-canvas border border-black/5 flex items-center justify-center text-graphite-ink shrink-0 mb-2 group-hover:bg-lime-pulse/15 group-hover:text-[#1e6112] group-hover:border-lime-pulse/30 transition-all duration-200">
-        <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-      </div>
-      <h3 className="text-xs sm:text-sm font-medium text-charcoal-body mb-1 font-heading leading-tight">{title}</h3>
-      <p className="text-[10px] sm:text-[11px] text-slate-caption leading-relaxed">{desc}</p>
-    </motion.div>
-  )
-}
-
 // ─── Feature card (Bento Grid) ─────────────────────────────────────────────
-function FeatureCard({
-  icon: Icon,
-  title,
-  desc,
-  accent = false,
-  image,
-  delay = 0
-}: {
-  icon: React.ElementType
-  title: string
-  desc: string
-  accent?: boolean
-  image?: string
-  delay?: number
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
-  return (
-    <motion.div
-      ref={ref}
-      variants={fadeUp}
-      custom={delay}
-      initial="hidden"
-      animate={inView ? 'visible' : 'hidden'}
-      whileHover={{ y: -4 }}
-      transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-      className={`rounded-2xl border flex flex-col overflow-hidden group cursor-default shadow-sm ${
-        accent
-          ? 'bg-warm-stone border-black/8'
-          : 'bg-white border-black/8 hover:border-black/14'
-      }`}
-    >
-      {image && (
-        <div className="w-full h-40 overflow-hidden border-b border-black/8 bg-linen-canvas relative shrink-0">
-          <img
-            src={image}
-            alt={title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-        </div>
-      )}
-      <div className="p-5 flex flex-col flex-1 gap-3">
-        <div className="w-10 h-10 rounded-full bg-pebble flex items-center justify-center text-iron-nav shrink-0 group-hover:bg-[#b0b0b0] transition-colors">
-          <Icon className="w-5 h-5" />
-        </div>
-        <div>
-          <h3 className="text-base font-normal text-charcoal-body mb-1 font-heading">{title}</h3>
-          <p className="text-sm text-slate-caption leading-relaxed">{desc}</p>
-        </div>
-      </div>
-    </motion.div>
-  )
-}
-
 // ─── Step card ───────────────────────────────────────────────────────────────
 function StepCard({ num, title, desc, delay }: { num: string; title: string; desc: string; delay: number }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -197,33 +80,6 @@ function StepCard({ num, title, desc, delay }: { num: string; title: string; des
       <div className="pt-1">
         <h3 className="text-base font-medium text-charcoal-body font-heading mb-1">{title}</h3>
         <p className="text-sm text-slate-caption leading-relaxed">{desc}</p>
-      </div>
-    </motion.div>
-  )
-}
-
-// ─── Testimonial card ────────────────────────────────────────────────────────
-function TestimonialCard({ quote, author, role, delay }: { quote: string; author: string; role: string; delay: number }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
-  return (
-    <motion.div
-      ref={ref}
-      variants={fadeUp}
-      custom={delay}
-      initial="hidden"
-      animate={inView ? 'visible' : 'hidden'}
-      className="p-4.5 rounded-xl bg-white border border-black/8 space-y-4"
-    >
-      <div className="flex gap-0.5">
-        {[...Array(5)].map((_, i) => (
-          <Star key={i} className="w-3.5 h-3.5 fill-lime-pulse text-lime-pulse" />
-        ))}
-      </div>
-      <p className="text-sm text-charcoal-body leading-relaxed">"{quote}"</p>
-      <div>
-        <div className="text-xs font-medium text-charcoal-body">{author}</div>
-        <div className="text-xs text-slate-caption">{role}</div>
       </div>
     </motion.div>
   )
@@ -341,70 +197,6 @@ export function LandingPage() {
             <StatCard value="Public" label="Data sources only" delay={0.2} />
             <StatCard value="$0" label="To start discovering" delay={0.3} />
           </div>
-        </div>
-      </section>
-
-      {/* ── 3. PROBLEM / WORKFLOW SECTION ───────────────────────────────── */}
-      <section className="relative py-20 bg-linear-to-b from-linen-canvas via-[#ebf4e7]/40 to-linen-canvas border-b border-black/10 overflow-hidden">
-        {/* Soft greenish ambient background glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-180 h-90 bg-lime-pulse/8 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 max-w-300 mx-auto px-4 sm:px-6">
-          <Section className="">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center mb-14">
-              <div className="lg:col-span-7">
-                <motion.span variants={fadeUp} custom={0} className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-lime-pulse/15 border border-lime-pulse/30 text-[11px] font-mono font-medium text-[#246314] uppercase mb-3">
-                  <span className="w-1.5 h-1.5 rounded-full bg-lime-pulse" />
-                  The Workflow
-                </motion.span>
-                <motion.h2
-                  variants={fadeUp} custom={0.1}
-                  className="text-3xl sm:text-4xl font-normal tracking-[-0.01em] text-charcoal-body mb-4 font-heading"
-                >
-                  Stop searching for clients. Start discovering opportunities.
-                </motion.h2>
-                <motion.p variants={fadeUp} custom={0.2} className="text-base sm:text-lg text-slate-caption leading-relaxed">
-                  Finding potential clients is easy. Finding businesses with problems your agency can actually solve is much harder. ClientPilot connects business discovery, digital intelligence, opportunity detection, qualification, and outreach into one workflow.
-                </motion.p>
-              </div>
-              <div className="lg:col-span-5">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.6 }}
-                  className="rounded-2xl overflow-hidden border border-lime-pulse/25 shadow-lg relative group"
-                >
-                  <div className="absolute inset-0 bg-linear-to-t from-lime-pulse/15 via-transparent to-transparent pointer-events-none z-1" />
-                  <img
-                    src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1000&q=80"
-                    alt="Agency workflow collaboration"
-                    className="w-full h-56 sm:h-64 object-cover group-hover:scale-103 transition-transform duration-500"
-                  />
-                </motion.div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-              {[
-                { num: '01', title: 'Business Discovery', desc: "Discover businesses that match your agency's target market using AI-powered search.", icon: Search, delay: 0 },
-                { num: '02', title: 'Digital Intelligence', desc: 'Check 7 digital presence signals: website, HTTPS, mobile, booking, ordering, contact forms and social.', icon: Globe, delay: 0.05 },
-                { num: '03', title: 'Opportunity Detection', desc: 'Identify meaningful digital gaps and rank opportunities by impact.', icon: Brain, delay: 0.1 },
-                { num: '04', title: 'Smart Qualification', desc: 'Separate interesting businesses from genuinely relevant opportunities.', icon: Target, delay: 0.15 },
-                { num: '05', title: 'Personalized Outreach', desc: 'Turn verified findings into highly relevant, evidence-backed outreach.', icon: Mail, delay: 0.2 },
-              ].map((card, idx) => (
-                <WorkflowCircleCard
-                  key={card.title}
-                  num={card.num}
-                  icon={card.icon}
-                  title={card.title}
-                  desc={card.desc}
-                  delay={card.delay}
-                  className={idx === 4 ? 'col-span-2 lg:col-span-1 max-w-xs lg:max-w-none mx-auto w-full' : ''}
-                />
-              ))}
-            </div>
-          </Section>
         </div>
       </section>
 
@@ -578,75 +370,24 @@ export function LandingPage() {
             </motion.h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <FeatureCard
-              icon={Search}
-              title="Business Discovery"
-              desc="Find businesses by type, location, and industry that match your agency's ideal client profile."
-              image="https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=600&q=80"
-              delay={0}
-            />
-            <FeatureCard
-              icon={BarChart2}
-              title="Digital Presence Analysis"
-              desc="Scan each site for website presence, HTTPS, mobile responsiveness, online booking, ordering, contact forms and social presence."
-              image="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=600&q=80"
-              delay={0.05}
-              accent
-            />
-            <FeatureCard
-              icon={Target}
-              title="Opportunity Scoring"
-              desc="AI ranks every gap by severity, relevance, and your agency's service capability."
-              image="/606cd2a5-726b-4aea-9c20-8a2e08749bd6.png"
-              delay={0.1}
-            />
-            <FeatureCard
-              icon={TrendingUp}
-              title="Prospect Qualification"
-              desc="Score and filter leads using AI-generated qualification signals before you invest time."
-              image="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80"
-              delay={0.15}
-              accent
-            />
-            <FeatureCard
-              icon={MessageSquare}
-              title="Outreach Generation"
-              desc="Auto-generate personalized, insight-driven email drafts grounded in real findings."
-              image="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=600&q=80"
-              delay={0.2}
-            />
-            <FeatureCard
-              icon={Code2}
-              title="Developer Handoff"
-              desc="Turn opportunities into technical briefs your dev team can act on immediately."
-              image="/a3924b2f1dae.jpeg"
-              delay={0.25}
-              accent
-            />
-            <FeatureCard
-              icon={Users}
-              title="Team Collaboration"
-              desc="Share prospects, notes, and status updates across your agency team."
-              image="/10-Smart-Ways-to-Better-Team-Collaboration-1.webp"
-              delay={0.3}
-            />
-
-            <FeatureCard
-              icon={Shield}
-              title="Privacy First"
-              desc="Analysis uses only publicly available information — nothing private is collected."
-              image="/image.png"
-              delay={0.35}
-              accent
-            />
-            <FeatureCard
-              icon={Zap}
-              title="Fast Automation"
-              desc="Run discovery and analysis at scale — analyze hundreds of businesses in hours, not weeks."
-              image="/fast.jpeg"
-              delay={0.4}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { title: 'Find local businesses', desc: 'Search by category and city. Every result comes with its website, phone and location.', tone: 'bg-brand-mint' },
+              { title: 'Audit their website', desc: 'Seven signals checked per business — HTTPS, mobile, booking, ordering, contact form, socials — scored 0–100.', tone: 'bg-brand-sky' },
+              { title: 'Send outreach & proposals', desc: 'AI drafts an email and a proposal grounded in what the audit actually found.', tone: 'bg-brand-sun' },
+              { title: 'Work as a team', desc: 'Agencies share one pipeline, assign leads to teammates and track every deal to won.', tone: 'bg-brand-rose' },
+            ].map((f, i) => (
+              <motion.div
+                key={f.title}
+                initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: i * 0.06 }}
+                className={`rounded-2xl p-7 ${f.tone}`}
+              >
+                <span className="font-mono text-xs text-graphite-ink/60">0{i + 1}</span>
+                <h3 className="text-xl font-heading text-graphite-ink mt-3 mb-2">{f.title}</h3>
+                <p className="text-sm text-charcoal-body/80 leading-relaxed">{f.desc}</p>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
@@ -679,11 +420,9 @@ export function LandingPage() {
               </motion.p>
 
               <div className="space-y-8">
-                <StepCard num="01" title="Define your ideal client" desc="Set your target industry, location, business size, and service type. ClientPilot learns what a good match looks like for your agency." delay={0} />
-                <StepCard num="02" title="AI discovers businesses" desc="Our engine finds hundreds of businesses matching your profile — with contact info, website, social presence, and location data." delay={0.08} />
-                <StepCard num="03" title="Analyze digital presence" desc="Each business gets a full digital audit: website performance, SEO gaps, mobile quality, missing integrations, and UX problems." delay={0.16} />
-                <StepCard num="04" title="Score & qualify leads" desc="AI ranks opportunities by severity and relevance to your service offering, so you spend time on the highest-value prospects." delay={0.24} />
-                <StepCard num="05" title="Generate personalized outreach" desc="Turn findings into email drafts grounded in evidence — not generic templates — that get real responses." delay={0.32} />
+                <StepCard num="01" title="Discover" desc="Pick a category and a city. ClientPilot finds the businesses and their websites." delay={0} />
+                <StepCard num="02" title="Audit & score" desc="Each website is checked and scored, so the businesses that need you most rise to the top." delay={0.08} />
+                <StepCard num="03" title="Reach out" desc="Send an evidence-based email and proposal, then track the deal in your pipeline." delay={0.16} />
               </div>
 
               <motion.div
