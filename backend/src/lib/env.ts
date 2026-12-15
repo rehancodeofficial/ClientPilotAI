@@ -101,6 +101,20 @@ if (!supabaseServiceRoleKey) {
   }
 }
 
+// A key from one project with the URL of another fails at runtime with
+// "Invalid API key" (or, if the old project is gone, "fetch failed").
+// Catch the mismatch at boot instead.
+{
+  const urlRef = supabaseUrl?.match(/^https:\/\/([a-z0-9-]+)\.supabase\./i)?.[1];
+  const keyRef = supabaseServiceRoleKey ? peekJwtPayload(supabaseServiceRoleKey)?.ref : undefined;
+  if (urlRef && typeof keyRef === 'string' && keyRef !== urlRef) {
+    problems.push(
+      `SUPABASE_SERVICE_ROLE_KEY belongs to project "${keyRef}", but SUPABASE_URL points at project "${urlRef}". ` +
+        'Copy the URL and every key from the same project (Supabase → Project Settings → API).'
+    );
+  }
+}
+
 if (!supabaseJwtSecret) {
   problems.push(
     'SUPABASE_JWT_SECRET is not set. ' +
