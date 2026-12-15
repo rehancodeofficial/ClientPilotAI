@@ -16,6 +16,7 @@ import {
   findUserByEmail,
 } from '../services/auth';
 import { authMiddleware } from '../middleware/auth';
+import { signInWithProvider, oauthConfig } from '../services/oauth';
 
 const router = Router();
 
@@ -231,6 +232,40 @@ router.post('/login', authLimiter, async (req, res) => {
       error: message,
       code,
       email: (err as any)?.email,
+    });
+  }
+});
+
+const OAuthSchema = z.object({
+  provider: z.enum(['google', 'apple']),
+  credential: z.string().min(20).max(8192),
+  fullName: z.string().trim().max(100).optional(),
+  accountType: z.enum(['agency', 'freelancer']).optional(),
+});
+
+/**
+ * GET /api/auth/oauth/config — which providers the server can verify.
+ */
+router.get('/oauth/config', (_req, res) => {
+  res.json(oauthConfig());
+});
+
+/**
+ * POST /api/auth/oauth — Sign in / sign up with Google or Apple.
+ */
+router.post('/oauth', authLimiter, async (req, res) => {
+  const parsed = OAuthSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Validation error', code: 'VALIDATION_FAILED' });
+  }
+  try {
+    const result = await signInWithProvider(parsed.data);
+    res.status(200).json({ success: true, ...result });
+  } catch (err: unknown) {
+    const status = typeof (err as any)?.status === 'number' ? (err as any).status : 500;
+    res.status(status).json({
+      error: err instanceof Error ? err.message : 'Sign-in failed',
+      code: (err as any)?.code || 'OAUTH_FAILED',
     });
   }
 });

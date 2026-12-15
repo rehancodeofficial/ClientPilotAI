@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
+import { getAppleCredential, getGoogleCredential } from '@/lib/socialAuth'
 import { useAppStore } from '@/store/useAppStore'
 
 interface LoginPageProps {
@@ -476,8 +477,34 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
     }
   }
 
-  const handleOAuthLogin = (provider: 'google' | 'apple') => {
-    setError(`Direct ${provider === 'google' ? 'Google' : 'Apple'} OAuth has been replaced with custom email verification. Please sign up or sign in using your verified email address.`)
+  const handleOAuthLogin = async (provider: 'google' | 'apple') => {
+    setError(null)
+    setLoading(true)
+    try {
+      const { credential, fullName: providerName } =
+        provider === 'google' ? await getGoogleCredential() : await getAppleCredential()
+      const res = await fetch(`${getApiUrl()}/auth/oauth`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          credential,
+          fullName: providerName,
+          // Only used when this creates a new account.
+          accountType: mode === 'signup' ? accountType : undefined,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.token) throw new Error(data.error || 'Sign-in failed')
+      setAuthToken(data.token)
+      setUserEmail(data.user?.email || '')
+      setUserRole((data.user?.role as 'admin' | 'user') || 'user')
+      navigate('/app')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Sign-in failed')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleStateToggle = (targetMode: 'login' | 'signup') => {
