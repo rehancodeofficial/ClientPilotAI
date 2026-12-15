@@ -192,7 +192,7 @@ function LeadCard({
             </span>
           ) : isNoWebsite ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 text-red-500 font-bold border border-red-500/20">
-               No Website (Instant Lead)
+               No website listed
             </span>
           ) : isOutdated ? (
             <a
@@ -732,14 +732,14 @@ export function LeadDiscoveryPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-heading font-extrabold text-(--text-primary) tracking-tight">
-                Opportunity Discovery Radar
+                Find businesses
               </h1>
               <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-(--primary-soft) text-(--primary) uppercase">
                 AI + OpenStreetMap
               </span>
             </div>
             <p className="text-xs text-(--text-secondary) mt-0.5">
-              Target local commercial markets, identify digital vulnerability signals, and score high-converting clients.
+              Pick a city and a type of business. Businesses come from OpenStreetMap, and each website is checked.
             </p>
           </div>
 
@@ -922,35 +922,6 @@ export function LeadDiscoveryPage() {
                 )}
               >
                 Outdated Stack
-              </button>
-            </div>
-
-            <div className="h-4 w-px bg-(--border-subtle) hidden sm:block" />
-
-            {/* 2. Popularity Filters */}
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-(--text-muted)">Popularity:</span>
-              <button
-                onClick={() => setPopularityFilter(popularityFilter === 'high_reviews' ? 'all' : 'high_reviews')}
-                className={cn(
-                  'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer',
-                  popularityFilter === 'high_reviews'
-                    ? 'clay-raised text-(--primary) border border-(--primary)/30'
-                    : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
-                )}
-              >
-                30+ Reviews
-              </button>
-              <button
-                onClick={() => setPopularityFilter(popularityFilter === 'top_rated' ? 'all' : 'top_rated')}
-                className={cn(
-                  'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer',
-                  popularityFilter === 'top_rated'
-                    ? 'clay-raised text-(--primary) border border-(--primary)/30'
-                    : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
-                )}
-              >
-                4.0+ Stars
               </button>
             </div>
 

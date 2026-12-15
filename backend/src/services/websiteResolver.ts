@@ -39,7 +39,11 @@ const BROWSER_UA =
 
 const PROBE_TIMEOUT_MS = Number(process.env.WEBSITE_PROBE_TIMEOUT_MS || 6_000);
 const MAX_DOMAIN_PROBES = Number(process.env.WEBSITE_MAX_DOMAIN_PROBES || 10);
-const ENABLE_DOMAIN_GUESS = process.env.WEBSITE_DOMAIN_GUESS !== 'false';
+// Off by default: a guessed domain that passes a word match can still belong to
+// someone else (spicy.com for "Spicy Roll Point"), and every later step —
+// audit, contact email, outreach — then targets the wrong business. Only
+// listed (OSM) and Wikidata websites are used unless explicitly enabled.
+const ENABLE_DOMAIN_GUESS = process.env.WEBSITE_DOMAIN_GUESS === 'true';
 
 /**
  * Hosts that are somebody else's platform, not the business's own website.
