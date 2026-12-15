@@ -128,6 +128,12 @@ app.get('/api/health', (_req, res) => {
 });
 
 // Basic liveness probe: does NOT depend on external providers or DB
+// The root is hit by Render's port probe and by people opening the API URL in
+// a browser; answer it instead of logging a 404.
+app.get('/', (_req, res) => {
+  res.status(200).json({ service: 'client-pilot-ai-api', status: 'ok', health: '/health' });
+});
+
 app.get('/health', (_req, res) => {
   res.status(200).json({
     status: 'ok',
