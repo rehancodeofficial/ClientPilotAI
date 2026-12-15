@@ -27,7 +27,7 @@ export function PublicFooter() {
             </Link>
             {/* Stone Pill Secondary Button */}
             <Link
-              to="/features#how-it-works"
+              to="/#how"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 h-12 rounded-full text-sm font-medium text-charcoal-body bg-frosted-white border border-black/10 hover:bg-[#fcfaf5] transition-all shadow-xs"
             >
               See How It Works
@@ -66,7 +66,7 @@ export function PublicFooter() {
             <h4 className="text-xs font-medium uppercase tracking-wider text-charcoal-body">Product</h4>
             <ul className="space-y-2 text-sm text-slate-caption">
               <li><Link to="/features" className="hover:text-charcoal-body transition-colors">Features</Link></li>
-              <li><Link to="/features#how-it-works" className="hover:text-charcoal-body transition-colors">How It Works</Link></li>
+              <li><Link to="/#how" className="hover:text-charcoal-body transition-colors">How It Works</Link></li>
               <li><Link to="/pricing" className="hover:text-charcoal-body transition-colors">Pricing</Link></li>
             </ul>
           </div>

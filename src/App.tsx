@@ -65,7 +65,7 @@ function App() {
         {/* Old pages, merged into the four above */}
         <Route path="/product" element={<Navigate to="/features" replace />} />
         <Route path="/solutions" element={<Navigate to="/features" replace />} />
-        <Route path="/how-it-works" element={<Navigate to="/features#how-it-works" replace />} />
+        <Route path="/how-it-works" element={<Navigate to="/#how" replace />} />
         <Route path="/contact" element={<Navigate to="/about#contact" replace />} />
         <Route path="/faq" element={<Navigate to="/pricing#faq" replace />} />
         <Route path="/resources/*" element={<Navigate to="/" replace />} />
