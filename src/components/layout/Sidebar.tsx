@@ -182,9 +182,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="lg:hidden shrink-0 bg-(--surface) border-t border-(--border-subtle) pb-[env(safe-area-inset-bottom)]"
+      className="lg:hidden shrink-0 relative z-20 bg-(--surface)/95 backdrop-blur-md border-t border-(--border-subtle) shadow-[0_-4px_16px_-8px_rgba(15,26,20,0.12)] pb-[env(safe-area-inset-bottom)]"
     >
-      <ul className="grid grid-cols-6 h-16">
+      <ul className="grid grid-cols-6 h-17 min-[360px]:px-1">
         {tabs.map((item) => {
           const active = item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)
           return (
@@ -194,15 +194,27 @@ export function BottomNav() {
                 end={item.end}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative h-full flex flex-col items-center justify-center gap-1 transition-colors',
-                  active
-                    ? 'text-(--primary-deep) dark:text-(--primary)'
-                    : 'text-(--text-muted) hover:text-(--text-primary)'
+                  'group h-full flex flex-col items-center justify-center gap-1 rounded-xl outline-none select-none [-webkit-tap-highlight-color:transparent]',
+                  'focus-visible:ring-2 focus-visible:ring-(--primary)/50 focus-visible:ring-inset',
+                  active ? 'text-(--primary-deep) dark:text-(--primary)' : 'text-(--text-muted)'
                 )}
               >
-                {active && <span className="absolute top-0 inset-x-3 h-0.5 rounded-b bg-(--primary)" aria-hidden />}
-                <Icon name={item.icon} size={22} />
-                <span className={cn('text-[10px] sm:text-[11px] leading-none truncate max-w-full px-0.5', active && 'font-semibold')}>
+                <span
+                  className={cn(
+                    'flex items-center justify-center h-8 w-12 sm:w-14 rounded-full transition-all duration-200 ease-out',
+                    active
+                      ? 'bg-(--primary-soft) scale-100'
+                      : 'group-hover:bg-(--surface-raised) group-active:scale-90'
+                  )}
+                >
+                  <Icon name={item.icon} size={21} strokeWidth={active ? 2.2 : 1.8} />
+                </span>
+                <span
+                  className={cn(
+                    'text-[10px] min-[360px]:text-[10.5px] sm:text-[11px] tracking-tight min-[360px]:tracking-normal leading-none truncate max-w-full transition-colors',
+                    active ? 'font-semibold' : 'font-medium group-hover:text-(--text-primary)'
+                  )}
+                >
                   {item.label}
                 </span>
               </NavLink>
