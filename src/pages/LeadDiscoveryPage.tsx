@@ -60,8 +60,8 @@ interface NicheOption {
 }
 
 const NICHE_OPTIONS: NicheOption[] = [
-  { value: 'all', categoryKey: 'retail', label: 'All High-Intent Niches' },
-  { value: 'web_dev', categoryKey: 'retail', label: 'Web Dev & Software Prospects' },
+  { value: 'all', categoryKey: 'retail', label: 'All business types' },
+  { value: 'web_dev', categoryKey: 'retail', label: 'Shops & services (mixed)' },
   { value: 'restaurant', categoryKey: 'restaurant', label: 'Restaurants & Dining' },
   { value: 'cafe', categoryKey: 'cafe', label: 'Cafés & Bakeries' },
   { value: 'salon', categoryKey: 'salon', label: 'Salons, Spas & Beauty' },
@@ -75,7 +75,7 @@ const NICHE_OPTIONS: NicheOption[] = [
   { value: 'jewellery', categoryKey: 'jewellery', label: 'Jewellery & Luxury Stores' },
   { value: 'electronics', categoryKey: 'electronics', label: 'Electronics & Gadgets' },
   { value: 'catering', categoryKey: 'catering', label: 'Catering & Event Venues' },
-  { value: 'other', categoryKey: 'retail', label: 'Other Custom Niche...' },
+  { value: 'other', categoryKey: 'retail', label: 'Other (type it)…' },
 ]
 
 // ── Radius Options ────────────────────────────────────────────
@@ -172,12 +172,12 @@ function LeadCard({
                 </span>
               )}
             </div>
-            <h3 className="text-sm font-bold text-(--text-primary) truncate group-hover:text-(--primary) transition-colors">
+            <h3 className="text-sm font-semibold text-(--text-primary) truncate">
               {lead.name}
             </h3>
             <p className="text-xs text-(--text-secondary) truncate flex items-center gap-1 mt-1">
               
-              <span>{lead.address || 'Address registered on OSM'}</span>
+              <span>{lead.address || 'No address in the listing'}</span>
             </p>
           </div>
 
@@ -246,7 +246,7 @@ function LeadCard({
 
           <div className="ml-auto">
             <span className="text-xs text-(--primary) font-bold group-hover:underline flex items-center gap-0.5">
-              <span>View Audit</span>
+              <span>Open</span>
               
             </span>
           </div>
@@ -337,9 +337,9 @@ function RectangularMapPanel({
       .addTo(map)
       .bindPopup(
         `<div style="font-family:sans-serif;font-size:12px;padding:2px">
-          <strong style="color:#101010">Search Origin</strong><br/>
-          <span style="color:#666">${locationTitle}</span><br/>
-          <small style="color:#4AC329;font-weight:700">Click anywhere to move center</small>
+          <strong style="color:#101010">Search centre</strong><br/>
+          <span style="color:#666">${escapeHtml(locationTitle)}</span><br/>
+          <small style="color:#3FA51F;font-weight:600">Click the map to move it</small>
         </div>`
       )
 
@@ -377,9 +377,9 @@ function RectangularMapPanel({
         .addTo(map)
         .bindPopup(
           `<div style="min-width:180px;font-family:sans-serif;padding:3px">
-            <div style="font-size:10px;font-weight:800;color:#4AC329;text-transform:uppercase">${getCategoryLabel(lead.category)}</div>
-            <strong style="font-size:13px;color:#101010;display:block;margin:2px 0">${lead.name}</strong>
-            <div style="font-size:11px;color:#666">${lead.address || ''}</div>
+            <div style="font-size:10px;font-weight:800;color:#4AC329;text-transform:uppercase">${escapeHtml(getCategoryLabel(lead.category))}</div>
+            <strong style="font-size:13px;color:#101010;display:block;margin:2px 0">${escapeHtml(lead.name)}</strong>
+            <div style="font-size:11px;color:#666">${escapeHtml(lead.address || '')}</div>
             <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px">
               <span style="font-size:10px;font-weight:700;color:${lead.score >= 80 ? '#4AC329' : '#f59e0b'}">Score: ${lead.score}/100</span>
               ${
@@ -407,14 +407,14 @@ function RectangularMapPanel({
         
         <span className="font-bold text-white dark:text-black truncate max-w-56">{locationTitle}</span>
         <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/20 text-white dark:bg-black/10 dark:text-black font-semibold">
-          {radius} km scan
+          {radius} km around
         </span>
       </div>
 
       {leads.length > 0 && (
         <div className="absolute top-3 right-3 z-1000 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black text-white dark:bg-white dark:text-black shadow-lg border border-black/20 dark:border-white/20 text-xs font-bold">
           
-          <span className="text-white dark:text-black font-bold">{leads.length} Discovered</span>
+          <span className="text-white dark:text-black font-bold">{leads.length} on map</span>
         </div>
       )}
 
@@ -422,6 +422,24 @@ function RectangularMapPanel({
       <div ref={containerRef} className="w-full h-full min-h-135" />
     </div>
   )
+}
+
+/** A short English place name ("Gulshan-e-Iqbal, Karachi") for a point. */
+async function reverseGeocode(lat: number, lng: number): Promise<{ label: string; countryCode: string } | null> {
+  try {
+    const resp = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=14&accept-language=en`
+    )
+    if (!resp.ok) return null
+    const data = (await resp.json()) as { address?: Record<string, string> }
+    const a = data.address ?? {}
+    const area = a.suburb || a.neighbourhood || a.quarter || a.city_district || a.town || a.village
+    const city = a.city || a.town || a.county || a.state
+    const label = [area, city].filter((v, i, all) => v && all.indexOf(v) === i).join(', ')
+    return label ? { label, countryCode: (a.country_code || '').toUpperCase() } : null
+  } catch {
+    return null
+  }
 }
 
 // ── Main Lead Discovery Page ──────────────────────────────────
@@ -472,6 +490,51 @@ export function LeadDiscoveryPage() {
   const [enrichingLeadIds, setEnrichingLeadIds] = useState<string[]>([])
   const [enrichmentRound, setEnrichmentRound] = useState(0)
 
+  // The map starts where the device is, when the browser allows it.
+  const [usingDeviceLocation, setUsingDeviceLocation] = useState(false)
+  const [locating, setLocating] = useState(false)
+  const [locateError, setLocateError] = useState<string | null>(null)
+
+  const useDeviceLocation = useCallback((quiet: boolean) => {
+    if (!('geolocation' in navigator)) {
+      if (!quiet) setLocateError('This browser cannot share its location.')
+      return
+    }
+    setLocating(true)
+    setLocateError(null)
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        setMapCenter([lat, lng])
+        setUsingDeviceLocation(true)
+        setIsCustomCity(false)
+        setLocationText('My location')
+        setLocating(false)
+        const place = await reverseGeocode(lat, lng)
+        if (!place) return
+        setLocationText(place.label)
+        const preset = COUNTRY_PRESETS.find((c) => c.code === place.countryCode)
+        if (preset) setSelectedCountryCode(preset.code)
+      },
+      (err) => {
+        setLocating(false)
+        if (!quiet) {
+          setLocateError(
+            err.code === err.PERMISSION_DENIED
+              ? 'Location is blocked for this site. Allow it in the browser, or pick a city.'
+              : 'Could not get your location. Pick a city instead.'
+          )
+        }
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 5 * 60_000 }
+    )
+  }, [])
+
+  useEffect(() => {
+    useDeviceLocation(true)
+  }, [useDeviceLocation])
+
   // Current Country configuration
   const currentCountry = useMemo(() => {
     return COUNTRY_PRESETS.find((c) => c.code === selectedCountryCode) || COUNTRY_PRESETS[0]
@@ -479,6 +542,7 @@ export function LeadDiscoveryPage() {
 
   // Handle Country Change
   const handleCountryChange = (code: string) => {
+    setUsingDeviceLocation(false)
     setSelectedCountryCode(code)
     const country = COUNTRY_PRESETS.find((c) => c.code === code)
     if (country && country.cities.length > 0) {
@@ -497,6 +561,11 @@ export function LeadDiscoveryPage() {
 
   // Handle City Change
   const handleCityChange = (cityName: string) => {
+    if (cityName === 'MY_LOCATION') {
+      useDeviceLocation(false)
+      return
+    }
+    setUsingDeviceLocation(false)
     if (cityName === 'CUSTOM_ENTRY') {
       setIsCustomCity(true)
       setSelectedCityName('Custom')
@@ -528,26 +597,20 @@ export function LeadDiscoveryPage() {
     if (!q) return
     try {
       const resp = await fetch(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`,
-        {
-          headers: {
-            'Accept-Language': 'en',
-            'User-Agent': 'ClientPilotAI/1.0 (https://clientpilotai.internal; info@clientpilotai.com)',
-          },
-        }
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&accept-language=en`
       )
       const data = (await resp.json()) as { lat: string; lon: string; display_name: string }[]
       if (data[0]) {
         const lat = parseFloat(data[0].lat)
         const lng = parseFloat(data[0].lon)
         setMapCenter([lat, lng])
+        setUsingDeviceLocation(false)
         const cleanName = data[0].display_name.split(',').slice(0, 3).join(', ')
         setLocationText(cleanName)
         setGeoSearch('')
       }
     } catch (e) {
       console.error('Geocode search failed:', e)
-    } finally {
     }
   }
 
@@ -765,16 +828,17 @@ export function LeadDiscoveryPage() {
           <div className="flex flex-col gap-1 min-w-0">
             <Label className="text-xs font-medium text-(--text-muted)">City</Label>
             <select
-              value={isCustomCity ? 'CUSTOM_ENTRY' : selectedCityName}
+              value={usingDeviceLocation ? 'MY_LOCATION' : isCustomCity ? 'CUSTOM_ENTRY' : selectedCityName}
               onChange={(e) => handleCityChange(e.target.value)}
               className={FIELD_SELECT}
             >
+              <option value="MY_LOCATION">{locating ? 'Finding you…' : 'My location'}</option>
               {currentCountry.cities.map((city) => (
                 <option key={city.name} value={city.name}>
                   {city.label}
                 </option>
               ))}
-              <option value="CUSTOM_ENTRY">Other City (Custom)...</option>
+              <option value="CUSTOM_ENTRY">Another city…</option>
             </select>
           </div>
 
@@ -785,7 +849,7 @@ export function LeadDiscoveryPage() {
                 value={customCityText}
                 onChange={(e) => setCustomCityText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && geocodeSearch(customCityText)}
-                placeholder="Enter city or area..."
+                placeholder="City or area"
                 className="h-11 lg:h-9 w-full lg:w-40 text-sm lg:text-xs"
               />
               <Button
@@ -801,7 +865,7 @@ export function LeadDiscoveryPage() {
 
           {/* Niche Dropdown */}
           <div className="flex flex-col gap-1 min-w-0 col-span-2 sm:col-span-1">
-            <Label className="text-xs font-medium text-(--text-muted)">Niche</Label>
+            <Label className="text-xs font-medium text-(--text-muted)">Business type</Label>
             <select
               value={selectedNiche}
               onChange={(e) => handleNicheChange(e.target.value)}
@@ -848,7 +912,7 @@ export function LeadDiscoveryPage() {
               value={geoSearch}
               onChange={(e) => setGeoSearch(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && geocodeSearch()}
-              placeholder="Search specific district..."
+              placeholder="Search an area or address"
               className="pr-14 h-11 lg:h-9 text-sm lg:text-xs"
             />
             {geoSearch && (
@@ -869,9 +933,13 @@ export function LeadDiscoveryPage() {
             className="clay-btn-primary col-span-2 h-11 lg:h-9 px-4 text-sm lg:text-xs gap-2 lg:ml-auto"
           >
             
-            <span>{isRunning ? 'Discovering…' : 'Find businesses'}</span>
+            <span>{isRunning ? 'Searching…' : 'Find businesses'}</span>
           </Button>
         </div>
+
+        {locateError && (
+          <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{locateError}</p>
+        )}
 
         {/* Row 3: score, website and contact filters */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-(--border-subtle) text-xs">
@@ -890,7 +958,7 @@ export function LeadDiscoveryPage() {
                       : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
                   )}
                 >
-                  {band === 'all' ? 'All Scores' : band === 'medium' ? '50-74' : band === 'high' ? '75+' : '85+ Critical'}
+                  {band === 'all' ? 'Any score' : band === 'medium' ? '50–74' : band === 'high' ? '75+' : '85+'}
                 </button>
               ))}
               <button
@@ -902,7 +970,7 @@ export function LeadDiscoveryPage() {
                     : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
                 )}
               >
-                Missing Website
+                No website
               </button>
               <button
                 onClick={() => setWebsiteFilter(websiteFilter === 'outdated' ? 'all' : 'outdated')}
@@ -913,7 +981,7 @@ export function LeadDiscoveryPage() {
                     : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
                 )}
               >
-                Outdated Stack
+                Outdated site
               </button>
             </div>
 
@@ -931,7 +999,7 @@ export function LeadDiscoveryPage() {
                     : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
                 )}
               >
-                Direct Phone
+                Has phone
               </button>
               <button
                 onClick={() => setLeadsFilter(leadsFilter === 'ready' ? 'all' : 'ready')}
@@ -942,7 +1010,7 @@ export function LeadDiscoveryPage() {
                     : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
                 )}
               >
-                Outreach Ready
+                Outreach drafted
               </button>
             </div>
           </div>
@@ -955,9 +1023,9 @@ export function LeadDiscoveryPage() {
               onChange={(e) => setSortBy(e.target.value as any)}
               className="h-10 lg:h-8 flex-1 lg:flex-none px-2.5 text-sm lg:text-xs font-medium rounded-md border border-(--border) bg-(--surface) text-(--text-primary) cursor-pointer"
             >
-              <option value="score">Opportunity Score</option>
-                            <option value="distance">Shortest Distance</option>
-              <option value="name">Name (A-Z)</option>
+              <option value="score">Opportunity score</option>
+              <option value="distance">Nearest first</option>
+              <option value="name">Name A–Z</option>
             </select>
           </div>
         </div>
@@ -987,12 +1055,10 @@ export function LeadDiscoveryPage() {
             <AnimatePresence>
               {(isRunning || (steps.length > 0 && discoveryResults.length === 0 && hasSearched)) && (
                 <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                  <Card className="clay-floating p-5 rounded-2xl border-none">
-                    <div className="flex items-center gap-2 mb-3">
-                      
-                      <p className="text-sm font-bold text-(--text-primary)">
-                        Scanning Commercial Entities in {locationText}...
-                      </p>
+                  <Card className="p-4 rounded-lg">
+                    <div className="flex items-center gap-2.5 mb-3">
+                      <span className="h-4 w-4 rounded-full border-2 border-(--primary) border-t-transparent animate-spin shrink-0" />
+                      <p className="text-sm font-medium text-(--text-primary)">Searching {locationText}…</p>
                     </div>
                     <ProgressIndicator steps={steps} />
                   </Card>
@@ -1005,29 +1071,23 @@ export function LeadDiscoveryPage() {
               <motion.div
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg"
+                role="alert"
+                className="p-3.5 rounded-lg bg-amber-500/10 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-2.5">
-                  
-                  <div>
-                    <p className="font-semibold text-amber-700 dark:text-amber-300">Note</p>
-                    <p className="text-amber-800 dark:text-amber-200/90 text-xs mt-0.5">{discoveryError}</p>
-                  </div>
-                </div>
+                <p className="text-amber-800 dark:text-amber-200">{discoveryError}</p>
                 <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
                   <Button
                     onClick={handleDiscover}
                     disabled={isRunning}
                     size="sm"
                     variant="outline"
-                    className="gap-1.5 h-7 text-xs border-amber-500/30 text-amber-300 hover:bg-amber-500/20"
+                    className="h-8 text-xs"
                   >
-                    
-                    Retry
+                    Try again
                   </Button>
                   <button
                     onClick={() => setDiscoveryError(null)}
-                    className="text-amber-400/80 hover:text-amber-200 text-xs font-semibold px-2 py-1 cursor-pointer"
+                    className="text-(--text-secondary) hover:text-(--text-primary) text-xs font-medium px-2 py-1 cursor-pointer"
                   >
                     Dismiss
                   </button>
@@ -1039,19 +1099,16 @@ export function LeadDiscoveryPage() {
             {!isRunning && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between px-1">
-                  <p className="text-xs font-bold text-(--text-secondary)">
-                    Showing <span className="text-(--text-primary)">{filtered.length}</span> of {discoveryResults.length} leads
+                  <p className="text-xs text-(--text-secondary)">
+                    Showing <span className="font-semibold text-(--text-primary)">{filtered.length}</span> of {discoveryResults.length} businesses
                   </p>
-                  <span className="text-[11px] font-mono text-(--primary) font-semibold">
-                    {locationText}
-                  </span>
+                  <span className="text-xs text-(--text-muted) truncate max-w-[50%]">{locationText}</span>
                 </div>
 
                 {filtered.length === 0 ? (
-                  <div className="p-8 text-center clay-inset rounded-2xl space-y-2">
-                    
-                    <p className="text-xs font-bold text-(--text-primary)">No prospects match the active filter criteria.</p>
-                    <p className="text-[11px] text-(--text-muted)">Try a different filter above.</p>
+                  <div className="p-8 text-center rounded-lg border border-dashed border-(--border) space-y-1">
+                    <p className="text-sm font-medium text-(--text-primary)">No businesses match these filters.</p>
+                    <p className="text-xs text-(--text-muted)">Clear a filter above to see more.</p>
                   </div>
                 ) : (
                   <div className="grid gap-3 grid-cols-1">

@@ -10,6 +10,7 @@ import {
 } from '@/lib/apiClient'
 import { runAudit } from '@/api/audits'
 import { SolutionsList } from './SolutionsList'
+import { PlaceMap } from '@/components/maps/PlaceMap'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -149,14 +150,9 @@ function OverviewTab({
       {/* Where and how to reach them */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         <div className="lg:col-span-2">
-          <div className="relative h-44 lg:h-full min-h-44 w-full rounded-lg overflow-hidden border border-(--border-subtle) bg-(--surface-raised)">
+          <div className="relative isolate h-48 lg:h-full min-h-48 w-full rounded-lg overflow-hidden border border-(--border-subtle) bg-(--surface-raised)">
             {lead.latitude != null && lead.longitude != null ? (
-              <iframe
-                title={`Map of ${lead.name}`}
-                loading="lazy"
-                className="absolute inset-0 w-full h-full border-0"
-                src={`https://www.openstreetmap.org/export/embed.html?bbox=${lead.longitude - 0.004},${lead.latitude - 0.0025},${lead.longitude + 0.004},${lead.latitude + 0.0025}&layer=mapnik&marker=${lead.latitude},${lead.longitude}`}
-              />
+              <PlaceMap lat={lead.latitude} lng={lead.longitude} label={lead.name} />
             ) : (
               <div className="h-full flex items-center justify-center text-sm text-(--text-muted) p-6 text-center">
                 No map position in the listing.
