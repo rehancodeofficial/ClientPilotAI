@@ -675,7 +675,6 @@ export function LeadDetailPanel() {
     [leads, discoveryResults, selectedLeadId]
   )
 
-  const preparedLeadRef = useRef<string | null>(null)
   const prepAbortRef = useRef<AbortController | null>(null)
 
   /**
@@ -720,15 +719,6 @@ export function LeadDetailPanel() {
     prepAbortRef.current = null
     updateLeadStore(id, { isPreparing: false })
   }
-
-  // First open of a business that has not been analysed yet: start automatically.
-  useEffect(() => {
-    if (!lead || preparedLeadRef.current === lead.id) return
-    preparedLeadRef.current = lead.id
-    if (lead.outreachBody && lead.proposalContent) return
-    startAnalysis(lead.id, false)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lead?.id])
 
   // Closing the panel or switching business cancels a running analysis.
   useEffect(() => {

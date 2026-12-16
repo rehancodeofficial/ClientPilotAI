@@ -311,7 +311,7 @@ export const geocodeLocation = async (location: string): Promise<GeocodeResult> 
   try {
     const response = await throttleNominatim(() =>
       axios.get<NominatimPlace[]>(NOMINATIM_URL, {
-        params: { q: query, format: 'jsonv2', limit: 1, addressdetails: 1 },
+        params: { q: query, format: 'jsonv2', limit: 1, addressdetails: 1, 'accept-language': 'en' },
         headers: requestHeaders(),
         timeout: REQUEST_TIMEOUT_MS,
       })
@@ -360,7 +360,7 @@ export const reverseGeocodeCountry = async (lat: number, lng: number): Promise<s
     const response = await throttleNominatim(() =>
       axios.get<{ address?: Record<string, string> }>(url, {
         // zoom=3 asks for country-level detail only, which is cheaper to answer.
-        params: { lat, lon: lng, format: 'jsonv2', zoom: 3, addressdetails: 1 },
+        params: { lat, lon: lng, format: 'jsonv2', zoom: 3, addressdetails: 1, 'accept-language': 'en' },
         headers: requestHeaders(),
         timeout: REQUEST_TIMEOUT_MS,
       })
@@ -473,7 +473,7 @@ const buildAddress = (tags: Record<string, string>): string => {
 
 const normalizeBusiness = (element: OverpassElement): NormalizedBusiness | null => {
   const tags = element.tags || {};
-  const name = pickFirst(tags, ['name', 'brand', 'operator']);
+  const name = pickFirst(tags, ['name:en', 'name', 'brand', 'operator']);
   const lat = toFiniteNumber(element.lat ?? element.center?.lat);
   const lng = toFiniteNumber(element.lon ?? element.center?.lon);
 
@@ -489,7 +489,8 @@ const normalizeBusiness = (element: OverpassElement): NormalizedBusiness | null 
     latitude: lat,
     longitude: lng,
     address: buildAddress(tags),
-    city: pickFirst(tags, ['addr:city', 'addr:town', 'addr:village', 'addr:suburb', 'addr:district']) || '',
+    city:
+      pickFirst(tags, ['addr:city:en', 'addr:city', 'addr:town', 'addr:village', 'addr:suburb', 'addr:district']) || '',
     area: pickFirst(tags, ['addr:suburb', 'addr:neighbourhood', 'addr:district']),
     phone: pickFirst(tags, ['phone', 'contact:phone', 'mobile', 'contact:mobile']),
     email: pickFirst(tags, ['email', 'contact:email', 'email:official']),
@@ -740,6 +741,8 @@ export const searchNearbyBusinessesViaNominatim = async (
           // the fallback came to produce leads nobody could act on.
           extratags: 1,
           namedetails: 1,
+          // Place names in English ("Karachi", not "کراچی ڈویژن").
+          'accept-language': 'en',
           limit: Math.min(limit, 30),
         },
         headers: requestHeaders(),
@@ -752,7 +755,8 @@ export const searchNearbyBusinessesViaNominatim = async (
         for (const place of response.data) {
           const pLat = toFiniteNumber(place.lat);
           const pLng = toFiniteNumber(place.lon);
-          const pName = place.name || place.display_name?.split(',')[0]?.trim();
+          const pName =
+            place.namedetails?.['name:en'] || place.name || place.display_name?.split(',')[0]?.trim();
           const osmId = `${place.osm_type || 'node'}:${place.osm_id || place.place_id}`;
 
           if (!pName || pLat === null || pLng === null || seen.has(osmId)) continue;
