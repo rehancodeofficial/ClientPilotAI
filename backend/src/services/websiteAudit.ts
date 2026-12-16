@@ -6,18 +6,21 @@
  * Nothing here is AI-generated or guessed: every point awarded or deducted maps
  * to an observable fact about the page (a header that was returned, a tag that
  * was present, a byte count that was measured). The result is a 0-100 score, a
- * letter grade, seven category scores and a prioritised list of concrete issues
+ * letter grade, eight category scores and a prioritised list of concrete issues
  * with the fix for each one.
  *
- * The engine issues at most four network requests per audit — the homepage over
- * HTTPS (or HTTP when that is all that is offered), the plain-HTTP origin to
- * check for an upgrade redirect, /robots.txt and /sitemap.xml — all bounded by
- * timeouts and response size limits, and all behind the SSRF guard in
- * ../lib/security.
+ * Requests per audit: the homepage over HTTPS (or HTTP when that is all that is
+ * offered), the plain-HTTP origin to check for an upgrade redirect,
+ * /robots.txt, /sitemap.xml and a TLS handshake to read the certificate — all
+ * bounded by timeouts and size limits and behind the SSRF guard in
+ * ../lib/security. Optionally Google PageSpeed Insights runs Lighthouse on a
+ * real mobile browser (./lighthouse); its numbers are Google's measurements.
  */
 
 import axios, { AxiosResponse } from 'axios';
+import tls from 'node:tls';
 import { isSafePublicUrl } from '../lib/security';
+import { runLighthouse, type LighthouseResult } from './lighthouse';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -28,7 +31,8 @@ export type AuditCategory =
   | 'mobile'
   | 'accessibility'
   | 'content'
-  | 'conversion';
+  | 'conversion'
+  | 'design';
 
 export type IssueSeverity = 'critical' | 'high' | 'medium' | 'low';
 
@@ -60,6 +64,16 @@ export interface WebsiteAuditCategoryScore {
 }
 
 export type WebsiteGrade = 'A+' | 'A' | 'B' | 'C' | 'D' | 'F';
+
+export interface CertificateInfo {
+  /** The certificate chains to a trusted root and matches the host name. */
+  valid: boolean;
+  /** Why the browser would reject it, when not valid. */
+  error: string | null;
+  issuer: string | null;
+  validTo: string | null;
+  daysLeft: number | null;
+}
 
 export interface WebsiteAuditMetrics {
   /** Time to first byte of the homepage response, in milliseconds. */
@@ -105,6 +119,14 @@ export interface WebsiteAuditReport {
   strengths: string[];
 
   metrics: WebsiteAuditMetrics;
+  /** The address first requested, when it only redirected here by script / meta refresh. */
+  redirectedFrom: string | null;
+  /** The HTML is an empty shell filled in by JavaScript; content checks were skipped. */
+  clientRendered: boolean;
+  /** TLS certificate as presented by the server; null when not on HTTPS or unreadable. */
+  certificate: CertificateInfo | null;
+  /** Google Lighthouse (mobile) via PageSpeed Insights; null when it could not run. */
+  lighthouse: LighthouseResult | null;
   /** Every raw signal, for the evidence chain and for downstream analysis. */
   checks: Record<string, boolean | number | string | null>;
   technologies: string[];
@@ -121,13 +143,14 @@ export interface WebsiteAuditReport {
 // trusted (security) loses more than one that merely loads slowly.
 
 const CATEGORY_WEIGHTS: Record<AuditCategory, number> = {
-  seo: 20,
-  performance: 18,
-  security: 16,
-  mobile: 14,
-  accessibility: 12,
+  seo: 18,
+  performance: 16,
+  security: 15,
+  mobile: 13,
+  accessibility: 10,
   conversion: 10,
-  content: 10,
+  content: 9,
+  design: 9,
 };
 
 const CATEGORY_LABELS: Record<AuditCategory, string> = {
@@ -138,18 +161,9 @@ const CATEGORY_LABELS: Record<AuditCategory, string> = {
   accessibility: 'Accessibility',
   content: 'Content & Credibility',
   conversion: 'Conversion Readiness',
+  design: 'Design & UX',
 };
 
-/** Number of checks run per category, used for the "7 of 11 passed" readout. */
-const CATEGORY_CHECK_COUNTS: Record<AuditCategory, number> = {
-  performance: 8,
-  seo: 12,
-  security: 10,
-  mobile: 5,
-  accessibility: 7,
-  content: 8,
-  conversion: 7,
-};
 
 // ─── Fetch configuration ──────────────────────────────────────────────────────
 
@@ -241,6 +255,7 @@ class IssueCollector {
     accessibility: 0,
     content: 0,
     conversion: 0,
+    design: 0,
   };
   private readonly passes: Record<AuditCategory, number> = {
     performance: 0,
@@ -250,14 +265,36 @@ class IssueCollector {
     accessibility: 0,
     content: 0,
     conversion: 0,
+    design: 0,
+  };
+  private readonly fails: Record<AuditCategory, number> = {
+    performance: 0,
+    seo: 0,
+    security: 0,
+    mobile: 0,
+    accessibility: 0,
+    content: 0,
+    conversion: 0,
+    design: 0,
   };
 
+  /** Categories / issue ids that cannot be judged for this page (see clientRendered). */
+  skipCategories = new Set<AuditCategory>();
+  skipIds = new Set<string>();
+
+  private skipped(category: AuditCategory, id?: string): boolean {
+    return this.skipCategories.has(category) || (id != null && this.skipIds.has(id));
+  }
+
   fail(issue: WebsiteAuditIssue): void {
+    if (this.skipped(issue.category, issue.id)) return;
     this.issues.push(issue);
     this.deductions[issue.category] += issue.points;
+    this.fails[issue.category] += 1;
   }
 
   pass(category: AuditCategory, strength?: string): void {
+    if (this.skipCategories.has(category)) return;
     this.passes[category] += 1;
     if (strength) this.strengths.push(strength);
   }
@@ -269,6 +306,7 @@ class IssueCollector {
    * issue is recorded and its points deducted from the category.
    */
   check(ok: boolean, strength: string | null | undefined, issue: WebsiteAuditIssue): void {
+    if (this.skipped(issue.category, issue.id)) return;
     if (ok) this.pass(issue.category, strength ?? undefined);
     else this.fail(issue);
   }
@@ -279,6 +317,11 @@ class IssueCollector {
 
   passCount(category: AuditCategory): number {
     return this.passes[category];
+  }
+
+  /** Checks actually run in a category (passed + failed). */
+  totalCount(category: AuditCategory): number {
+    return this.passes[category] + this.fails[category];
   }
 }
 
@@ -414,7 +457,31 @@ const TECH_SIGNATURES: Array<{ name: string; test: RegExp }> = [
  * legitimate — and very significant — audit result, reported with
  * `reachable: false`, a score of 0 and the reason it could not be loaded.
  */
-export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> {
+export interface AuditOptions {
+  /**
+   * Also run Google Lighthouse (10-60s, shared free quota). On for a single
+   * audit the user asked for; off for bulk discovery so 60 businesses do not
+   * use up the day's quota.
+   */
+  lighthouse?: boolean;
+  /**
+   * The business type (restaurant, clinic…). Online booking is only checked
+   * for appointment businesses and online ordering only for businesses that
+   * sell things; unknown → both checked, as before.
+   */
+  businessCategory?: string | null;
+}
+
+const BOOKING_CATEGORIES = ['clinic', 'doctor', 'dentist', 'salon', 'beauty', 'spa', 'gym', 'fitness', 'auto_service', 'car_repair', 'tailor', 'hotel', 'real_estate'];
+const ORDERING_CATEGORIES = ['restaurant', 'fast_food', 'cafe', 'bakery', 'retail', 'shop', 'pharmacy', 'electronics', 'jewellery', 'jewelry', 'catering'];
+
+function categoryNeeds(category: string | null | undefined, list: string[]): boolean {
+  if (!category) return true;
+  const c = category.toLowerCase();
+  return list.some((k) => c.includes(k));
+}
+
+export async function auditWebsite(rawUrl: string, options: AuditOptions = {}): Promise<WebsiteAuditReport> {
   const startedAt = Date.now();
   const url = normalizeWebsiteUrl(rawUrl || '');
   const checkedAt = new Date().toISOString();
@@ -454,7 +521,7 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
       weight: CATEGORY_WEIGHTS[category],
       grade: 'F' as WebsiteGrade,
       checksPassed: 0,
-      checksTotal: CATEGORY_CHECK_COUNTS[category],
+      checksTotal: 0,
     })),
     issues: [
       {
@@ -471,6 +538,10 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
     quickWins: [],
     strengths: [],
     metrics: emptyMetrics,
+    redirectedFrom: null,
+    clientRendered: false,
+    certificate: null,
+    lighthouse: null,
     checks: { reachable: false, failureReason: reason },
     technologies: [],
     checkedAt,
@@ -483,7 +554,7 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
   }
 
   // 1 ─ Homepage
-  const page = await fetchDocument(url, HOMEPAGE_TIMEOUT_MS, MAX_HTML_BYTES);
+  let page = await fetchDocument(url, HOMEPAGE_TIMEOUT_MS, MAX_HTML_BYTES);
   if (!page.response) {
     return unreachable(page.error || 'request failed');
   }
@@ -504,6 +575,23 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
     return report;
   }
 
+  // A tiny page whose only job is to send the visitor elsewhere (a JavaScript
+  // or meta-refresh redirect) says nothing about the real site: follow it once
+  // and audit the destination, so its missing title etc. are not reported.
+  let redirectedFrom: string | null = null;
+  {
+    const first = typeof page.response.data === 'string' ? page.response.data : '';
+    const target = Buffer.byteLength(first, 'utf8') < 4000 ? clientRedirectTarget(first, url) : null;
+    if (target && isSafePublicUrl(target)) {
+      const next = await fetchDocument(target, HOMEPAGE_TIMEOUT_MS, MAX_HTML_BYTES);
+      if (next.response && next.response.status < 400) {
+        redirectedFrom = (page.response.request?.res?.responseUrl as string | undefined) || url;
+        page = next;
+      }
+    }
+  }
+  if (!page.response) return unreachable(page.error || 'request failed');
+
   const rawHtml = typeof page.response.data === 'string' ? page.response.data : '';
   const html = rawHtml;
   const lower = rawHtml.toLowerCase();
@@ -519,10 +607,12 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
   }
 
   // 2 ─ Side probes, in parallel; none of them can fail the audit.
-  const [robotsExists, sitemapExists, httpsRedirects] = await Promise.all([
+  const [robotsExists, sitemapExists, httpsRedirects, certificate, lighthouse] = await Promise.all([
     probeExists(`${origin}/robots.txt`),
     probeExists(`${origin}/sitemap.xml`),
     isHttps ? checkHttpsRedirect(origin) : Promise.resolve(false),
+    isHttps ? readCertificate(origin) : Promise.resolve(null),
+    options.lighthouse ? runLighthouse(finalUrl) : Promise.resolve(null),
   ]);
 
   // 3 ─ Parse the document once, then run every check against the parsed facts.
@@ -542,13 +632,34 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
     poweredBy: header(page.response, 'x-powered-by'),
   };
 
+  // A page built in the browser by JavaScript (React, Vue…) ships almost no
+  // text in its HTML. Judging its content, contact options or layout from that
+  // empty shell would report problems the visitor never sees, so those checks
+  // are skipped (Lighthouse, when it ran, still measures the rendered page).
+  const clientRendered = facts.wordCount < 40 && facts.scriptCount > 0;
+  if (clientRendered) {
+    for (const cat of ['content', 'conversion', 'accessibility', 'design'] as AuditCategory[]) collector.skipCategories.add(cat);
+    for (const id of ['seo-missing-h1', 'seo-multiple-h1', 'seo-no-subheadings', 'seo-image-alt-coverage', 'mobile-no-tel-link', 'mobile-no-responsive-css', 'mobile-flash-content', 'perf-images-not-lazy'])
+      collector.skipIds.add(id);
+  }
+
   runPerformanceChecks(collector, { page, htmlBytes, facts, headers });
   runSeoChecks(collector, { facts, robotsExists, sitemapExists, finalUrl });
-  runSecurityChecks(collector, { isHttps, httpsRedirects, headers, facts });
+  runSecurityChecks(collector, { isHttps, httpsRedirects, headers, facts, certificate });
   runMobileChecks(collector, { facts });
   runAccessibilityChecks(collector, { facts });
   runContentChecks(collector, { facts });
-  runConversionChecks(collector, { facts });
+  runConversionChecks(collector, {
+    facts,
+    checkBooking: categoryNeeds(options.businessCategory, BOOKING_CATEGORIES),
+    checkOrdering: categoryNeeds(options.businessCategory, ORDERING_CATEGORIES),
+  });
+  // Lighthouse measures layout shift directly; the markup check is the fallback.
+  runDesignChecks(collector, { facts, measuredLayoutShift: lighthouse?.metrics.cls != null });
+  if (lighthouse) {
+    collector.skipCategories.clear(); // Lighthouse saw the rendered page
+    runLighthouseChecks(collector, lighthouse);
+  }
 
   // 4 ─ Aggregate.
   const categories: WebsiteAuditCategoryScore[] = (
@@ -562,13 +673,14 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
       weight: CATEGORY_WEIGHTS[category],
       grade: gradeFor(score),
       checksPassed: collector.passCount(category),
-      checksTotal: CATEGORY_CHECK_COUNTS[category],
+      checksTotal: collector.totalCount(category),
     };
   });
 
-  const score = Math.round(
-    categories.reduce((sum, c) => sum + c.score * (c.weight / 100), 0)
-  );
+  // A category with no checks run (skipped above) does not count either way.
+  const judged = categories.filter((c) => c.checksTotal > 0);
+  const judgedWeight = judged.reduce((sum, c) => sum + c.weight, 0) || 1;
+  const score = Math.round(judged.reduce((sum, c) => sum + c.score * (c.weight / judgedWeight), 0));
 
   const severityRank: Record<IssueSeverity, number> = {
     critical: 0,
@@ -643,6 +755,10 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
     quickWins,
     strengths: collector.strengths,
     metrics,
+    redirectedFrom,
+    clientRendered,
+    certificate,
+    lighthouse,
     checks: {
       reachable: true,
       httpStatus: status,
@@ -684,6 +800,16 @@ export async function auditWebsite(rawUrl: string): Promise<WebsiteAuditReport> 
       mixedContentCount: facts.mixedContentCount,
       copyrightYear: facts.copyrightYear,
       socialLinkCount: facts.socialLinks.length,
+      certificateValid: certificate ? certificate.valid : null,
+      certificateDaysLeft: certificate?.daysLeft ?? null,
+      jqueryVersion: facts.jqueryVersion,
+      outdatedTags: facts.outdatedTags.join(', ') || null,
+      fontFamilies: facts.fontFamilies,
+      hasNav: facts.hasNav,
+      lighthousePerformance: lighthouse?.scores.performance ?? null,
+      lighthouseAccessibility: lighthouse?.scores.accessibility ?? null,
+      lighthouseBestPractices: lighthouse?.scores.bestPractices ?? null,
+      lighthouseSeo: lighthouse?.scores.seo ?? null,
     },
     technologies,
     checkedAt,
@@ -778,6 +904,15 @@ interface DocumentFacts {
   hasLandmarks: boolean;
   hasSkipLink: boolean;
   generator: string | null;
+  /** Deprecated presentational tags found (font, center, marquee…). */
+  outdatedTags: string[];
+  /** Tables that carry layout attributes (width/bgcolor/cellpadding) — 1990s layout. */
+  layoutTables: number;
+  /** Distinct font families referenced by the page. */
+  fontFamilies: number;
+  hasNav: boolean;
+  /** jQuery version loaded from a versioned URL, e.g. "1.12.4". */
+  jqueryVersion: string | null;
 }
 
 function parseDocument(html: string, lower: string, origin: string): DocumentFacts {
@@ -1009,7 +1144,86 @@ function parseDocument(html: string, lower: string, origin: string): DocumentFac
     hasLandmarks: /<(main|nav|header|footer)\b/i.test(html) || /role\s*=\s*["'](main|navigation|banner)/i.test(html),
     hasSkipLink: /skip to (?:main )?content/i.test(lower),
     generator: metaContent(html, 'generator'),
+    outdatedTags: ['font', 'center', 'marquee', 'blink', 'frameset'].filter((t) =>
+      new RegExp(`<${t}\\b`, 'i').test(html)
+    ),
+    layoutTables: tagsOf(html, 'table').filter((tag) => /\b(bgcolor|cellpadding|background)\s*=/i.test(tag)).length,
+    fontFamilies: countFontFamilies(html),
+    hasNav: /<nav\b/i.test(html) || /role\s*=\s*["']navigation/i.test(html) || /class\s*=\s*["'][^"']*\b(menu|navbar|nav)\b/i.test(html),
+    jqueryVersion:
+      html.match(/jquery[.-]?(\d+\.\d+(?:\.\d+)?)(?:\.min)?\.js/i)?.[1] ??
+      html.match(/ajax\/libs\/jquery\/(\d+\.\d+(?:\.\d+)?)\//i)?.[1] ??
+      html.match(/jquery\.js\?ver=(\d+\.\d+(?:\.\d+)?)/i)?.[1] ??
+      null,
   };
+}
+
+/** Where a tiny redirect-only page sends the visitor, if anywhere. */
+function clientRedirectTarget(html: string, base: string): string | null {
+  const m =
+    html.match(/(?:window|document|top|self)\.location(?:\.href)?\s*=\s*["']([^"']+)["']/i) ??
+    html.match(/location\.(?:replace|assign)\(\s*["']([^"']+)["']/i) ??
+    html.match(/<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]+content\s*=\s*["'][^"']*url\s*=\s*([^"'>\s]+)/i);
+  if (!m) return null;
+  try {
+    const target = new URL(m[1].trim(), base).toString();
+    return /^https?:/i.test(target) && target !== base ? target : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Font families named by Google Fonts links, @font-face and font-family rules. */
+function countFontFamilies(html: string): number {
+  const generic = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'inherit', 'initial', 'unset', '-apple-system', 'blinkmacsystemfont', 'ui-sans-serif', 'ui-serif', 'ui-monospace'])
+  const families = new Set<string>()
+  for (const m of html.matchAll(/fonts\.googleapis\.com\/css2?\?([^"'\s>]+)/gi)) {
+    for (const f of m[1].matchAll(/family=([^&:;]+)/gi)) families.add(decodeURIComponent(f[1].replace(/\+/g, ' ')).toLowerCase())
+  }
+  for (const m of html.matchAll(/font-family\s*:\s*([^;}"]+)/gi)) {
+    const first = m[1].split(',')[0].trim().replace(/['"]/g, '').toLowerCase()
+    if (first && !generic.has(first) && !first.startsWith('var(')) families.add(first)
+  }
+  return families.size
+}
+
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0)
+    if (d) return d
+  }
+  return 0
+}
+
+/** Reads the TLS certificate the server presents. Never throws. */
+function readCertificate(origin: string): Promise<CertificateInfo | null> {
+  let host: string
+  try {
+    host = new URL(origin).hostname
+  } catch {
+    return Promise.resolve(null)
+  }
+  return new Promise((resolve) => {
+    const socket = tls.connect({ host, port: 443, servername: host, rejectUnauthorized: false, timeout: 6000 }, () => {
+      const cert = socket.getPeerCertificate()
+      const validTo = cert?.valid_to ? new Date(cert.valid_to) : null
+      const daysLeft = validTo && !Number.isNaN(validTo.getTime()) ? Math.floor((validTo.getTime() - Date.now()) / 86_400_000) : null
+      const issuerRaw = cert?.issuer?.O ?? cert?.issuer?.CN ?? null
+      const issuer = Array.isArray(issuerRaw) ? issuerRaw[0] : issuerRaw
+      resolve({
+        valid: socket.authorized,
+        error: socket.authorized ? null : String(socket.authorizationError || 'not trusted'),
+        issuer: issuer ?? null,
+        validTo: validTo && !Number.isNaN(validTo.getTime()) ? validTo.toISOString() : null,
+        daysLeft,
+      })
+      socket.end()
+    })
+    socket.on('timeout', () => { socket.destroy(); resolve(null) })
+    socket.on('error', () => resolve(null))
+  })
 }
 
 // ─── Check suites ─────────────────────────────────────────────────────────────
@@ -1357,13 +1571,14 @@ function runSecurityChecks(
       poweredBy: string | null;
     };
     facts: DocumentFacts;
+    certificate: CertificateInfo | null;
   }
 ): void {
-  const { isHttps, httpsRedirects, headers, facts } = ctx;
+  const { isHttps, httpsRedirects, headers, facts, certificate } = ctx;
 
   // 1 — HTTPS
   if (isHttps) {
-    c.pass('security', 'Site is served over HTTPS with a valid certificate');
+    c.pass('security', 'Site is served over HTTPS');
   } else {
     c.fail({
       id: 'security-no-https',
@@ -1373,6 +1588,49 @@ function runSecurityChecks(
       detail: 'The site is served over plain HTTP. Chrome marks it "Not secure" in the address bar, and anything typed into a form travels unencrypted.',
       recommendation: 'Install a TLS certificate (Let\'s Encrypt is free and most hosts enable it in one click) and force all traffic to https.',
       points: 45,
+    });
+  }
+
+  // 1b — Certificate trusted and not about to expire
+  if (isHttps && certificate) {
+    if (!certificate.valid) {
+      c.fail({
+        id: 'security-cert-invalid',
+        category: 'security',
+        severity: 'critical',
+        title: 'SSL certificate is not trusted',
+        detail: `Browsers reject this site's certificate (${certificate.error}). Visitors see a full-page "Your connection is not private" warning.`,
+        recommendation: 'Install a valid certificate for this exact domain (free from Let’s Encrypt or the host) including the full chain.',
+        points: 40,
+      });
+    } else if (certificate.daysLeft != null && certificate.daysLeft < 21) {
+      c.fail({
+        id: 'security-cert-expiring',
+        category: 'security',
+        severity: certificate.daysLeft < 7 ? 'critical' : 'high',
+        title: `SSL certificate expires in ${Math.max(0, certificate.daysLeft)} days`,
+        detail: `The certificate${certificate.issuer ? ` from ${certificate.issuer}` : ''} is valid until ${certificate.validTo?.slice(0, 10)}. After that every visitor gets a security warning.`,
+        recommendation: 'Renew the certificate now and switch on automatic renewal.',
+        points: certificate.daysLeft < 7 ? 30 : 15,
+      });
+    } else {
+      c.pass(
+        'security',
+        `SSL certificate is trusted${certificate.daysLeft != null ? ` (${certificate.daysLeft} days left${certificate.issuer ? `, ${certificate.issuer}` : ''})` : ''}`
+      );
+    }
+  }
+
+  // 1c — Known-vulnerable jQuery (XSS fixes landed in 3.5.0, CVE-2020-11022/11023)
+  if (facts.jqueryVersion) {
+    c.check(compareVersions(facts.jqueryVersion, '3.5.0') >= 0, `jQuery ${facts.jqueryVersion} is a patched version`, {
+      id: 'security-outdated-jquery',
+      category: 'security',
+      severity: 'medium',
+      title: `Outdated jQuery ${facts.jqueryVersion} with known security flaws`,
+      detail: `The page loads jQuery ${facts.jqueryVersion}. Versions before 3.5.0 have published cross-site-scripting vulnerabilities (CVE-2020-11022, CVE-2020-11023).`,
+      recommendation: 'Update jQuery to the current 3.x release (or remove it if the theme no longer needs it) and retest the site.',
+      points: 10,
     });
   }
 
@@ -1748,7 +2006,10 @@ function runContentChecks(c: IssueCollector, ctx: { facts: DocumentFacts }): voi
   });
 }
 
-function runConversionChecks(c: IssueCollector, ctx: { facts: DocumentFacts }): void {
+function runConversionChecks(
+  c: IssueCollector,
+  ctx: { facts: DocumentFacts; checkBooking: boolean; checkOrdering: boolean }
+): void {
   const { facts } = ctx;
 
   // 1 — Contact form
@@ -1784,8 +2045,8 @@ function runConversionChecks(c: IssueCollector, ctx: { facts: DocumentFacts }): 
     points: 18,
   });
 
-  // 4 — Booking
-  c.check(facts.hasBooking, 'Online booking is available', {
+  // 4 — Booking (appointment businesses only; a shop needs no booking)
+  if (ctx.checkBooking || facts.hasBooking) c.check(facts.hasBooking, 'Online booking is available', {
     id: 'conv-no-booking',
     category: 'conversion',
     severity: 'medium',
@@ -1795,8 +2056,8 @@ function runConversionChecks(c: IssueCollector, ctx: { facts: DocumentFacts }): 
     points: 13,
   });
 
-  // 5 — Ordering / e-commerce
-  c.check(facts.hasOrdering, 'Online ordering is available', {
+  // 5 — Ordering / e-commerce (businesses that sell things only)
+  if (ctx.checkOrdering || facts.hasOrdering) c.check(facts.hasOrdering, 'Online ordering is available', {
     id: 'conv-no-ordering',
     category: 'conversion',
     severity: 'low',
@@ -1827,4 +2088,141 @@ function runConversionChecks(c: IssueCollector, ctx: { facts: DocumentFacts }): 
     recommendation: 'Install Google Analytics 4 (or a privacy-friendly alternative) and track calls and form submissions as conversions.',
     points: 14,
   });
+}
+
+function runDesignChecks(c: IssueCollector, ctx: { facts: DocumentFacts; measuredLayoutShift: boolean }): void {
+  const { facts, measuredLayoutShift } = ctx;
+
+  // 1 — Modern markup (no 1990s presentational HTML)
+  const outdated = [...facts.outdatedTags.map((t) => `<${t}>`), ...(facts.layoutTables ? [`${facts.layoutTables} layout table${facts.layoutTables > 1 ? 's' : ''}`] : [])];
+  c.check(outdated.length === 0, 'Built with modern HTML and CSS', {
+    id: 'design-outdated-markup',
+    category: 'design',
+    severity: 'high',
+    title: 'Website is built with outdated, 1990s-style HTML',
+    detail: `The page uses ${outdated.join(', ')}. This markup cannot adapt to phones and makes the site look dated.`,
+    recommendation: 'Rebuild the layout with modern responsive HTML/CSS (or a current theme) — a redesign rather than a patch.',
+    points: 35,
+  });
+
+  // 2 — Navigation menu
+  c.check(facts.hasNav, 'Has a navigation menu', {
+    id: 'design-no-navigation',
+    category: 'design',
+    severity: 'medium',
+    title: 'No navigation menu found',
+    detail: 'No <nav> element or menu was found on the homepage, so visitors have no clear way to reach other pages.',
+    recommendation: 'Add a simple header menu (Home, Services, About, Contact) that collapses into a menu button on phones.',
+    points: 18,
+  });
+
+  // 3 — Consistent typography
+  c.check(facts.fontFamilies <= 3, facts.fontFamilies ? `Typography is consistent (${facts.fontFamilies} font ${facts.fontFamilies === 1 ? 'family' : 'families'})` : null, {
+    id: 'design-too-many-fonts',
+    category: 'design',
+    severity: 'low',
+    title: `${facts.fontFamilies} different fonts on one page`,
+    detail: `The page references ${facts.fontFamilies} font families. More than two or three makes a design look inconsistent and loads extra files.`,
+    recommendation: 'Pick one font for headings and one for body text and use them everywhere.',
+    points: 10,
+  });
+
+  // 4 — Images do not make the page jump while loading
+  if (!measuredLayoutShift) {
+  const imagesSized = facts.imageCount === 0 || facts.imagesWithDimensions / facts.imageCount >= 0.6;
+  c.check(imagesSized, facts.imageCount ? 'Images reserve their space while loading' : null, {
+    id: 'design-layout-shift',
+    category: 'design',
+    severity: 'low',
+    title: 'Page content jumps around while images load',
+    detail: `${facts.imageCount - facts.imagesWithDimensions} of ${facts.imageCount} images have no width/height, so text shifts down as each one appears — a common cause of mis-taps on phones.`,
+    recommendation: 'Give every image width and height attributes (or a CSS aspect-ratio).',
+    points: 10,
+  });
+  }
+
+  // 5 — Favicon / brand in the browser tab
+  c.check(facts.hasFavicon, 'Shows a favicon in the browser tab', {
+    id: 'design-no-favicon',
+    category: 'design',
+    severity: 'low',
+    title: 'No favicon (browser tab icon)',
+    detail: 'The site declares no favicon, so browser tabs, bookmarks and Google results show a blank or generic icon.',
+    recommendation: 'Add the logo as a favicon (32×32 PNG plus an apple-touch-icon).',
+    points: 8,
+  });
+
+  // 6 — Social share preview looks right
+  c.check(facts.hasOgImage, 'Has a share image for WhatsApp/Facebook previews', {
+    id: 'design-no-share-image',
+    category: 'design',
+    severity: 'low',
+    title: 'Links shared on WhatsApp or Facebook show no preview image',
+    detail: 'There is no og:image tag, so a shared link appears as plain text without a picture.',
+    recommendation: 'Add an og:image (1200×630) showing the business, its logo or its products.',
+    points: 8,
+  });
+}
+
+/**
+ * Google's own Lighthouse measurements on a mobile device. Thresholds are
+ * Google's "poor" bands for Core Web Vitals and Lighthouse category scores.
+ */
+function runLighthouseChecks(c: IssueCollector, lh: LighthouseResult): void {
+  const { metrics: m, scores } = lh;
+  if (m.lcpMs != null) {
+    c.check(m.lcpMs <= 4000, `Main content appears in ${(m.lcpMs / 1000).toFixed(1)}s on mobile (Google Lighthouse)`, {
+      id: 'lh-slow-lcp',
+      category: 'performance',
+      severity: m.lcpMs > 6000 ? 'critical' : 'high',
+      title: `Main content takes ${(m.lcpMs / 1000).toFixed(1)}s to appear on a phone`,
+      detail: `Google Lighthouse measured a Largest Contentful Paint of ${(m.lcpMs / 1000).toFixed(1)}s on a mobile connection. Google rates anything over 4s as poor; many visitors leave before then.`,
+      recommendation: 'Compress and resize the hero image, serve images as WebP, cut render-blocking scripts and use caching or a CDN.',
+      points: m.lcpMs > 6000 ? 30 : 20,
+    });
+  }
+  if (m.cls != null) {
+    c.check(m.cls <= 0.25, 'Layout stays stable while loading (Google Lighthouse)', {
+      id: 'lh-layout-shift',
+      category: 'design',
+      severity: 'medium',
+      title: 'Page layout jumps while loading',
+      detail: `Google Lighthouse measured a Cumulative Layout Shift of ${m.cls.toFixed(2)} (poor is above 0.25): buttons and text move as the page loads.`,
+      recommendation: 'Reserve space for images, ads and embeds, and avoid inserting banners above existing content.',
+      points: 15,
+    });
+  }
+  if (m.tbtMs != null) {
+    c.check(m.tbtMs <= 600, 'Page responds quickly to taps (Google Lighthouse)', {
+      id: 'lh-slow-interaction',
+      category: 'performance',
+      severity: 'medium',
+      title: 'Page freezes while loading on a phone',
+      detail: `Google Lighthouse measured ${Math.round(m.tbtMs)}ms of Total Blocking Time (poor is above 600ms): taps do nothing while scripts run.`,
+      recommendation: 'Remove unused plugins and scripts, defer the rest, and avoid heavy sliders on the homepage.',
+      points: 12,
+    });
+  }
+  if (scores.accessibility != null) {
+    c.check(scores.accessibility >= 70, `Lighthouse accessibility score ${scores.accessibility}/100`, {
+      id: 'lh-low-accessibility',
+      category: 'accessibility',
+      severity: 'medium',
+      title: `Lighthouse accessibility score is ${scores.accessibility}/100`,
+      detail: `Google Lighthouse found accessibility problems${lh.failedAudits.accessibility.length ? `: ${lh.failedAudits.accessibility.slice(0, 3).join('; ')}` : ''}.`,
+      recommendation: 'Fix contrast, labels and tap-target sizes listed by Lighthouse.',
+      points: 12,
+    });
+  }
+  if (scores.bestPractices != null) {
+    c.check(scores.bestPractices >= 75, `Lighthouse best-practices score ${scores.bestPractices}/100`, {
+      id: 'lh-best-practices',
+      category: 'security',
+      severity: 'low',
+      title: `Lighthouse best-practices score is ${scores.bestPractices}/100`,
+      detail: `Google Lighthouse flagged${lh.failedAudits.bestPractices.length ? `: ${lh.failedAudits.bestPractices.slice(0, 3).join('; ')}` : ' issues such as console errors or outdated APIs'}.`,
+      recommendation: 'Work through the best-practice items Lighthouse lists for this page.',
+      points: 8,
+    });
+  }
 }

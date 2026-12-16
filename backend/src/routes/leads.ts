@@ -631,7 +631,8 @@ router.post('/:id/prepare', async (req, res) => {
         lead.phone || lead.contact_phone,
         lead.rating,
         lead.review_count,
-        lead.raw_osm_tags as Record<string, unknown>
+        lead.raw_osm_tags as Record<string, unknown>,
+        { lighthouse: true }
       );
 
       await supabaseAdmin.from('business_audits').upsert({

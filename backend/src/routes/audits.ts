@@ -43,7 +43,7 @@ function auditRowFor(
 }
 
 /** Runs the audit for one lead row and persists it. Returns the saved row. */
-async function auditLeadRow(workspaceId: string, lead: Record<string, any>) {
+async function auditLeadRow(workspaceId: string, lead: Record<string, any>, lighthouse = false) {
   const result = await performDigitalAudit(
     lead.business_name,
     lead.category,
@@ -51,7 +51,8 @@ async function auditLeadRow(workspaceId: string, lead: Record<string, any>) {
     lead.phone || lead.contact_phone,
     lead.rating ?? null,
     lead.review_count ?? null,
-    lead.raw_osm_tags as Record<string, unknown>
+    lead.raw_osm_tags as Record<string, unknown>,
+    { lighthouse }
   );
 
   const { data: saved, error } = await supabaseAdmin
@@ -113,7 +114,7 @@ router.post('/website', async (req, res) => {
       });
     }
 
-    const report = await auditWebsite(normalized);
+    const report = await auditWebsite(normalized, { lighthouse: true });
     res.json(report);
   } catch (err: unknown) {
     if (err instanceof z.ZodError) {
@@ -237,7 +238,7 @@ router.post('/:leadId/run', async (req, res) => {
 
     if (leadErr || !lead) return res.status(404).json({ error: 'Lead not found in your workspace' });
 
-    const saved = await auditLeadRow(workspaceId, lead);
+    const saved = await auditLeadRow(workspaceId, lead, true);
     res.json(saved);
   } catch (err: unknown) {
     console.error('[Audits:Run] Error:', err);

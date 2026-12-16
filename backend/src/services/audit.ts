@@ -99,12 +99,13 @@ const evidenceId = (suffix: string): string =>
  */
 export async function performDigitalAudit(
   businessName: string,
-  _category: string,
+  category: string,
   websiteUrl?: string | null,
   phone?: string | null,
   rating?: number | null,
   reviewCount?: number | null,
-  _rawOsmTags?: Record<string, unknown> | null
+  _rawOsmTags?: Record<string, unknown> | null,
+  options: { lighthouse?: boolean } = {}
 ): Promise<BusinessAuditResult> {
   const timestamp = new Date().toISOString();
   const evidence: EvidenceItem[] = [];
@@ -142,7 +143,7 @@ export async function performDigitalAudit(
   let report: WebsiteAuditReport | null = null;
 
   if (targetUrl && isSafePublicUrl(targetUrl)) {
-    report = await auditWebsite(targetUrl);
+    report = await auditWebsite(targetUrl, { lighthouse: options.lighthouse === true, businessCategory: category });
   } else if (targetUrl) {
     evidence.push({
       id: evidenceId('crawl-blocked'),
