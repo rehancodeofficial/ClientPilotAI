@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/useAppStore'
 import { cn, getCategoryLabel } from '@/lib/utils'
 import type { BusinessCategory, Lead, ProgressStep } from '@/types'
 import { COUNTRY_PRESETS } from '@/data/countries'
+import { addBaseMap } from '@/lib/baseMap'
 
 // Fix Leaflet default marker icons (broken in Vite builds)
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
@@ -309,10 +310,7 @@ function RectangularMapPanel({
     // Custom sleek zoom control on bottom right
     L.control.zoom({ position: 'bottomright' }).addTo(map)
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map)
+    void addBaseMap(map)
 
     mapRef.current = map
 
