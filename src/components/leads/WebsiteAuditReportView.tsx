@@ -1,105 +1,84 @@
 /**
- * Renders the technical website report produced by the backend audit engine.
+ * The technical website report from the backend audit engine.
  *
- * Everything shown here is an observation the engine made about the live site:
- * the headline score and grade, the seven weighted category scores, the
- * measured metrics, and every issue with the fix for it. Nothing is inferred by
- * a model, so each line can be quoted directly to a prospect.
+ * Everything shown is something the engine observed on the live site (or that
+ * Google Lighthouse measured): scores per area, every problem with what was
+ * found and how to fix it, and what already works. Checks that could not be
+ * run are shown as "Not checked", never as passed or failed.
  */
-
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import type { WebsiteAuditIssue, WebsiteAuditReport, WebsiteGrade, WebsiteIssueSeverity } from '@/types'
+import { useMemo, useState } from 'react'
+import type {
+  WebsiteAuditCategoryId,
+  WebsiteAuditIssue,
+  WebsiteAuditReport,
+  WebsiteGrade,
+  WebsiteIssueSeverity,
+} from '@/types'
 import { cn } from '@/lib/utils'
 
-// ─── Presentation maps ────────────────────────────────────────────────────────
-
-const GRADE_COLOR: Record<WebsiteGrade, string> = {
-  'A+': '#16a34a',
-  A: '#22c55e',
-  B: '#84cc16',
-  C: '#eab308',
-  D: '#f97316',
-  F: '#ef4444',
-}
-
-const SEVERITY_STYLE: Record<WebsiteIssueSeverity, { label: string; chip: string; dot: string }> = {
-  critical: {
-    label: 'Critical',
-    chip: 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300',
-    dot: 'bg-red-500',
-  },
-  high: {
-    label: 'High',
-    chip: 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300',
-    dot: 'bg-orange-500',
-  },
-  medium: {
-    label: 'Medium',
-    chip: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
-    dot: 'bg-amber-500',
-  },
-  low: {
-    label: 'Low',
-    chip: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
-    dot: 'bg-zinc-400',
-  },
-}
-
+// ─── Presentation ─────────────────────────────────────────────────────────────
 
 const scoreColor = (score: number): string => {
-  if (score >= 80) return '#22c55e'
-  if (score >= 60) return '#eab308'
-  if (score >= 40) return '#f97316'
-  return '#ef4444'
+  if (score >= 85) return '#16A34A'
+  if (score >= 65) return '#65A30D'
+  if (score >= 45) return '#D97706'
+  return '#DC2626'
 }
 
-const formatMs = (ms: number | null): string => {
-  if (ms === null) return '—'
-  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`
+const GRADE_WORD: Record<WebsiteGrade, string> = {
+  'A+': 'Excellent',
+  A: 'Good',
+  B: 'Fair',
+  C: 'Needs work',
+  D: 'Poor',
+  F: 'Very poor',
 }
 
-const formatBytes = (bytes: number | null): string => {
-  if (bytes === null) return '—'
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  return `${Math.round(bytes / 1024)} KB`
+const SEVERITY: Record<WebsiteIssueSeverity, { label: string; chip: string; bar: string }> = {
+  critical: { label: 'Critical', chip: 'bg-red-500/10 text-red-600 dark:text-red-400', bar: 'bg-red-500' },
+  high: { label: 'High', chip: 'bg-orange-500/10 text-orange-600 dark:text-orange-400', bar: 'bg-orange-500' },
+  medium: { label: 'Medium', chip: 'bg-amber-500/10 text-amber-700 dark:text-amber-400', bar: 'bg-amber-500' },
+  low: { label: 'Low', chip: 'bg-(--surface-raised) text-(--text-secondary)', bar: 'bg-zinc-400' },
 }
 
-// ─── Score dial ───────────────────────────────────────────────────────────────
+const CATEGORY_SHORT: Record<WebsiteAuditCategoryId, string> = {
+  design: 'Design & UX',
+  mobile: 'Mobile',
+  performance: 'Speed',
+  security: 'Security',
+  seo: 'SEO',
+  content: 'Content',
+  conversion: 'Enquiries',
+  accessibility: 'Accessibility',
+}
 
-function GradeDial({ score, grade }: { score: number; grade: WebsiteGrade }) {
-  const radius = 46
-  const circumference = 2 * Math.PI * radius
-  const color = GRADE_COLOR[grade]
+const sec = (ms: number | null | undefined) => (ms == null ? '—' : ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`)
+const kb = (bytes: number | null) => (bytes == null ? '—' : bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`)
 
+function Label({ children }: { children: React.ReactNode }) {
+  return <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--text-muted)">{children}</p>
+}
+
+function Ring({ score, size = 88, stroke = 8 }: { score: number; size?: number; stroke?: number }) {
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const color = scoreColor(score)
   return (
-    <div className="relative h-[120px] w-[120px] shrink-0">
-      <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120">
-        <circle
-          cx="60" cy="60" r={radius}
-          className="stroke-zinc-200 dark:stroke-zinc-700"
-          strokeWidth="9" fill="none"
-        />
-        <motion.circle
-          cx="60" cy="60" r={radius}
-          stroke={color} strokeWidth="9" fill="none" strokeLinecap="round"
-          strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: circumference - (score / 100) * circumference }}
-          transition={{ duration: 0.9, ease: 'easeOut' }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[28px] font-black leading-none" style={{ color }}>{score}</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">/ 100</span>
-        <span
-          className="mt-1 rounded-md px-2 py-0.5 text-[11px] font-black text-white"
-          style={{ backgroundColor: color }}
-        >
-          {grade}
-        </span>
-      </div>
-    </div>
+    <svg width={size} height={size} className="-rotate-90 shrink-0" aria-hidden>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-(--surface-raised)" />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c - (score / 100) * c}
+        style={{ transition: 'stroke-dashoffset .8s ease-out' }}
+      />
+    </svg>
   )
 }
 
@@ -107,262 +86,334 @@ function GradeDial({ score, grade }: { score: number; grade: WebsiteGrade }) {
 
 function IssueRow({ issue }: { issue: WebsiteAuditIssue }) {
   const [open, setOpen] = useState(false)
-  const style = SEVERITY_STYLE[issue.severity]
-
+  const s = SEVERITY[issue.severity]
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+    <li className="relative rounded-md border border-(--border-subtle) bg-(--surface) overflow-hidden">
+      <span className={cn('absolute left-0 inset-y-0 w-1', s.bar)} aria-hidden />
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
+        aria-expanded={open}
+        className="w-full flex items-start gap-3 pl-4 pr-3 py-3 text-left hover:bg-(--surface-raised)/60 transition-colors cursor-pointer"
       >
-        <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', style.dot)} />
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-100">{issue.title}</span>
-            <span className={cn('rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide', style.chip)}>
-              {style.label}
-            </span>
-            <span className="text-[10px] font-mono text-zinc-400">−{issue.points} pts</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-sm font-medium text-(--text-primary)">{issue.title}</span>
+            <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase', s.chip)}>{s.label}</span>
           </span>
-          {!open && (
-            <span className="mt-0.5 block truncate text-[11px] text-zinc-500">{issue.detail}</span>
-          )}
+          {!open && <span className="mt-0.5 block text-xs text-(--text-muted) line-clamp-1">{issue.detail}</span>}
         </span>
-        
+        <svg viewBox="0 0 24 24" className={cn('h-4 w-4 mt-0.5 shrink-0 text-(--text-muted) transition-transform', open && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth={2}>
+          <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </button>
-
       {open && (
-        <div className="space-y-2 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 px-3 py-2.5">
+        <div className="pl-4 pr-3 pb-3 grid gap-3 sm:grid-cols-2">
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-wider text-zinc-400">What we found</p>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-zinc-600 dark:text-zinc-300">{issue.detail}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-(--text-muted)">What we found</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-(--text-secondary)">{issue.detail}</p>
           </div>
-          <div>
-            <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-emerald-600">
-               How to fix it
-            </p>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-zinc-700 dark:text-zinc-200">
-              {issue.recommendation}
-            </p>
+          <div className="rounded-md bg-(--primary-soft) p-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-(--primary-deep) dark:text-(--primary)">How to fix it</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-(--text-primary)">{issue.recommendation}</p>
           </div>
         </div>
       )}
-    </div>
+    </li>
   )
 }
 
 // ─── Main report ──────────────────────────────────────────────────────────────
 
 export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport }) {
-  const [showAllIssues, setShowAllIssues] = useState(false)
+  const [filter, setFilter] = useState<WebsiteAuditCategoryId | 'all'>('all')
+  const [showAll, setShowAll] = useState(false)
+
+  const issuesByCategory = useMemo(() => {
+    const m = new Map<WebsiteAuditCategoryId, number>()
+    for (const i of report.issues) m.set(i.category, (m.get(i.category) ?? 0) + 1)
+    return m
+  }, [report.issues])
 
   if (!report.reachable) {
     return (
-      <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 p-4">
-        <div className="flex items-start gap-2.5">
-          
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-red-700 dark:text-red-300">Website could not be loaded</p>
-            <p className="mt-1 text-[12px] leading-relaxed text-red-600/90 dark:text-red-300/80">{report.verdict}</p>
-            {report.failureReason && (
-              <p className="mt-2 font-mono text-[11px] text-red-500/80 break-all">
-                {report.url} → {report.failureReason}
-              </p>
-            )}
-            <p className="mt-2 text-[11px] text-red-600/80 dark:text-red-300/70">
-              A business whose website does not load is a strong prospect: the problem is visible to its customers today.
-            </p>
-          </div>
-        </div>
+      <div className="rounded-lg border border-red-500/25 bg-red-500/5 p-4">
+        <p className="text-sm font-semibold text-red-600 dark:text-red-400">The website does not load</p>
+        <p className="mt-1 text-sm text-(--text-secondary)">{report.verdict}</p>
+        {report.failureReason && (
+          <p className="mt-2 font-mono text-xs text-(--text-muted) break-all">
+            {report.url} — {report.failureReason}
+          </p>
+        )}
       </div>
     )
   }
 
-  const visibleIssues = showAllIssues ? report.issues : report.issues.slice(0, 8)
-  const criticalCount = report.issues.filter((i) => i.severity === 'critical').length
-  const highCount = report.issues.filter((i) => i.severity === 'high').length
+  const filtered = filter === 'all' ? report.issues : report.issues.filter((i) => i.category === filter)
+  const visible = showAll ? filtered : filtered.slice(0, 8)
+  const counts = (['critical', 'high', 'medium', 'low'] as WebsiteIssueSeverity[]).map((sv) => ({
+    sv,
+    n: report.issues.filter((i) => i.severity === sv).length,
+  }))
+  const lh = report.lighthouse
+  const cert = report.certificate
+  const color = scoreColor(report.score)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Headline */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <GradeDial score={report.score} grade={report.grade} />
-        <div className="min-w-0 flex-1">
-          <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-400">Website health score</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-200">{report.verdict}</p>
-          {report.finalUrl && (
-            <a
-              href={report.finalUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-500 hover:underline break-all"
-            >
-              {report.finalUrl} 
-            </a>
-          )}
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-zinc-500">
-            <span className="inline-flex items-center gap-1">
-               audited {new Date(report.checkedAt).toLocaleString()}
-            </span>
-            <span className="inline-flex items-center gap-1">
-               {criticalCount} critical · {highCount} high · {report.issues.length} total
-            </span>
+      <div className="flex items-center gap-4">
+        <div className="relative">
+          <Ring score={report.score} />
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-2xl font-bold leading-none" style={{ color }}>{report.score}</span>
+            <span className="text-[10px] text-(--text-muted)">of 100</span>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="text-base font-semibold text-(--text-primary)">
+            Grade {report.grade} · <span style={{ color }}>{GRADE_WORD[report.grade]}</span>
+          </p>
+          <p className="mt-0.5 text-sm text-(--text-secondary) leading-snug">{report.verdict}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {counts.filter((c) => c.n > 0).map(({ sv, n }) => (
+              <span key={sv} className={cn('rounded px-1.5 py-0.5 text-[11px] font-medium', SEVERITY[sv].chip)}>
+                {n} {SEVERITY[sv].label.toLowerCase()}
+              </span>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Category scores */}
-      <div>
-        <p className="mb-2 text-[9px] font-bold uppercase tracking-widest text-zinc-400">
-          Category scores
+      {/* What was checked, and any limits */}
+      <div className="space-y-2 text-xs">
+        <p className="text-(--text-muted) break-all">
+          Checked{' '}
+          {report.finalUrl ? (
+            <a href={report.finalUrl} target="_blank" rel="noreferrer noopener" className="font-medium text-(--primary-deep) dark:text-(--primary) hover:underline">
+              {report.finalUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+            </a>
+          ) : report.url}{' '}
+          on {new Date(report.checkedAt).toLocaleString()}
         </p>
-        <div className="space-y-2">
-          {report.categories.map((category) => {
-            return (
-              <div key={category.category}>
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    
-                    <span className="truncate text-[12px] font-medium text-zinc-700 dark:text-zinc-300">
-                      {category.label}
-                    </span>
-                    <span className="shrink-0 text-[10px] text-zinc-400">
-                      {category.checksPassed}/{category.checksTotal} passed
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[12px] font-bold" style={{ color: scoreColor(category.score) }}>
-                    {category.score}
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{ backgroundColor: scoreColor(category.score) }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${category.score}%` }}
-                    transition={{ duration: 0.6, ease: 'easeOut' }}
-                  />
-                </div>
+        {report.redirectedFrom && (
+          <p className="rounded-md bg-(--surface-raised) px-3 py-2 text-(--text-secondary)">
+            {report.redirectedFrom.replace(/^https?:\/\//, '').replace(/\/$/, '')} only forwards visitors here with a script, so
+            this site was audited instead.
+          </p>
+        )}
+        {report.clientRendered && !lh && (
+          <p className="rounded-md bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-300">
+            This site builds its pages with JavaScript, so its text, contact options and layout could not be read. Those
+            areas are marked “Not checked” rather than guessed.
+          </p>
+        )}
+      </div>
+
+      {/* Google Lighthouse */}
+      {lh ? (
+        <div>
+          <Label>Google Lighthouse · on a phone</Label>
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+            <div className="space-y-3">
+              <div className="grid grid-cols-4 gap-2">
+                {([
+                  ['Speed', lh.scores.performance],
+                  ['Access.', lh.scores.accessibility],
+                  ['Practices', lh.scores.bestPractices],
+                  ['SEO', lh.scores.seo],
+                ] as const).map(([label, v]) => (
+                  <div key={label} className="flex flex-col items-center gap-1 rounded-md border border-(--border-subtle) py-2.5">
+                    <div className="relative">
+                      <Ring score={v ?? 0} size={44} stroke={4} />
+                      <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold" style={{ color: v == null ? undefined : scoreColor(v) }}>
+                        {v ?? '—'}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-(--text-muted)">{label}</span>
+                  </div>
+                ))}
               </div>
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                {([
+                  ['Main content shows', sec(lh.metrics.lcpMs), lh.metrics.lcpMs != null && lh.metrics.lcpMs > 4000],
+                  ['Page frozen for', sec(lh.metrics.tbtMs), lh.metrics.tbtMs != null && lh.metrics.tbtMs > 600],
+                  ['Layout jumps', lh.metrics.cls == null ? '—' : lh.metrics.cls.toFixed(2), lh.metrics.cls != null && lh.metrics.cls > 0.25],
+                ] as const).map(([k, v, bad]) => (
+                  <div key={k} className="rounded-md bg-(--surface-raised) px-2 py-2">
+                    <dt className="text-[11px] text-(--text-muted)">{k}</dt>
+                    <dd className={cn('text-sm font-semibold', bad ? 'text-red-600 dark:text-red-400' : 'text-(--text-primary)')}>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            {lh.screenshot && (
+              <img
+                src={lh.screenshot}
+                alt="How the homepage looks on a phone"
+                className="hidden sm:block w-28 rounded-md border border-(--border-subtle) object-cover object-top"
+              />
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="rounded-md bg-(--surface-raised) px-3 py-2 text-xs text-(--text-muted)">
+          Google’s phone speed test (Lighthouse) did not run for this audit. Speed below comes from our own fetch of the page.
+        </p>
+      )}
+
+      {/* Areas */}
+      <div>
+        <Label>Scores by area</Label>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {report.categories.map((c) => {
+            const checked = c.checksTotal > 0
+            const active = filter === c.category
+            return (
+              <button
+                key={c.category}
+                type="button"
+                disabled={!checked}
+                onClick={() => setFilter(active ? 'all' : c.category)}
+                className={cn(
+                  'text-left rounded-md border px-3 py-2.5 transition-colors',
+                  active ? 'border-(--primary) bg-(--primary-soft)' : 'border-(--border-subtle) bg-(--surface)',
+                  checked ? 'hover:border-(--text-muted) cursor-pointer' : 'opacity-70 cursor-default'
+                )}
+              >
+                <span className="block text-xs text-(--text-muted) truncate">{CATEGORY_SHORT[c.category] ?? c.label}</span>
+                {checked ? (
+                  <>
+                    <span className="block text-lg font-semibold leading-tight" style={{ color: scoreColor(c.score) }}>
+                      {c.score}
+                    </span>
+                    <span className="mt-1 block h-1 rounded-full bg-(--surface-raised) overflow-hidden">
+                      <span className="block h-full rounded-full" style={{ width: `${c.score}%`, background: scoreColor(c.score) }} />
+                    </span>
+                    <span className="mt-1 block text-[11px] text-(--text-muted)">
+                      {c.checksPassed}/{c.checksTotal} passed
+                    </span>
+                  </>
+                ) : (
+                  <span className="block text-sm font-medium text-(--text-muted) mt-1">Not checked</span>
+                )}
+              </button>
             )
           })}
         </div>
       </div>
 
-      {/* Measured metrics */}
+      {/* Security facts */}
       <div>
-        <p className="mb-2 text-[9px] font-bold uppercase tracking-widest text-zinc-400">Measured</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            { label: 'Server response', value: formatMs(report.metrics.ttfbMs) },
-            { label: 'Page load', value: formatMs(report.metrics.loadMs) },
-            { label: 'Page weight', value: formatBytes(report.metrics.htmlBytes) },
-            { label: 'Words', value: String(report.metrics.wordCount) },
-            { label: 'Images', value: `${report.metrics.imagesWithAlt}/${report.metrics.imageCount} with alt` },
-            { label: 'Scripts', value: `${report.metrics.scriptCount} (${report.metrics.blockingScriptCount} blocking)` },
-            { label: 'Headings', value: `H1×${report.metrics.headingCounts.h1} H2×${report.metrics.headingCounts.h2}` },
-            { label: 'Social profiles', value: String(report.metrics.socialLinks.length) },
-          ].map(({ label, value }) => (
-            <div key={label} className="rounded-lg bg-zinc-50 px-2.5 py-2 dark:bg-zinc-800/50">
-              <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wide text-zinc-400">
-                 {label}
-              </p>
-              <p className="mt-0.5 truncate text-[12px] font-semibold text-zinc-700 dark:text-zinc-200">{value}</p>
-            </div>
-          ))}
+        <Label>Security</Label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+          <div className="rounded-md border border-(--border-subtle) px-3 py-2.5">
+            <p className="text-xs text-(--text-muted)">Connection</p>
+            <p className="font-medium text-(--text-primary)">
+              {report.checks.isHttps ? 'HTTPS (encrypted)' : 'Plain HTTP — browsers show “Not secure”'}
+            </p>
+          </div>
+          <div className="rounded-md border border-(--border-subtle) px-3 py-2.5">
+            <p className="text-xs text-(--text-muted)">SSL certificate</p>
+            <p className="font-medium text-(--text-primary)">
+              {!cert
+                ? report.checks.isHttps ? 'Could not be read' : 'None'
+                : !cert.valid
+                  ? <span className="text-red-600 dark:text-red-400">Not trusted ({cert.error})</span>
+                  : <>Valid{cert.daysLeft != null && <>, {cert.daysLeft} days left</>}{cert.issuer && <span className="text-(--text-muted) font-normal"> · {cert.issuer}</span>}</>}
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Technologies */}
-      {report.technologies.length > 0 && (
-        <div>
-          <p className="mb-1.5 text-[9px] font-bold uppercase tracking-widest text-zinc-400">
-            Technology detected
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {report.technologies.map((tech) => (
-              <span
-                key={tech}
-                className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300"
-              >
-                {tech}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Quick wins */}
-      {report.quickWins.length > 0 && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-             Quick wins — fixable in a day
-          </p>
-          <ul className="mt-2 space-y-1.5">
-            {report.quickWins.map((issue) => (
-              <li key={issue.id} className="flex items-start gap-2 text-[12px] text-emerald-900/90 dark:text-emerald-200/90">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                <span>
-                  <span className="font-semibold">{issue.title}.</span> {issue.recommendation}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Issues */}
+      {/* Problems */}
       <div>
-        <p className="mb-2 text-[9px] font-bold uppercase tracking-widest text-zinc-400">
-          All findings ({report.issues.length})
-        </p>
-        {report.issues.length === 0 ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-4 text-center dark:border-emerald-900/50 dark:bg-emerald-950/20">
-            
-            <p className="text-[12px] font-medium text-emerald-700 dark:text-emerald-300">
-              Every check passed. This site has no technical faults worth reporting.
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <Label>
+            Problems found ({filtered.length}
+            {filter !== 'all' && ` in ${CATEGORY_SHORT[filter]}`})
+          </Label>
+          {filter !== 'all' && (
+            <button type="button" onClick={() => setFilter('all')} className="mb-2 text-xs font-medium text-(--primary-deep) dark:text-(--primary) hover:underline cursor-pointer">
+              Show all
+            </button>
+          )}
+        </div>
+        <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+          {(['all', ...report.categories.map((c) => c.category).filter((c) => issuesByCategory.has(c))] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setFilter(id)}
+              className={cn(
+                'shrink-0 rounded-full border px-3 py-1 text-xs transition-colors cursor-pointer',
+                filter === id
+                  ? 'border-(--primary) bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary) font-medium'
+                  : 'border-(--border-subtle) text-(--text-secondary) hover:border-(--text-muted)'
+              )}
+            >
+              {id === 'all' ? `All ${report.issues.length}` : `${CATEGORY_SHORT[id]} ${issuesByCategory.get(id)}`}
+            </button>
+          ))}
+        </div>
+        {filtered.length === 0 ? (
+          <p className="rounded-md bg-emerald-500/10 px-3 py-3 text-sm text-emerald-700 dark:text-emerald-400">
+            No problems found {filter === 'all' ? 'in the checks we ran.' : 'in this area.'}
+          </p>
         ) : (
-          <div className="space-y-1.5">
-            {visibleIssues.map((issue) => (
-              <IssueRow key={issue.id} issue={issue} />
-            ))}
-            {report.issues.length > 8 && (
-              <button
-                type="button"
-                onClick={() => setShowAllIssues((v) => !v)}
-                className="w-full rounded-lg border border-dashed border-zinc-300 py-2 text-[11px] font-semibold text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/50"
-              >
-                {showAllIssues
-                  ? 'Show fewer findings'
-                  : `Show all ${report.issues.length} findings`}
-              </button>
-            )}
-          </div>
+          <ul className="space-y-1.5">
+            {visible.map((issue) => <IssueRow key={issue.id} issue={issue} />)}
+          </ul>
+        )}
+        {filtered.length > 8 && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="mt-2 w-full rounded-md border border-dashed border-(--border) py-2 text-xs font-medium text-(--text-secondary) hover:bg-(--surface-raised) cursor-pointer"
+          >
+            {showAll ? 'Show fewer' : `Show all ${filtered.length}`}
+          </button>
         )}
       </div>
 
-      {/* Strengths */}
+      {/* Working */}
       {report.strengths.length > 0 && (
         <div>
-          <p className="mb-1.5 text-[9px] font-bold uppercase tracking-widest text-zinc-400">
-            What is already working ({report.strengths.length})
-          </p>
-          <ul className="grid gap-1 sm:grid-cols-2">
-            {report.strengths.map((strength, index) => (
-              <li
-                key={`${strength}-${index}`}
-                className="flex items-start gap-1.5 text-[11.5px] text-zinc-600 dark:text-zinc-400"
-              >
-                
-                <span>{strength}</span>
+          <Label>Already working ({report.strengths.length})</Label>
+          <ul className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+            {report.strengths.map((s, i) => (
+              <li key={`${s}-${i}`} className="flex items-start gap-2 text-[13px] text-(--text-secondary)">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                  <path d="M5 12l5 5L20 7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {s}
               </li>
             ))}
           </ul>
         </div>
       )}
+
+      {/* Measured */}
+      <div>
+        <Label>Measured by our check</Label>
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {[
+            ['Server reply', sec(report.metrics.ttfbMs)],
+            ['Page download', sec(report.metrics.loadMs)],
+            ['Page size', kb(report.metrics.htmlBytes)],
+            ['Words', report.clientRendered ? '—' : String(report.metrics.wordCount)],
+            ['Images with alt text', report.metrics.imageCount ? `${report.metrics.imagesWithAlt} of ${report.metrics.imageCount}` : '—'],
+            ['Scripts', `${report.metrics.scriptCount} (${report.metrics.blockingScriptCount} blocking)`],
+            ['Social profiles', String(report.metrics.socialLinks.length)],
+            ['Built with', report.technologies.slice(0, 2).join(', ') || '—'],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-md bg-(--surface-raised) px-3 py-2">
+              <dt className="text-[11px] text-(--text-muted)">{k}</dt>
+              <dd className="text-sm font-medium text-(--text-primary) truncate">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   )
 }

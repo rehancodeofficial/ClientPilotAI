@@ -216,7 +216,8 @@ export type WebsiteAuditCategoryId =
   | 'mobile'
   | 'accessibility'
   | 'content'
-  | 'conversion';
+  | 'conversion'
+  | 'design';
 
 export type WebsiteIssueSeverity = 'critical' | 'high' | 'medium' | 'low';
 
@@ -278,10 +279,49 @@ export interface WebsiteAuditReport {
   quickWins: WebsiteAuditIssue[];
   strengths: string[];
   metrics: WebsiteAuditMetrics;
+  /** The address first requested, when it only redirected here by script. */
+  redirectedFrom?: string | null;
+  /** The HTML is filled in by JavaScript; content checks were not run. */
+  clientRendered?: boolean;
+  certificate?: CertificateInfo | null;
+  lighthouse?: LighthouseResult | null;
   checks: Record<string, boolean | number | string | null>;
   technologies: string[];
   checkedAt: string;
   durationMs: number;
+}
+
+export interface CertificateInfo {
+  valid: boolean;
+  error: string | null;
+  issuer: string | null;
+  validTo: string | null;
+  daysLeft: number | null;
+}
+
+/** Google Lighthouse (mobile) via PageSpeed Insights — Google's measurements. */
+export interface LighthouseResult {
+  strategy: 'mobile';
+  scores: { performance: number | null; accessibility: number | null; bestPractices: number | null; seo: number | null };
+  metrics: { fcpMs: number | null; lcpMs: number | null; tbtMs: number | null; cls: number | null; speedIndexMs: number | null };
+  failedAudits: { accessibility: string[]; bestPractices: string[]; seo: string[] };
+  screenshot: string | null;
+  fetchedAt: string;
+}
+
+/** A service to pitch, with the audit findings that justify it. */
+export interface DigitalSolution {
+  id: string;
+  service: string;
+  category: string;
+  detectedProblem: string;
+  reason: string;
+  expectedBenefit: string;
+  estimatedComplexity: 'Low' | 'Medium' | 'High';
+  deliverables: string[];
+  findings: Array<{ id: string; title: string; detail: string; severity: WebsiteIssueSeverity }>;
+  priority: number;
+  role: string;
 }
 
 export interface DigitalAudit {
@@ -316,6 +356,8 @@ export interface DigitalAudit {
     /** The website's own health score, independent of listing signals. */
     websiteHealthScore?: number | null;
     websiteGrade?: WebsiteGrade | null;
+    /** What to pitch, built from failed checks only. */
+    solutions?: DigitalSolution[];
   };
   evidence: EvidenceItem[];
   createdAt?: string;
@@ -329,6 +371,9 @@ export interface RecommendedServiceItem {
   reason: string;
   expectedBenefit: string;
   estimatedComplexity: 'Low' | 'Medium' | 'High';
+  /** Present on analyses made since suggestions are built from audit facts. */
+  deliverables?: string[];
+  findings?: DigitalSolution['findings'];
 }
 
 export interface RecommendedNextAction {

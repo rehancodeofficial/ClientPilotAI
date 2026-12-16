@@ -106,8 +106,8 @@ interface PrepareResponse {
  * `POST /api/leads/:id/prepare` and maps the response through the same database
  * to UI conversion the lead list uses.
  */
-export async function prepareLead(leadId: string, force?: boolean) {
-  const result = await apiPost<PrepareResponse>(`/leads/${leadId}/prepare`, { force: Boolean(force) });
+export async function prepareLead(leadId: string, force?: boolean, signal?: AbortSignal) {
+  const result = await apiPost<PrepareResponse>(`/leads/${leadId}/prepare`, { force: Boolean(force) }, signal);
 
   return {
     lead: mapDbLeadToLead(result.lead as never),

@@ -3,17 +3,18 @@ import { usePlan, canUseAiWriting } from '@/lib/usePlan'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Button, Badge, Skeleton, Separator, Textarea, Progress,
+  Button, Skeleton, Textarea,
 } from '@/components/ui'
 import {
   prepareLead, generateOutreach, sendOutreach, saveDraft,
 } from '@/lib/apiClient'
 import { runAudit } from '@/api/audits'
+import { SolutionsList } from './SolutionsList'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
   Lead, PipelineStage,
-  DetectionStatus, DigitalMaturityLevel,
+  DigitalMaturityLevel,
   DigitalAudit,
 } from '@/types'
 import { cn, getCategoryLabel, getScoreColor, getPipelineLabel } from '@/lib/utils'
@@ -22,37 +23,6 @@ import { cn, getCategoryLabel, getScoreColor, getPipelineLabel } from '@/lib/uti
 // Constants & helpers
 // ============================================================
 const STAGES: PipelineStage[] = ['discovery', 'qualified', 'contacted', 'client']
-
-const MATURITY_LABELS: Record<DigitalMaturityLevel, string> = {
-  0: 'Invisible',
-  1: 'Basic',
-  2: 'Informational',
-  3: 'Transactional',
-  4: 'Digitally Optimized',
-}
-
-const MATURITY_COLORS: Record<DigitalMaturityLevel, string> = {
-  0: 'text-red-500',
-  1: 'text-orange-500',
-  2: 'text-yellow-500',
-  3: 'text-blue-500',
-  4: 'text-emerald-500',
-}
-
-const MATURITY_BG: Record<DigitalMaturityLevel, string> = {
-  0: 'bg-red-100 dark:bg-red-950/50',
-  1: 'bg-orange-100 dark:bg-orange-950/50',
-  2: 'bg-yellow-100 dark:bg-yellow-950/50',
-  3: 'bg-blue-100 dark:bg-blue-950/50',
-  4: 'bg-emerald-100 dark:bg-emerald-950/50',
-}
-
-
-function detectionBadge(status: DetectionStatus) {
-  if (status === 'detected') return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full">Detected</span>
-  if (status === 'not_detected') return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-950/50 px-2 py-0.5 rounded-full">Not Detected</span>
-  return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">Unknown</span>
-}
 
 // ============================================================
 // Stage stepper
@@ -101,85 +71,13 @@ function StageStepper({ current, onAdvance }: { current: PipelineStage; onAdvanc
 // Preparation Banner
 // ============================================================
 function PreparationBanner({ lead }: { lead: Lead }) {
-  const steps = [
-    'Running digital audit…',
-    'Analyzing lead potential…',
-    'Enriching contact info…',
-    'Drafting tailored outreach…',
-  ]
   return (
-    <motion.div
-      initial={{ opacity: 0, y: -8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
-      className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 p-4 space-y-3"
-    >
-      <div className="flex items-center gap-2">
-        
-        <span className="text-sm font-semibold text-indigo-700 dark:text-indigo-400">
-          Intelligence Engine analyzing {lead.name}…
-        </span>
-      </div>
-      <div className="space-y-1.5 pl-6">
-        {steps.map((step, i) => (
-          <div key={i} className="flex items-center gap-2 text-xs text-indigo-500 dark:text-indigo-400">
-            
-            {step}
-          </div>
-        ))}
-      </div>
-    </motion.div>
-  )
-}
-
-// ============================================================
-// Score Gauge (circular)
-// ============================================================
-function ScoreGauge({
-  score,
-  label,
-  color = 'var(--primary)',
-  size = 72,
-}: {
-  score: number
-  label?: string
-  color?: string
-  size?: number
-}) {
-  const r = (size / 2) - 6
-  const circumference = 2 * Math.PI * r
-  return (
-    <div className="flex flex-col items-center gap-1 shrink-0">
-      <div className="relative" style={{ width: size, height: size }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="4"
-            className="text-zinc-200 dark:text-zinc-800"
-          />
-          <motion.circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            stroke={color}
-            strokeWidth="4.5"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            initial={{ strokeDashoffset: circumference }}
-            animate={{ strokeDashoffset: (1 - score / 100) * circumference }}
-            transition={{ duration: 0.8, ease: 'easeOut' }}
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-sm font-extrabold tracking-tight" style={{ color }}>{Math.round(score)}</span>
-        </div>
-      </div>
-      {label && <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium text-center">{label}</span>}
+    <div className="rounded-lg border border-(--border-subtle) bg-(--surface-raised) px-4 py-3 flex items-center gap-3">
+      <span className="h-4 w-4 rounded-full border-2 border-(--primary) border-t-transparent animate-spin shrink-0" />
+      <p className="flex-1 min-w-0 text-sm text-(--text-secondary)">
+        Analysing <span className="font-medium text-(--text-primary)">{lead.name}</span>: checking the website, finding
+        contact details and drafting outreach. Up to a minute — press Stop to cancel.
+      </p>
     </div>
   )
 }
@@ -187,6 +85,30 @@ function ScoreGauge({
 // ============================================================
 // Tab: Overview (Clean, Modern Executive Dashboard)
 // ============================================================
+function ContactRow({
+  label,
+  value,
+  muted,
+  actions,
+}: {
+  label: string
+  value: React.ReactNode
+  muted?: boolean
+  actions?: React.ReactNode
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-2.5 border-b border-(--border-subtle) last:border-0">
+      <div className="min-w-0">
+        <p className="text-xs text-(--text-muted)">{label}</p>
+        <div className={cn('text-sm break-words', muted ? 'text-(--text-muted)' : 'text-(--text-primary) font-medium')}>{value}</div>
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-3 pt-4 text-xs font-medium">{actions}</div>}
+    </div>
+  )
+}
+
+const actionLink = 'text-(--primary-deep) dark:text-(--primary) hover:underline cursor-pointer'
+
 function OverviewTab({
   lead,
   onNavigateTab,
@@ -196,42 +118,43 @@ function OverviewTab({
 }) {
   const opp = lead.opportunityAnalysis
   const audit = lead.audit
-  const maturityLevel = (opp?.currentMaturityLevel ?? audit?.digitalMaturityLevel ?? 1) as DigitalMaturityLevel
-  const [copiedPhone, setCopiedPhone] = useState(false)
-  const [copiedEmail, setCopiedEmail] = useState(false)
+  const report = audit?.auditData?.websiteAudit ?? null
+  const [copied, setCopied] = useState<string | null>(null)
   const updateLeadStore = useAppStore((s) => s.updateLead)
 
-  const copyToClipboard = (text: string, type: 'phone' | 'email') => {
+  const copy = (text: string, key: string) => {
     navigator.clipboard.writeText(text)
-    if (type === 'phone') {
-      setCopiedPhone(true)
-      setTimeout(() => setCopiedPhone(false), 2000)
-    } else {
-      setCopiedEmail(true)
-      setTimeout(() => setCopiedEmail(false), 2000)
-    }
+    setCopied(key)
+    setTimeout(() => setCopied(null), 1500)
   }
 
+  const phone = lead.contactPhone || lead.phone || ''
+  const website = lead.websiteUrl || lead.website || ''
   const mapSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${lead.name} ${lead.address || ''} ${lead.city}`
   )}`
-
   const leadScore = opp?.opportunityScore ?? lead.score
-  const conversionConfidence = opp?.confidenceScore ?? null
-  const auditScore = audit?.auditScore ?? 0
+  const solutions = audit?.auditData?.solutions ?? opp?.recommendedServices ?? []
+
+  const websiteState = report?.reachable
+    ? { value: `${report.score}`, sub: `Grade ${report.grade}`, color: getScoreColor(report.score) }
+    : website && audit
+      ? { value: 'Down', sub: 'Website does not load', color: '#DC2626' }
+      : website
+        ? { value: '—', sub: 'Not audited yet', color: undefined }
+        : { value: 'None', sub: 'No website found', color: '#DC2626' }
 
   return (
     <div className="space-y-6">
-      {/* ── Top Hero Showcase: Visual Gallery + Clean Contact Card ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Where the business is, from its OpenStreetMap coordinates. No stock photos. */}
-        <div className="lg:col-span-5 flex flex-col">
-          <div className="relative h-60 w-full rounded-lg overflow-hidden border border-(--border-subtle) bg-(--surface-raised)">
+      {/* Where and how to reach them */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div className="lg:col-span-2">
+          <div className="relative h-44 lg:h-full min-h-44 w-full rounded-lg overflow-hidden border border-(--border-subtle) bg-(--surface-raised)">
             {lead.latitude != null && lead.longitude != null ? (
               <iframe
                 title={`Map of ${lead.name}`}
                 loading="lazy"
-                className="w-full h-full border-0"
+                className="absolute inset-0 w-full h-full border-0"
                 src={`https://www.openstreetmap.org/export/embed.html?bbox=${lead.longitude - 0.004},${lead.latitude - 0.0025},${lead.longitude + 0.004},${lead.latitude + 0.0025}&layer=mapnik&marker=${lead.latitude},${lead.longitude}`}
               />
             ) : (
@@ -239,366 +162,152 @@ function OverviewTab({
                 No map position in the listing.
               </div>
             )}
-            <div className="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
-              <span className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-black/75 text-white">
-                {getCategoryLabel(lead.category)}
-              </span>
-              {lead.distance != null && (
-                <span className="px-2 py-1 rounded-md text-[11px] font-mono bg-black/65 text-white">
-                  {lead.distance < 1 ? `${Math.round(lead.distance * 1000)}m away` : `${lead.distance.toFixed(1)} km`}
-                </span>
-              )}
-            </div>
           </div>
-          <p className="mt-1.5 text-[11px] text-(--text-muted)">Map © OpenStreetMap contributors</p>
         </div>
 
-        {/* Business profile and contact channels */}
-        <div className="lg:col-span-7 flex flex-col justify-between p-5 rounded-2xl bg-zinc-50/80 dark:bg-[#181C18] border border-zinc-200/80 dark:border-white/5 shadow-xs space-y-4">
-          <div>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-(--primary) flex items-center gap-1.5">
-                  {lead.city || 'Location unknown'}
-                </span>
-                <h3 className="text-xl font-bold text-zinc-900 dark:text-white mt-1 tracking-tight">Business profile</h3>
-              </div>
-              <span
-                className="text-xs font-bold px-3 py-1 rounded-full border shrink-0"
-                style={{
-                  color: getScoreColor(leadScore),
-                  backgroundColor: `${getScoreColor(leadScore)}15`,
-                  borderColor: `${getScoreColor(leadScore)}35`,
-                }}
-              >
-                Score {leadScore}/100
-              </span>
-            </div>
-          </div>
-
-          {/* Clean 2x2 Channel Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            {/* Address */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 flex flex-col justify-between gap-2.5 shadow-xs hover:border-(--primary)/40 transition-colors">
-              <div className="flex items-start gap-2.5">
-                <div className="min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-zinc-400 dark:text-zinc-500 block tracking-wider">
-                    Physical Address
-                  </span>
-                  <p className="text-zinc-800 dark:text-zinc-200 font-medium line-clamp-2 mt-0.5 text-xs leading-snug">
-                    {lead.address || `${lead.city}, Commercial Zone`}
-                  </p>
-                </div>
-              </div>
-              <a
-                href={mapSearchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[11px] font-semibold text-(--primary) hover:underline flex items-center gap-1 self-start pt-1"
-              >
-                <span>View on Google Maps</span>
-                
-              </a>
-            </div>
-
-            {/* Phone */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 flex flex-col justify-between gap-2.5 shadow-xs hover:border-(--primary)/40 transition-colors">
-              <div className="flex items-start gap-2.5">
-                <div className="min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-zinc-400 dark:text-zinc-500 block tracking-wider">
-                    Phone Contact
-                  </span>
-                  <p className="font-semibold text-zinc-900 dark:text-zinc-100 truncate mt-0.5 text-xs">
-                    {lead.contactPhone || lead.phone || 'No phone listed'}
-                  </p>
-                </div>
-              </div>
-              {(lead.contactPhone || lead.phone) ? (
-                <div className="flex items-center gap-2 pt-1">
-                  <a
-                    href={`tel:${lead.contactPhone || lead.phone}`}
-                    className="text-[11px] font-semibold text-(--primary) hover:underline"
-                  >
-                    Call
-                  </a>
-                  <span className="text-zinc-300 dark:text-zinc-600">·</span>
-                  <button
-                    onClick={() => copyToClipboard(lead.contactPhone || lead.phone || '', 'phone')}
-                    className="text-[11px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>{copiedPhone ? 'Copied' : 'Copy'}</span>
+        <div className="lg:col-span-3 rounded-lg border border-(--border-subtle) bg-(--surface) px-4">
+          <ContactRow
+            label="Address"
+            value={lead.address || lead.city || 'Not in the listing'}
+            muted={!lead.address}
+            actions={<a href={mapSearchUrl} target="_blank" rel="noopener noreferrer" className={actionLink}>Directions</a>}
+          />
+          <ContactRow
+            label="Phone"
+            value={phone || 'Not in the listing'}
+            muted={!phone}
+            actions={
+              phone ? (
+                <>
+                  <a href={`tel:${phone}`} className={actionLink}>Call</a>
+                  <a href={`https://wa.me/${phone.replace(/[^\d]/g, '')}`} target="_blank" rel="noopener noreferrer" className={actionLink}>WhatsApp</a>
+                  <button onClick={() => copy(phone, 'phone')} className="text-(--text-muted) hover:text-(--text-primary) cursor-pointer">
+                    {copied === 'phone' ? 'Copied' : 'Copy'}
                   </button>
-                </div>
-              ) : (
-                <span className="text-[11px] text-amber-500 font-medium pt-1">In-person outreach required</span>
-              )}
-            </div>
-
-            {/* Online Presence */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 flex flex-col justify-between gap-2.5 shadow-xs hover:border-(--primary)/40 transition-colors">
-              <div className="flex items-start gap-2.5">
-                <div className="min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-zinc-400 dark:text-zinc-500 block tracking-wider">
-                    Online Presence
-                  </span>
-                  <div className="mt-1">
-                    {lead.websiteStatus === 'none' ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/20">
-                        No Website Detected
-                      </span>
-                    ) : lead.websiteStatus === 'outdated' ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                        Outdated Web Stack
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                        Active Website
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-              {(lead.websiteUrl || lead.website) ? (
-                <a
-                  href={lead.websiteUrl || lead.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-semibold text-(--primary) hover:underline flex items-center gap-1 truncate pt-1"
-                >
-                  <span className="truncate">{lead.websiteUrl || lead.website}</span>
-                  
+                </>
+              ) : undefined
+            }
+          />
+          <ContactRow
+            label="Website"
+            value={
+              website ? (
+                <a href={website} target="_blank" rel="noopener noreferrer" className={cn(actionLink, 'font-medium')}>
+                  {website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
                 </a>
               ) : (
-                <span className="text-[11px] text-zinc-400 font-medium pt-1">Prime candidate for website pitch</span>
-              )}
-            </div>
-
-            {/* Direct Email */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 flex flex-col justify-between gap-2.5 shadow-xs hover:border-(--primary)/40 transition-colors">
-              <div className="flex items-start gap-2.5">
-                <div className="min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-zinc-400 dark:text-zinc-500 block tracking-wider">
-                    Direct Email
-                  </span>
-                  <p className="text-zinc-800 dark:text-zinc-200 font-medium truncate mt-0.5 text-xs">
-                    {lead.contactEmail || 'Not publicly listed'}
-                  </p>
-                </div>
-              </div>
-              {lead.contactEmail ? (
-                <div className="flex items-center gap-2 pt-1">
-                  <a href={`mailto:${lead.contactEmail}`} className="text-[11px] font-semibold text-(--primary) hover:underline">
-                    Send Email
-                  </a>
-                  <span className="text-zinc-300 dark:text-zinc-600">·</span>
-                  <button
-                    onClick={() => copyToClipboard(lead.contactEmail || '', 'email')}
-                    className="text-[11px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>{copiedEmail ? 'Copied' : 'Copy'}</span>
+                'No website found'
+              )
+            }
+            muted={!website}
+          />
+          <ContactRow
+            label="Email"
+            value={lead.contactEmail || 'Not found on the website or listing'}
+            muted={!lead.contactEmail}
+            actions={
+              lead.contactEmail ? (
+                <>
+                  <a href={`mailto:${lead.contactEmail}`} className={actionLink}>Email</a>
+                  <button onClick={() => copy(lead.contactEmail!, 'email')} className="text-(--text-muted) hover:text-(--text-primary) cursor-pointer">
+                    {copied === 'email' ? 'Copied' : 'Copy'}
                   </button>
-                </div>
-              ) : (
-                <span className="text-[11px] text-zinc-400 pt-1">Available via phone / in person</span>
-              )}
-            </div>
-          </div>
-
-          {/* Social Profiles */}
+                </>
+              ) : undefined
+            }
+          />
           {lead.socialLinks && Object.keys(lead.socialLinks).length > 0 && (
-            <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-zinc-200/60 dark:border-white/5">
-              <span className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">Social Channels</span>
-              {Object.entries(lead.socialLinks).map(([platform, url]) => (
-                <a
-                  key={platform}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-[#1F241F] text-zinc-600 dark:text-zinc-300 hover:text-(--primary) border border-zinc-200/50 dark:border-white/5 capitalize transition-colors"
-                >
-                  {platform}
-                  
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Key Score Gauges (Clean Metric Row) ── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-zinc-50/80 dark:bg-[#181C18] border border-zinc-200/80 dark:border-white/5 flex items-center justify-between shadow-xs hover:border-(--primary)/30 transition-colors">
-          <div>
-            <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider block">
-              Lead Potential Score
-            </span>
-            <span className="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-1 block tracking-tight">
-              {leadScore}
-              <span className="text-xs text-zinc-400 font-normal ml-1">/ 100</span>
-            </span>
-            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5 block">
-              High Conversion Probability
-            </span>
-          </div>
-          <ScoreGauge score={leadScore} color={getScoreColor(leadScore)} size={72} />
-        </div>
-
-        {conversionConfidence != null && (
-        <div className="p-4 rounded-2xl bg-zinc-50/80 dark:bg-[#181C18] border border-zinc-200/80 dark:border-white/5 flex items-center justify-between shadow-xs hover:border-violet-500/30 transition-colors">
-          <div>
-            <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider block">
-              AI Confidence
-            </span>
-            <span className="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-1 block tracking-tight">
-              {conversionConfidence}
-              <span className="text-xs text-zinc-400 font-normal ml-1">%</span>
-            </span>
-            <span className="text-[11px] text-violet-500 font-medium mt-0.5 block">
-              How sure the AI is of this analysis
-            </span>
-          </div>
-          <ScoreGauge score={conversionConfidence} color="#8b5cf6" size={72} />
-        </div>
-        )}
-
-        <div className="p-4 rounded-2xl bg-zinc-50/80 dark:bg-[#181C18] border border-zinc-200/80 dark:border-white/5 flex items-center justify-between shadow-xs hover:border-sky-500/30 transition-colors">
-          <div>
-            <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider block">
-              Digital Audit Score
-            </span>
-            <span className="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-1 block tracking-tight">
-              {auditScore}
-              <span className="text-xs text-zinc-400 font-normal ml-1">/ 100</span>
-            </span>
-            <span className="text-[11px] text-sky-500 font-medium mt-0.5 block">
-              {audit?.websiteExists ? 'Technical deficit found' : 'Zero digital footprint'}
-            </span>
-          </div>
-          <ScoreGauge score={auditScore} color="#0ea5e9" size={72} />
-        </div>
-      </div>
-
-      {/* ── Digital Maturity Progression ── */}
-      <div className="rounded-2xl border border-zinc-200/80 dark:border-white/5 bg-zinc-50/60 dark:bg-[#181C18] p-5 space-y-4 shadow-xs">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            
-            <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider">
-              Digital Maturity Progression
-            </span>
-          </div>
-          <span className={cn('text-xs font-bold px-3 py-1 rounded-full border', MATURITY_BG[maturityLevel], MATURITY_COLORS[maturityLevel], 'border-current/20')}>
-            Current: Level {maturityLevel} ({MATURITY_LABELS[maturityLevel]})
-          </span>
-        </div>
-
-        {/* 5-step track */}
-        <div className="grid grid-cols-5 gap-2 pt-1">
-          {[0, 1, 2, 3, 4].map((lvl) => {
-            const isCurrent = maturityLevel === lvl
-            const isPassed = maturityLevel > lvl
-            return (
-              <div key={lvl} className="text-center space-y-1.5">
-                <div
-                  className={cn(
-                    'h-2 rounded-full transition-all',
-                    isCurrent
-                      ? 'bg-(--primary) ring-3 ring-(--primary)/25'
-                      : isPassed
-                      ? 'bg-emerald-500'
-                      : 'bg-zinc-200 dark:bg-zinc-800'
-                  )}
-                />
-                <span
-                  className={cn(
-                    'text-[10px] font-medium block truncate',
-                    isCurrent ? 'font-bold text-(--primary)' : 'text-zinc-400 dark:text-zinc-500'
-                  )}
-                >
-                  {lvl}: {MATURITY_LABELS[lvl as DigitalMaturityLevel]}
+            <ContactRow
+              label="Social"
+              value={
+                <span className="flex flex-wrap gap-x-3 gap-y-1">
+                  {Object.entries(lead.socialLinks).map(([platform, url]) => (
+                    <a key={platform} href={url} target="_blank" rel="noopener noreferrer" className={cn(actionLink, 'capitalize')}>
+                      {platform}
+                    </a>
+                  ))}
                 </span>
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 pt-2 border-t border-zinc-200/60 dark:border-white/5">
-          <span>Current Level: <strong className="text-zinc-900 dark:text-zinc-100">{MATURITY_LABELS[maturityLevel]}</strong></span>
-          <span>Target Standard: <strong className="text-(--primary)">Transactional (L3)</strong></span>
-          <span>Growth Gap: <strong className="text-amber-500">{Math.max(0, 3 - maturityLevel)} Levels</strong></span>
-        </div>
-      </div>
-
-      {/* ── Strategic AI Insights & Next Steps ── */}
-      <div className="rounded-2xl border border-zinc-200/80 dark:border-white/5 bg-zinc-50/60 dark:bg-[#181C18] p-5 space-y-4 shadow-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider">
-            What this business is missing
-          </span>
-        </div>
-
-        {/* Only gaps the website audit actually confirmed. */}
-        {(() => {
-          const gaps: string[] = []
-          if (audit?.websiteExists === 'not_detected' || (!audit && !lead.website)) gaps.push('No website found')
-          if (audit?.httpsEnabled === 'not_detected') gaps.push('Website is not secure (no HTTPS)')
-          if (audit?.mobileIndicator === 'not_detected') gaps.push('Website is not mobile friendly')
-          if (audit?.bookingDetected === 'not_detected') gaps.push('No online booking')
-          if (audit?.contactFormDetected === 'not_detected') gaps.push('No contact form on the website')
-          if (audit?.socialPresenceDetected === 'not_detected') gaps.push('No social media links found')
-          return gaps.length > 0 ? (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-              {gaps.map((g) => (
-                <li key={g} className="flex items-center gap-2 p-3 rounded-md bg-(--surface) border border-(--border-subtle)">
-                  <span className="h-1.5 w-1.5 rounded-full bg-(--danger) shrink-0" />
-                  {g}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-(--text-muted)">
-              {audit ? 'The audit found no clear gaps for this business.' : 'Run the website check to see what this business is missing.'}
-            </p>
-          )
-        })()}
-
-        {/* Next Best Action Banner */}
-        <div className="p-4 rounded-xl bg-(--primary)/10 border border-(--primary)/20 flex items-center justify-between gap-4">
-          <div>
-            <span className="text-[10px] font-bold text-(--primary) uppercase tracking-wider block">
-              Recommended Next Action
-            </span>
-            <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
-              {opp?.recommendedNextAction?.action || 'Prepare tailored outreach message'}
-            </p>
-          </div>
-          {onNavigateTab && (
-            <button
-              onClick={() => onNavigateTab('outreach')}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-(--primary) hover:bg-(--primary-hover) text-white shrink-0 flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
-            >
-              <span>Draft Outreach</span>
-              
-            </button>
+              }
+            />
           )}
         </div>
       </div>
 
-      {/* ── Pipeline Progression Stepper ── */}
-      <div className="rounded-2xl border border-zinc-200/80 dark:border-white/5 bg-zinc-50/60 dark:bg-[#181C18] p-5 shadow-xs">
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider">
-            Pipeline Progression Stage
+      {/* Two numbers that matter */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
+          <p className="text-xs text-(--text-muted)">Opportunity score</p>
+          <p className="mt-1 text-2xl font-semibold" style={{ color: getScoreColor(leadScore) }}>
+            {leadScore}<span className="text-sm font-normal text-(--text-muted)"> /100</span>
           </p>
-          <span className="text-xs font-semibold text-(--primary)">
-            Current: {getPipelineLabel(lead.pipelineStage)}
-          </span>
+          <p className="mt-1 text-xs text-(--text-muted)">Higher = more for you to fix and offer</p>
+        </div>
+        <div className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
+          <p className="text-xs text-(--text-muted)">Website health</p>
+          <p className="mt-1 text-2xl font-semibold" style={{ color: websiteState.color }}>
+            {websiteState.value}
+            {report?.reachable && <span className="text-sm font-normal text-(--text-muted)"> /100</span>}
+          </p>
+          <p className="mt-1 text-xs text-(--text-muted)">
+            {websiteState.sub}
+            {report?.reachable && onNavigateTab && (
+              <>
+                {' · '}
+                <button onClick={() => onNavigateTab('audit')} className={actionLink}>Full audit</button>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+
+      {/* What to pitch */}
+      <section>
+        <div className="mb-3">
+          <h3 className="text-base font-semibold text-(--text-primary)">What to pitch</h3>
+          <p className="text-xs text-(--text-muted)">Only from problems our audit found on their listing and website. Tap one to see why.</p>
+        </div>
+        {audit || opp ? (
+          <SolutionsList
+            items={solutions}
+            emptyText="The audit found nothing significant to fix. Talk to the owner about their plans before pitching."
+          />
+        ) : (
+          <div className="rounded-md bg-(--surface-raised) px-3 py-3 text-sm text-(--text-muted) flex flex-wrap items-center justify-between gap-2">
+            <span>Suggestions appear once the website check has run.</span>
+            {onNavigateTab && (
+              <button onClick={() => onNavigateTab('audit')} className={cn(actionLink, 'font-medium')}>Run the check</button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Next step */}
+      {onNavigateTab && (
+        <div className="rounded-lg bg-(--primary-soft) p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-(--primary-deep) dark:text-(--primary)">Next step</p>
+            <p className="text-sm font-medium text-(--text-primary)">
+              {opp?.recommendedNextAction?.action ||
+                (solutions.length ? `Contact them about: ${solutions[0].service.toLowerCase()}` : 'Write to the owner')}
+            </p>
+          </div>
+          <Button size="sm" onClick={() => onNavigateTab('outreach')} className="shrink-0">
+            Write outreach
+          </Button>
+        </div>
+      )}
+
+      {/* Pipeline */}
+      <section className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-sm font-semibold text-(--text-primary)">Pipeline stage</p>
+          <span className="text-xs font-medium text-(--primary-deep) dark:text-(--primary)">{getPipelineLabel(lead.pipelineStage)}</span>
         </div>
         <StageStepper
           current={lead.pipelineStage}
           onAdvance={(nextStage) => updateLeadStore(lead.id, { pipelineStage: nextStage })}
         />
-      </div>
+      </section>
     </div>
   )
 }
@@ -606,25 +315,34 @@ function OverviewTab({
 // ============================================================
 // Tab: Digital Audit
 // ============================================================
+
 function DigitalAuditTab({ lead }: { lead: Lead }) {
   const updateLead = useAppStore((s) => s.updateLead)
   const addNotification = useAppStore((s) => s.addNotification)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  useEffect(() => () => abortRef.current?.abort(), [])
 
   const audit = lead.audit
   const report = audit?.auditData?.websiteAudit ?? null
-  const hasWebsite = Boolean(lead.websiteUrl || lead.website)
+  const website = lead.websiteUrl || lead.website || ''
 
-  /**
-   * Re-runs the audit against the live site and folds the fresh row back into
-   * the store, so the drawer updates without a page reload.
-   */
+  const stop = () => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setRunning(false)
+  }
+
+  /** Re-runs the audit on the live site and folds the fresh row into the store. */
   const handleRun = async () => {
     setRunning(true)
     setError(null)
     try {
-      const saved = (await runAudit(lead.id)) as unknown as Record<string, any>
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
+      const saved = (await runAudit(lead.id, controller.signal)) as unknown as Record<string, any>
       const fresh: DigitalAudit = {
         id: saved.id,
         leadId: saved.lead_id ?? lead.id,
@@ -644,7 +362,6 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
         updatedAt: saved.updated_at,
       }
       updateLead(lead.id, { audit: fresh })
-
       const health = fresh.auditData?.websiteHealthScore
       addNotification({
         type: 'lead',
@@ -652,163 +369,65 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
         message:
           health !== null && health !== undefined
             ? `${lead.name}: ${health}/100 (grade ${fresh.auditData?.websiteGrade}).`
-            : `${lead.name}: no reachable website found.`,
+            : `${lead.name}: no working website found.`,
       })
     } catch (err: unknown) {
+      if ((err as Error)?.name === 'AbortError') return // stopped by the user
       setError(err instanceof Error ? err.message : 'The audit could not be completed.')
     } finally {
       setRunning(false)
     }
   }
 
-  const RunButton = (
-    <Button size="sm" variant="outline" onClick={handleRun} disabled={running}>
-      {running ? (
-        <>
-           Auditing website…
-        </>
-      ) : (
-        <>
-           {audit ? 'Re-run audit' : 'Run website audit'}
-        </>
-      )}
-    </Button>
-  )
-
-  if (!audit) {
-    return (
-      <div className="space-y-3">
-        <div className="rounded-xl border-2 border-dashed border-zinc-200 dark:border-zinc-700 px-4 py-10 text-center">
-          
-          <p className="text-sm font-medium text-zinc-400">No audit yet</p>
-          <p className="mx-auto mt-1 max-w-xs text-xs text-zinc-400">
-            {hasWebsite
-              ? 'Run the audit to fetch the live site and score its speed, search visibility, security, mobile experience, accessibility, content and conversion readiness.'
-              : 'No website is on record for this business. The audit will still score its public listing presence.'}
-          </p>
-          <div className="mt-4 flex justify-center">{RunButton}</div>
-          {error && <p className="mt-3 text-xs text-red-500">{error}</p>}
-        </div>
-      </div>
-    )
-  }
-
-  const categoryScores = [
-    { label: 'Website', value: audit.auditData.websiteScore },
-    { label: 'Discoverability', value: audit.auditData.discoverabilityScore },
-    { label: 'Engagement', value: audit.auditData.engagementScore },
-    { label: 'Conversion', value: audit.auditData.conversionScore },
-    { label: 'Information', value: audit.auditData.informationScore },
-  ]
-
-  const detectionItems = [
-    { label: 'Website Presence', status: audit.websiteExists },
-    { label: 'HTTPS / SSL', status: audit.httpsEnabled },
-    { label: 'Mobile Responsive', status: audit.mobileIndicator },
-    { label: 'Online Booking', status: audit.bookingDetected },
-    { label: 'Online Ordering', status: audit.orderingDetected },
-    { label: 'Contact Form', status: audit.contactFormDetected },
-    { label: 'Social Presence', status: audit.socialPresenceDetected },
-  ]
-
   return (
     <div className="space-y-5">
-      {/* Header: overall business presence + re-run */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4">
-          <ScoreGauge score={audit.auditScore} label="Audit Score" color="#0ea5e9" />
-          <div>
-            <p className="text-lg font-black text-zinc-800 dark:text-zinc-100">{audit.auditScore}/100</p>
-            <p className="text-xs text-zinc-500">Overall Digital Presence</p>
-            <p className={cn('mt-1 text-sm font-bold', MATURITY_COLORS[audit.digitalMaturityLevel])}>
-              Level {audit.digitalMaturityLevel} — {MATURITY_LABELS[audit.digitalMaturityLevel]}
-            </p>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold text-(--text-primary)">Website audit</h3>
+          <p className="text-xs text-(--text-muted) max-w-md">
+            {website
+              ? 'Design, mobile, speed, security, SEO, content, enquiries and accessibility — checked on the live site, plus Google’s phone speed test.'
+              : 'No website is on record. Add one in the business details, or run the check to look again.'}
+          </p>
         </div>
-        {RunButton}
+        {running ? (
+          <Button size="sm" variant="outline" onClick={stop} className="shrink-0">Stop</Button>
+        ) : (
+          <Button size="sm" variant={audit ? 'outline' : 'default'} onClick={handleRun} className="shrink-0">
+            {audit ? 'Run again' : 'Run audit'}
+          </Button>
+        )}
       </div>
+
+      {running && (
+        <div className="rounded-md bg-(--surface-raised) px-3 py-3 text-sm text-(--text-secondary) flex items-center gap-3">
+          <span className="h-4 w-4 rounded-full border-2 border-(--primary) border-t-transparent animate-spin shrink-0" />
+          Loading the website and running Google’s phone test. This can take up to a minute.
+        </div>
+      )}
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-300">
-          {error}
-        </p>
+        <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
 
-      {/* The technical website report — the heart of the audit */}
-      {report ? (
-        <>
-          <Separator />
-          <div>
-            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-500">
-               Website technical report
-            </p>
-            <WebsiteAuditReportView report={report} />
-          </div>
-        </>
-      ) : (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 dark:border-amber-900/50 dark:bg-amber-950/20">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
-             No website to audit
-          </p>
-          <p className="mt-1 text-[12px] leading-relaxed text-amber-700/90 dark:text-amber-200/80">
-            This business has no website on record, so only its public listing could be assessed. That gap is
-            itself the opportunity — there is nothing for a customer to find beyond the directory entry.
+      {!audit && !running ? (
+        <div className="rounded-lg border border-dashed border-(--border) px-4 py-10 text-center">
+          <p className="text-sm font-medium text-(--text-primary)">Not audited yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-xs text-(--text-muted)">
+            Run the audit to get a score for each area, every problem with how to fix it, and what to pitch.
           </p>
         </div>
-      )}
-
-      <Separator />
-
-      {/* Legacy presence sub-scores */}
-      <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">Presence Breakdown</p>
-        <div className="space-y-2">
-          {categoryScores.map(({ label, value }) => (
-            <div key={label}>
-              <div className="mb-0.5 flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  
-                  <span className="text-xs text-zinc-600 dark:text-zinc-400">{label}</span>
-                </div>
-                <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{value}/100</span>
-              </div>
-              <Progress value={value} className="h-1.5" />
-            </div>
-          ))}
+      ) : report ? (
+        <WebsiteAuditReportView report={report} />
+      ) : audit ? (
+        <div className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
+          <p className="text-sm font-semibold text-(--text-primary)">No website found</p>
+          <p className="mt-1 text-sm text-(--text-secondary)">
+            The OpenStreetMap listing has no website, and none was found under the business name. Customers who search for{' '}
+            {lead.name} online find nothing beyond the map listing.
+          </p>
         </div>
-      </div>
-
-      <Separator />
-
-      {/* Feature detection */}
-      <div>
-        <p className="mb-3 text-xs font-bold uppercase tracking-wide text-zinc-500">Feature Detection</p>
-        <div className="grid grid-cols-1 gap-2">
-          {detectionItems.map(({ label, status }) => (
-            <div
-              key={label}
-              className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-1.5 dark:bg-zinc-800/50"
-            >
-              <div className="flex items-center gap-2">
-                
-                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
-              </div>
-              {detectionBadge(status)}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {audit.auditData.detectedServices.length > 0 && (
-        <div>
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-zinc-500">Detected Services</p>
-          <div className="flex flex-wrap gap-1.5">
-            {audit.auditData.detectedServices.map((service) => (
-              <Badge key={service} variant="secondary">{service}</Badge>
-            ))}
-          </div>
-        </div>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -1061,22 +680,27 @@ export function LeadDetailPanel() {
   )
 
   const preparedLeadRef = useRef<string | null>(null)
+  const prepAbortRef = useRef<AbortController | null>(null)
 
-  useEffect(() => {
-    if (!lead || preparedLeadRef.current === lead.id) return
-    const alreadyPrepared = !!(lead.outreachBody && lead.proposalContent)
-    if (alreadyPrepared) { preparedLeadRef.current = lead.id; return }
-    preparedLeadRef.current = lead.id
-    updateLeadStore(lead.id, { isPreparing: true })
-    prepareLead(lead.id)
+  /**
+   * Audit + contact details + outreach draft for one business. Stoppable: the
+   * request is cancelled in the browser (the server may still finish and save,
+   * which shows up next time the business is opened).
+   */
+  const startAnalysis = (id: string, force: boolean) => {
+    prepAbortRef.current?.abort()
+    const controller = new AbortController()
+    prepAbortRef.current = controller
+    updateLeadStore(id, { isPreparing: true, lastError: undefined })
+    prepareLead(id, force, controller.signal)
       .then((result) => {
-        updateLeadStore(lead.id, { ...result.lead, isPreparing: false })
+        updateLeadStore(id, { ...result.lead, isPreparing: false })
         if (result.proposalContent) {
           addProposal({
-            id: `ai-${lead.id}`,
-            leadId: lead.id,
+            id: `ai-${id}`,
+            leadId: id,
             workspaceId: '',
-            title: result.proposalTitle || `AI Proposal — ${lead.name}`,
+            title: result.proposalTitle || `Proposal — ${result.lead.name}`,
             content: result.proposalContent,
             status: 'draft',
             createdAt: new Date().toISOString(),
@@ -1086,9 +710,36 @@ export function LeadDetailPanel() {
         if (result.partialError) console.warn('[Prepare] Partial error:', result.partialError)
       })
       .catch((err) => {
+        if ((err as Error)?.name === 'AbortError') return
         console.error('[Prepare] Failed:', err)
-        updateLeadStore(lead.id, { isPreparing: false, lastError: err instanceof Error ? err.message : 'Preparation failed' })
+        updateLeadStore(id, { isPreparing: false, lastError: err instanceof Error ? err.message : 'Analysis failed' })
       })
+      .finally(() => {
+        if (prepAbortRef.current === controller) prepAbortRef.current = null
+      })
+  }
+
+  const stopAnalysis = (id: string) => {
+    prepAbortRef.current?.abort()
+    prepAbortRef.current = null
+    updateLeadStore(id, { isPreparing: false })
+  }
+
+  // First open of a business that has not been analysed yet: start automatically.
+  useEffect(() => {
+    if (!lead || preparedLeadRef.current === lead.id) return
+    preparedLeadRef.current = lead.id
+    if (lead.outreachBody && lead.proposalContent) return
+    startAnalysis(lead.id, false)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lead?.id])
+
+  // Closing the panel or switching business cancels a running analysis.
+  useEffect(() => {
+    const id = lead?.id
+    return () => {
+      if (id && prepAbortRef.current) stopAnalysis(id)
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead?.id])
 
@@ -1099,13 +750,6 @@ export function LeadDetailPanel() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [setSelectedLeadId])
-
-  const runAnalysis = (id: string) => {
-    updateLeadStore(id, { isPreparing: true })
-    prepareLead(id, true)
-      .then((res) => updateLeadStore(id, { ...res.lead, isPreparing: false }))
-      .catch(() => updateLeadStore(id, { isPreparing: false }))
-  }
 
   if (!selectedLeadId) return null
 
@@ -1134,18 +778,16 @@ export function LeadDetailPanel() {
             <>
               <div className="flex items-start justify-between gap-2 mb-3 sm:mb-4">
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="h-11 w-11 rounded-xl bg-(--primary)/10 text-(--primary) flex items-center justify-center text-xl shrink-0 border border-(--primary)/20">
+                  <div className="hidden sm:flex h-11 w-11 rounded-lg bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary) items-center justify-center text-lg font-semibold shrink-0">
                     {(lead.name || '?').charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base sm:text-lg font-semibold text-(--text-primary) truncate">{lead.name}</h2>
-                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md bg-(--primary)/15 text-(--primary)">
+                    <h2 className="text-base sm:text-lg font-semibold text-(--text-primary) leading-snug line-clamp-2">{lead.name}</h2>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+                      <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary) whitespace-nowrap">
                         {getCategoryLabel(lead.category)}
                       </span>
-                    </div>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">{lead.address ? `${lead.address}, ${lead.city}` : lead.city}</p>
+                      <p className="text-xs text-(--text-muted)">{lead.address ? `${lead.address}, ${lead.city}` : lead.city}</p>
                       {lead.opportunityAnalysis && (
                         <span
                           className="text-[10px] font-bold px-2 py-0.5 rounded-full"
@@ -1162,14 +804,19 @@ export function LeadDetailPanel() {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 ml-3">
-                  <Button
-                    size="sm"
-                    onClick={() => runAnalysis(lead.id)}
-                    isLoading={lead.isPreparing}
-                    className="hidden sm:inline-flex text-xs h-9 px-4 gap-1.5 font-semibold bg-(--primary) hover:bg-(--primary-hover) text-[#0F1A14]"
-                  >
-                    <span>Run AI Analysis</span>
-                  </Button>
+                  {lead.isPreparing ? (
+                    <Button size="sm" variant="outline" onClick={() => stopAnalysis(lead.id)} className="h-9 px-3 sm:px-4 text-xs font-semibold">
+                      Stop
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={() => startAnalysis(lead.id, true)}
+                      className="h-9 px-3 sm:px-4 text-xs font-semibold bg-(--primary) hover:bg-(--primary-hover) text-[#0F1A14]"
+                    >
+                      {lead.audit ? 'Analyse again' : 'Analyse'}
+                    </Button>
+                  )}
                   <button
                     onClick={() => setSelectedLeadId(null)}
                     aria-label="Close"
@@ -1180,14 +827,6 @@ export function LeadDetailPanel() {
                   </button>
                 </div>
               </div>
-
-              <Button
-                onClick={() => runAnalysis(lead.id)}
-                isLoading={lead.isPreparing}
-                className="sm:hidden w-full h-11 mb-3 text-sm font-semibold bg-(--primary) hover:bg-(--primary-hover) text-[#0F1A14]"
-              >
-                Run AI Analysis
-              </Button>
 
               {/* Tab Bar */}
               <div className="flex items-center gap-1 p-1 bg-(--surface-raised) rounded-md border border-(--border-subtle) w-full sm:w-fit overflow-x-auto [scrollbar-width:none]">
@@ -1226,9 +865,8 @@ export function LeadDetailPanel() {
                 )}
               </AnimatePresence>
               {lead.lastError && !lead.isPreparing && (
-                <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 rounded-xl px-3 py-2 mb-4 border border-amber-500/20">
-                  
-                  Partial enrichment: {lead.lastError}
+                <div role="alert" className="text-sm text-amber-800 dark:text-amber-300 bg-amber-500/10 rounded-md px-3 py-2 mb-4">
+                  The analysis did not finish: {lead.lastError}
                 </div>
               )}
 
