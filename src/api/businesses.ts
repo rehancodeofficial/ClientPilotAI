@@ -4,7 +4,7 @@
  */
 
 import { apiPost, apiGet } from './client';
-import type { DetectionStatus, DigitalAudit, Lead, ProgressStep } from '@/types';
+import type { DetectionStatus, DigitalAudit, Lead } from '@/types';
 
 export interface DiscoverParams {
   location?: string;
@@ -308,16 +308,8 @@ export function mapDbLeadToLead(db: DbLead): Lead {
  */
 export async function discoverBusinesses(
   params: DiscoverParams,
-  onProgress?: (steps: ProgressStep[]) => void
+  signal?: AbortSignal
 ): Promise<DiscoverResult> {
-  if (onProgress) {
-    onProgress([
-      { id: '1', label: 'Geocoding location...', status: 'active' },
-      { id: '2', label: 'Querying OpenStreetMap / Overpass...', status: 'pending' },
-      { id: '3', label: 'Storing & scoring results...', status: 'pending' },
-    ]);
-  }
-
   const result = await apiPost<{ leads: DbLead[]; geocodedLocation?: unknown; totalFound?: number; message?: string; skippedForLimit?: number }>(
     '/leads/discover',
     {
@@ -326,16 +318,9 @@ export async function discoverBusinesses(
       lng: params.lng,
       categories: params.categories,
       radiusMeters: params.radiusKm * 1000,
-    }
+    },
+    signal
   );
-
-  if (onProgress) {
-    onProgress([
-      { id: '1', label: 'Geocoding location...', status: 'done' },
-      { id: '2', label: 'Querying OpenStreetMap / Overpass...', status: 'done' },
-      { id: '3', label: 'Storing & scoring results...', status: 'done' },
-    ]);
-  }
 
   return {
     leads: (result.leads || []).map(mapDbLeadToLead),

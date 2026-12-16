@@ -25,7 +25,11 @@ const categoryLabels: Record<string, string> = {
 };
 
 export function getCategoryLabel(category: string): string {
-  return categoryLabels[category] || category || 'Business';
+  if (categoryLabels[category]) return categoryLabels[category]
+  if (!category) return 'Business'
+  // Raw OSM values such as "books" or "mobile_phone": make them readable.
+  const words = category.replace(/[_-]+/g, ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 // Returns hex color strings for score colors

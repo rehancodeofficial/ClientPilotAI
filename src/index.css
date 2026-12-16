@@ -671,3 +671,9 @@ html.app-ui button, html.app-ui a, html.app-ui [role="button"] {
     max-height: calc(100dvh - 76px);
   }
 }
+
+/* Find businesses: indeterminate search bar */
+@keyframes findbar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}

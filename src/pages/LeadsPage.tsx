@@ -1,10 +1,24 @@
 import { useEffect, useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Input, Badge, Skeleton, Select } from '@/components/ui'
+import { Input, Skeleton } from '@/components/ui'
+import { ContactChips, contactLevel } from '@/components/leads/ContactChips'
 import { getAllLeads } from '@/lib/apiClient'
 import { useAppStore } from '@/store/useAppStore'
-import type { PipelineStage } from '@/types'
+import type { Lead, PipelineStage } from '@/types'
 import { cn, getCategoryLabel, getScoreColor, getScoreBg, getPipelineLabel, formatDate } from '@/lib/utils'
+
+/** The city as text, or empty when it is stored in a non-Latin script. */
+function englishCity(lead: Lead): string {
+  return /[\u0600-\u06FF\u0750-\u077F]/.test(lead.city || '') ? '' : lead.city || ''
+}
+
+type ContactFilter = 'all' | 'direct' | 'phone' | 'email' | 'none'
+
+const CHIP_BASE = 'shrink-0 whitespace-nowrap h-9 sm:h-8 px-3 rounded-full text-xs font-medium border transition-colors cursor-pointer'
+const chipClass = (on: boolean) =>
+  cn(CHIP_BASE, on
+    ? 'bg-(--text-primary) text-(--surface) border-(--text-primary)'
+    : 'bg-(--surface) text-(--text-secondary) border-(--border-subtle) hover:border-(--border) hover:text-(--text-primary)')
 
 const STAGE_COLORS: Record<PipelineStage, string> = {
   discovery: 'text-indigo-600 bg-indigo-50 border-indigo-200 dark:text-indigo-400 dark:bg-indigo-950 dark:border-indigo-800',
@@ -25,6 +39,7 @@ export function LeadsPage() {
   const [search, setSearch] = useState('')
   const [stageFilter, setStageFilter] = useState<PipelineStage | 'all'>('all')
   const [scoreFilter, setScoreFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all')
+  const [contactFilter, setContactFilter] = useState<ContactFilter>('all')
   const [sortKey, setSortKey] = useState<SortKey>('score')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
@@ -69,12 +84,16 @@ export function LeadsPage() {
     if (scoreFilter === 'high') result = result.filter((l) => l.score >= 80)
     else if (scoreFilter === 'medium') result = result.filter((l) => l.score >= 50 && l.score < 80)
     else if (scoreFilter === 'low') result = result.filter((l) => l.score < 50)
+    if (contactFilter === 'direct') result = result.filter((l) => contactLevel(l) === 'direct')
+    else if (contactFilter === 'phone') result = result.filter((l) => !!(l.phone || l.contactPhone))
+    else if (contactFilter === 'email') result = result.filter((l) => !!l.contactEmail)
+    else if (contactFilter === 'none') result = result.filter((l) => contactLevel(l) === 'none')
 
     result.sort((a, b) => {
       let av: string | number = 0, bv: string | number = 0
       if (sortKey === 'name') { av = a.name; bv = b.name }
       else if (sortKey === 'score') { av = a.score; bv = b.score }
-      else if (sortKey === 'city') { av = a.city; bv = b.city }
+      else if (sortKey === 'city') { av = englishCity(a); bv = englishCity(b) }
       else if (sortKey === 'pipelineStage') { av = a.pipelineStage; bv = b.pipelineStage }
       else if (sortKey === 'discoveredAt') { av = a.discoveredAt; bv = b.discoveredAt }
       if (av < bv) return sortDir === 'asc' ? -1 : 1
@@ -83,7 +102,7 @@ export function LeadsPage() {
     })
 
     return result
-  }, [leads, search, stageFilter, scoreFilter, sortKey, sortDir])
+  }, [leads, search, stageFilter, scoreFilter, contactFilter, sortKey, sortDir])
 
   const SortMark = ({ k }: { k: SortKey }) => {
     if (sortKey !== k) return null
@@ -117,43 +136,53 @@ export function LeadsPage() {
         </span>
       </div>
 
-      {/* Filter bar */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3 items-center">
-        {/* Search */}
-        <div className="relative col-span-2 sm:flex-1 sm:min-w-50 sm:max-w-xs">
-          
-          <Input
-            placeholder="Search businesses, cities..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-11 sm:h-9 text-sm"
-          />
+      {/* Search and filters */}
+      <div className="space-y-3">
+        <Input
+          placeholder="Search by name, area or city"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-11 sm:h-10 text-sm sm:max-w-sm"
+        />
+        <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap pb-1 [scrollbar-width:none]">
+          <span className="text-xs text-(--text-muted) shrink-0">Reach</span>
+          {([
+            ['all', 'Everyone'],
+            ['direct', 'Can contact'],
+            ['phone', 'Has phone'],
+            ['email', 'Has email'],
+            ['none', 'No contact found'],
+          ] as const).map(([value, label]) => (
+            <button key={value} onClick={() => setContactFilter(value)} className={chipClass(contactFilter === value)}>
+              {label}
+            </button>
+          ))}
+          <span className="h-4 w-px bg-(--border-subtle) mx-1 shrink-0" />
+          <span className="text-xs text-(--text-muted) shrink-0">Score</span>
+          {([
+            ['all', 'Any'],
+            ['high', '80+'],
+            ['medium', '50–79'],
+            ['low', 'Under 50'],
+          ] as const).map(([value, label]) => (
+            <button key={value} onClick={() => setScoreFilter(value)} className={chipClass(scoreFilter === value)}>
+              {label}
+            </button>
+          ))}
+          <span className="h-4 w-px bg-(--border-subtle) mx-1 shrink-0" />
+          <span className="text-xs text-(--text-muted) shrink-0">Stage</span>
+          {([
+            ['all', 'All'],
+            ['discovery', 'Discovery'],
+            ['qualified', 'Qualified'],
+            ['contacted', 'Contacted'],
+            ['client', 'Client'],
+          ] as const).map(([value, label]) => (
+            <button key={value} onClick={() => setStageFilter(value)} className={chipClass(stageFilter === value)}>
+              {label}
+            </button>
+          ))}
         </div>
-
-        {/* Stage filter */}
-        <Select
-          value={stageFilter}
-          onChange={(e) => setStageFilter(e.target.value as typeof stageFilter)}
-          className="h-11 sm:h-9 text-sm sm:text-xs w-full sm:w-40"
-        >
-          <option value="all">All stages</option>
-          <option value="discovery">Discovery</option>
-          <option value="qualified">Qualified</option>
-          <option value="contacted">Contacted</option>
-          <option value="client">Client</option>
-        </Select>
-
-        {/* Score filter */}
-        <Select
-          value={scoreFilter}
-          onChange={(e) => setScoreFilter(e.target.value as typeof scoreFilter)}
-          className="h-11 sm:h-9 text-sm sm:text-xs w-full sm:w-40"
-        >
-          <option value="all">All scores</option>
-          <option value="high">High (80+)</option>
-          <option value="medium">Medium (50-79)</option>
-          <option value="low">Low (&lt;50)</option>
-        </Select>
       </div>
 
       {/* Table */}
@@ -182,15 +211,18 @@ export function LeadsPage() {
           )}
           {filtered.map((lead) => (
             <li key={lead.id}>
-              <button
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedLeadId(lead.id)}
-                className="w-full text-left bg-(--surface) border border-(--border-subtle) rounded-lg p-4 active:bg-(--surface-raised) transition-colors"
+                onKeyDown={(e) => e.key === 'Enter' && setSelectedLeadId(lead.id)}
+                className="w-full text-left cursor-pointer bg-(--surface) border border-(--border-subtle) rounded-lg p-4 active:bg-(--surface-raised) transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium text-(--text-primary) truncate">{lead.name}</p>
                     <p className="text-xs text-(--text-muted) mt-0.5 truncate">
-                      {[getCategoryLabel(lead.category), lead.city].filter(Boolean).join(' · ')}
+                      {[getCategoryLabel(lead.category), englishCity(lead)].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   {lead.score > 0 && (
@@ -199,16 +231,16 @@ export function LeadsPage() {
                     </span>
                   )}
                 </div>
+                <div className="mt-3">
+                  <ContactChips lead={lead} compact />
+                </div>
                 <div className="flex items-center gap-2 mt-3 flex-wrap">
                   <span className={cn('text-xs font-medium px-2 py-0.5 rounded border', STAGE_COLORS[lead.pipelineStage])}>
                     {getPipelineLabel(lead.pipelineStage)}
                   </span>
-                  <Badge variant={lead.websiteStatus === 'none' ? 'warning' : lead.websiteStatus === 'outdated' ? 'secondary' : 'muted'}>
-                    {lead.websiteStatus === 'none' ? 'No website' : lead.websiteStatus === 'outdated' ? 'Outdated site' : 'Has website'}
-                  </Badge>
                   <span className="ml-auto text-xs text-(--text-muted) tabular-nums">{formatDate(lead.discoveredAt)}</span>
                 </div>
-              </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -219,18 +251,16 @@ export function LeadsPage() {
               <thead className="border-b border-(--border-subtle) bg-(--surface-raised)">
                 <tr>
                   <ColHeader k="name" label="Business" />
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-(--text-muted) uppercase tracking-wide">Category</th>
-                  <ColHeader k="city" label="City" />
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-(--text-muted) uppercase tracking-wide">Contact</th>
                   <ColHeader k="score" label="Score" />
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-(--text-muted) uppercase tracking-wide">Website</th>
                   <ColHeader k="pipelineStage" label="Stage" />
-                  <ColHeader k="discoveredAt" label="Discovered" />
+                  <ColHeader k="discoveredAt" label="Saved" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-(--border-subtle)">
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="text-center py-12 text-sm text-(--text-muted)">
+                    <td colSpan={5} className="text-center py-12 text-sm text-(--text-muted)">
                       {leads.length === 0 ? 'No real leads found yet. Run discovery to save workspace leads.' : 'No leads match your filters.'}
                     </td>
                   </tr>
@@ -251,23 +281,16 @@ export function LeadsPage() {
                           <p className="font-medium text-(--text-primary) text-sm leading-none">
                             {lead.name}
                           </p>
-                          <p className="text-xs text-(--text-muted) mt-0.5 truncate max-w-[180px]">
-                            {lead.address}
+                          <p className="text-xs text-(--text-muted) mt-1 truncate max-w-72">
+                            {[getCategoryLabel(lead.category), lead.address || englishCity(lead)].filter(Boolean).join(' · ')}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    {/* Category */}
-                    <td className="px-4 py-3">
-                      <span className="text-xs text-(--text-secondary)">
-                        {getCategoryLabel(lead.category)}
-                      </span>
-                    </td>
-
-                    {/* City */}
-                    <td className="px-4 py-3">
-                      <span className="text-xs text-(--text-secondary)">{lead.city}</span>
+                    {/* Contact */}
+                    <td className="px-4 py-3 max-w-md">
+                      <ContactChips lead={lead} compact />
                     </td>
 
                     {/* Score */}
@@ -278,19 +301,6 @@ export function LeadsPage() {
                       )}>
                         {lead.score}
                       </span>
-                    </td>
-
-                    {/* Website status */}
-                    <td className="px-4 py-3">
-                      <Badge variant={lead.websiteStatus === 'none' ? 'warning' : lead.websiteStatus === 'outdated' ? 'secondary' : 'muted'}>
-                        {lead.websiteStatus === 'none' ? (
-                          <> None</>
-                        ) : lead.websiteStatus === 'outdated' ? (
-                          <> Outdated</>
-                        ) : (
-                          <> Active</>
-                        )}
-                      </Badge>
                     </td>
 
                     {/* Stage */}
