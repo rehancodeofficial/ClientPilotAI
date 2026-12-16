@@ -39,11 +39,13 @@ const BROWSER_UA =
 
 const PROBE_TIMEOUT_MS = Number(process.env.WEBSITE_PROBE_TIMEOUT_MS || 6_000);
 const MAX_DOMAIN_PROBES = Number(process.env.WEBSITE_MAX_DOMAIN_PROBES || 10);
-// Off by default: a guessed domain that passes a word match can still belong to
-// someone else (spicy.com for "Spicy Roll Point"), and every later step —
-// audit, contact email, outreach — then targets the wrong business. Only
-// listed (OSM) and Wikidata websites are used unless explicitly enabled.
-const ENABLE_DOMAIN_GUESS = process.env.WEBSITE_DOMAIN_GUESS === 'true';
+// On by default (set WEBSITE_DOMAIN_GUESS=false to turn off). Most businesses
+// have no website tag in OpenStreetMap, so without this a business with a
+// perfectly good site (kababjees.com) showed as having none. A guess still
+// has to pass verifyCandidate — served from the guessed domain itself, every
+// distinctive word on the page, one in the title — and is labelled "likely"
+// (source domain_match) in the app so the user checks it.
+const ENABLE_DOMAIN_GUESS = process.env.WEBSITE_DOMAIN_GUESS !== 'false';
 
 /**
  * Hosts that are somebody else's platform, not the business's own website.
@@ -329,7 +331,10 @@ export const websiteFromWikidata = async (
  */
 export const candidateDomains = (name: string, countryCode?: string | null): string[] => {
   const distinctive = distinctiveTokens(name);
-  if (distinctive.length < 2) return [];
+  // One distinctive word is enough only when it is long and unusual enough to
+  // be a brand ("kababjees", "chaseup"); "spicy" or "royal" is not.
+  if (distinctive.length === 0) return [];
+  if (distinctive.length === 1 && distinctive[0].length < 7) return [];
 
   const joined = distinctive.join('');
   // Three characters identifies nothing; probing it would attach an unrelated
@@ -342,7 +347,9 @@ export const candidateDomains = (name: string, countryCode?: string | null): str
     nameTokens(name).join(''),
     joined,
     distinctive.slice(0, 2).join(''),
-    distinctive[0],
+    // The first word alone only when it is brand-like: spicy.com is not
+    // "Spicy Roll Point", but ginsoy.com is "Ginsoy Extreme Chinese".
+    ...(distinctive[0].length >= 6 ? [distinctive[0]] : []),
     distinctive.join('-'),
   ].filter((stem, index, all) => stem.length >= 4 && stem.length <= 40 && all.indexOf(stem) === index);
 
