@@ -266,7 +266,8 @@ function RectangularMapPanel({
       fillOpacity: 0.05,
     }).addTo(map)
 
-    map.flyTo(center, radius <= 3 ? 14 : radius <= 10 ? 13 : 12, { duration: 1.0 })
+    // Fit the whole search area in view, whatever the radius and map size.
+    map.flyToBounds(bounds, { padding: [28, 28], duration: 0.8 })
   }, [center, radius, locationTitle])
 
   // Update lead markers
@@ -394,6 +395,7 @@ export function LeadDiscoveryPage() {
   const toggleType = (value: string) =>
     setSelectedTypes((current) => (current.includes(value) ? current.filter((v) => v !== value) : [...current, value]))
   const wantsOther = selectedTypes.includes('other')
+  const [hoveredType, setHoveredType] = useState<string | null>(null)
   const [customNicheText, setCustomNicheText] = useState('')
 
   // Results view
@@ -701,7 +703,7 @@ export function LeadDiscoveryPage() {
                 onChange={(e) => setPlaceQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && goToPlace()}
                 list="find-places"
-                placeholder={`Near ${locationText} — type a city, area or address`}
+                placeholder="Type a city, area or address"
                 aria-label="Place to search around"
                 className="h-11 text-sm pr-16"
               />
@@ -775,11 +777,15 @@ export function LeadDiscoveryPage() {
               <button
                 key={niche.value}
                 onClick={() => toggleType(niche.value)}
+                onMouseEnter={() => setHoveredType(niche.label)}
+                onMouseLeave={() => setHoveredType(null)}
+                onFocus={() => setHoveredType(niche.label)}
+                onBlur={() => setHoveredType(null)}
                 aria-pressed={on}
                 aria-label={niche.label}
                 title={niche.label}
                 className={cn(
-                  'group relative shrink-0 h-11 w-11 rounded-xl border flex items-center justify-center transition-colors cursor-pointer',
+                  'shrink-0 h-11 w-11 rounded-xl border flex items-center justify-center transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-(--primary) focus-visible:ring-offset-2 focus-visible:ring-offset-(--surface)',
                   on
                     ? 'bg-(--text-primary) text-(--surface) border-(--text-primary)'
                     : 'bg-(--surface) text-(--text-secondary) border-(--border-subtle) hover:border-(--border) hover:text-(--text-primary)'
@@ -792,7 +798,9 @@ export function LeadDiscoveryPage() {
             )
           })}
           <p className="shrink-0 pl-1 text-sm text-(--text-secondary) whitespace-nowrap">
-            {selectedTypes.length === 0 ? (
+            {hoveredType ? (
+              <span className="font-medium text-(--text-primary)">{hoveredType}</span>
+            ) : selectedTypes.length === 0 ? (
               <span className="text-(--text-muted)">Pick types, or search all</span>
             ) : (
               <>
@@ -842,6 +850,29 @@ export function LeadDiscoveryPage() {
                 <dt className="text-(--text-muted)">What</dt><dd className="truncate">{whatText}</dd>
               </dl>
               <p className="text-xs text-(--text-muted)">Tip: click the map to move the search centre.</p>
+            </div>
+          )}
+
+          {!hasSearched && (
+            <div className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
+              <p className="text-sm font-semibold mb-3">How it works</p>
+              <ol className="space-y-3">
+                {[
+                  ['Find', 'Businesses in the area come from OpenStreetMap.'],
+                  ['Check', 'We look for each one’s website, phone and email, and audit the site.'],
+                  ['Save', 'Keep the ones worth your time. Missing contacts are crossed out.'],
+                  ['Pitch', 'Open a saved business, press Analyse, and send outreach.'],
+                ].map(([title, text], i) => (
+                  <li key={title} className="flex gap-3">
+                    <span className="h-6 w-6 shrink-0 rounded-full bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary) text-xs font-semibold flex items-center justify-center tabular-nums">
+                      {i + 1}
+                    </span>
+                    <p className="text-sm text-(--text-secondary)">
+                      <span className="font-medium text-(--text-primary)">{title}.</span> {text}
+                    </p>
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
 

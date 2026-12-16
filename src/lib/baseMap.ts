@@ -85,35 +85,66 @@ function englishStyle(): Promise<Style> {
   return stylePromise
 }
 
-function hasWebGL(): boolean {
+/** MapLibre 5 draws with WebGL 2; without it the vector map cannot start. */
+function hasWebGL2(): boolean {
   try {
-    const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+    return !!document.createElement('canvas').getContext('webgl2')
   } catch {
     return false
   }
 }
 
-function addRasterFallback(map: L.Map) {
+/**
+ * The plain OpenStreetMap tiles, used only when the vector map cannot run.
+ * Their labels are in the local language, so the map says why it fell back.
+ */
+function addRasterFallback(map: L.Map, reason: string) {
+  console.warn('[map] Using basic map:', reason)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     maxZoom: 19,
   }).addTo(map)
+  const Note = L.Control.extend({
+    onAdd() {
+      const el = L.DomUtil.create('div')
+      el.style.cssText =
+        'max-width:260px;background:rgba(255,255,255,.95);color:#1F2420;font:12px/1.4 system-ui,sans-serif;padding:6px 10px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.2)'
+      el.textContent = `Basic map (local-language labels): ${reason}`
+      L.DomEvent.disableClickPropagation(el)
+      return el
+    },
+  })
+  new Note({ position: 'bottomleft' }).addTo(map)
 }
+
+const isLive = (map: L.Map) => !!(map as unknown as { _container?: HTMLElement })._container?.isConnected
 
 /** Adds the base map to a Leaflet map. Returns once a layer is on the map. */
 export async function addBaseMap(map: L.Map): Promise<void> {
-  if (!hasWebGL()) return addRasterFallback(map)
+  if (!hasWebGL2()) {
+    return addRasterFallback(
+      map,
+      'this browser has WebGL 2 turned off. Turn on hardware acceleration in the browser settings and reload.'
+    )
+  }
+  let style: Style
+  let plugin: typeof import('@maplibre/maplibre-gl-leaflet')
   try {
-    const [style, plugin] = await Promise.all([
-      englishStyle(),
-      import('@maplibre/maplibre-gl-leaflet'),
-      import('maplibre-gl/dist/maplibre-gl.css'),
-    ])
-    if (!(map as unknown as { _container?: HTMLElement })._container?.isConnected) return
+    style = await englishStyle()
+  } catch (err) {
+    if (isLive(map)) addRasterFallback(map, `could not load the English map style from tiles.openfreemap.org (${(err as Error).message}). An ad or tracker blocker may be stopping it.`)
+    return
+  }
+  try {
+    ;[plugin] = await Promise.all([import('@maplibre/maplibre-gl-leaflet'), import('maplibre-gl/dist/maplibre-gl.css')])
+  } catch (err) {
+    if (isLive(map)) addRasterFallback(map, `the map code did not load (${(err as Error).message}). Restart the dev server and reload.`)
+    return
+  }
+  if (!isLive(map)) return
+  try {
     plugin.maplibreGL({ style: style as never }).addTo(map)
   } catch (err) {
-    console.warn('Vector map unavailable, using raster tiles:', err)
-    addRasterFallback(map)
+    addRasterFallback(map, `the vector map could not start (${(err as Error).message}).`)
   }
 }
