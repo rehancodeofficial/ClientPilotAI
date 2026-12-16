@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import { AccountMenu, useSignedInUser } from './AccountMenu'
 
 interface NavItem {
   label: string
@@ -25,6 +26,7 @@ export function PublicNavbar() {
   const [hoveredPath, setHoveredPath] = useState<string | null>(null)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
+  const { signedIn, role } = useSignedInUser()
 
   // Track scroll position for dynamic glassmorphism and compact header transition
   useEffect(() => {
@@ -140,6 +142,10 @@ export function PublicNavbar() {
 
         {/* Desktop Actions (Sign In + Start Free) */}
         <div className="hidden xl:flex items-center gap-3 shrink-0">
+          {signedIn ? (
+            <AccountMenu />
+          ) : (
+          <>
           <Link
             to="/login"
             className="px-3.5 py-1.5 text-xs font-medium text-[#4a4a49] hover:text-graphite-ink hover:bg-black/5 rounded-full transition-all duration-150"
@@ -161,10 +167,16 @@ export function PublicNavbar() {
               <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out" />
             </Link>
           </motion.div>
+          </>
+          )}
         </div>
 
         {/* Tablet & Mobile Right Bar (< xl) */}
         <div className="flex items-center gap-2.5 xl:hidden">
+          {signedIn ? (
+            <AccountMenu />
+          ) : (
+          <>
           {/* Quick Sign In link on tablet */}
           <Link
             to="/login"
@@ -180,6 +192,9 @@ export function PublicNavbar() {
           >
             Start Free
           </Link>
+
+          </>
+          )}
 
           {/* Menu Hamburger / Close Toggle */}
           <motion.button
@@ -293,6 +308,15 @@ export function PublicNavbar() {
                   ))}
                 </div>
 
+                {signedIn ? (
+                  <Link
+                    to={role === 'admin' ? '/app/admin' : '/app'}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-xs font-medium text-white bg-graphite-ink hover:bg-charcoal-body transition-colors"
+                  >
+                    Go to my dashboard
+                  </Link>
+                ) : (
                 <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
                   <Link
                     to="/login"
@@ -310,6 +334,7 @@ export function PublicNavbar() {
                     
                   </Link>
                 </div>
+                )}
               </div>
             </div>
           </motion.div>

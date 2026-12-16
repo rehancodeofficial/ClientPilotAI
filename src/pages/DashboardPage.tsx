@@ -133,12 +133,12 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Next up */}
         <section className="lg:col-span-2 clay-raised rounded-2xl p-5 sm:p-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-start justify-between gap-3 mb-4">
             <div>
               <h2 className="text-lg font-heading font-bold">Ready to pitch</h2>
               <p className="text-xs text-(--text-muted)">Businesses with problems our audit confirmed, not contacted yet.</p>
             </div>
-            <Link to="/app/leads" className="text-xs font-medium text-(--primary) hover:underline">All businesses</Link>
+            <Link to="/app/leads" className="shrink-0 whitespace-nowrap text-xs font-medium text-(--primary) hover:underline">See all</Link>
           </div>
 
           {loading ? (
