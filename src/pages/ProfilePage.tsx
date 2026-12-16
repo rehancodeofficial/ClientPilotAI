@@ -315,21 +315,11 @@ export function ProfilePage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6 text-(--text-primary)">
       {/* Top Banner / Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 clay-raised rounded-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-(--primary-soft) text-(--primary)">
-              {isAdmin ? 'Administrator Account' : 'Member Profile'}
-            </span>
-            <span className="text-xs text-(--text-muted)">
-              Role: <strong className="capitalize text-(--text-primary)">{profile?.role || userRole}</strong>
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-extrabold tracking-tight">
-            Account & Profile Customization
-          </h1>
-          <p className="text-xs sm:text-sm text-(--text-secondary) mt-1">
-            Customize your identity, avatar, contact information, workspace branding, and security credentials.
+          <h2 className="text-xl sm:text-2xl font-heading font-semibold tracking-tight">Your profile</h2>
+          <p className="text-sm text-(--text-secondary) mt-1">
+            Your name, photo and contact details. Outreach emails are signed with this name.
           </p>
         </div>
 
@@ -356,10 +346,10 @@ export function ProfilePage() {
       )}
 
       {/* Main Grid: Form Sections (Left 2 cols) & Account Info / Summary (Right 1 col) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <div className="lg:col-span-2 space-y-6">
           {/* Card 1: Avatar & Personal Identity */}
-          <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl">
+          <Card className="clay-floating p-5 sm:p-6">
             <CardHeader className="p-0 pb-5 border-b border-(--border-subtle)">
               <CardTitle className="text-base sm:text-lg flex items-center gap-2 font-bold text-(--text-primary)">
                 
@@ -573,7 +563,7 @@ export function ProfilePage() {
 
           {/* Card 2: Admin-Exclusive System Controls (Only shown for Admin) */}
           {isAdmin && (
-            <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl bg-(--surface)">
+            <Card className="clay-floating p-5 sm:p-6 bg-(--surface)">
               <CardHeader className="p-0 pb-5 border-b border-(--border-subtle)">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base sm:text-lg flex items-center gap-2 font-bold text-(--text-primary)">
@@ -667,7 +657,7 @@ export function ProfilePage() {
           )}
 
           {/* Card 3: Security & Password */}
-          <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl">
+          <Card className="clay-floating p-5 sm:p-6">
             <CardHeader className="p-0 pb-5 border-b border-(--border-subtle)">
               <CardTitle className="text-base sm:text-lg flex items-center gap-2 font-bold text-(--text-primary)">
                 
@@ -727,7 +717,7 @@ export function ProfilePage() {
 
         {/* Right Sidebar: Account Overview & Details */}
         <div className="space-y-6">
-          <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl">
+          <Card className="clay-floating p-5 sm:p-6">
             <CardHeader className="p-0 pb-4 border-b border-(--border-subtle)">
               <CardTitle className="text-base flex items-center gap-2 font-bold text-(--text-primary)">
                 
@@ -779,7 +769,7 @@ export function ProfilePage() {
           </Card>
 
           {/* Quick Actions Card */}
-          <Card className="clay-floating border-none p-5 sm:p-6 rounded-2xl">
+          <Card className="clay-floating p-5 sm:p-6">
             <CardHeader className="p-0 pb-4 border-b border-(--border-subtle)">
               <CardTitle className="text-base flex items-center gap-2 font-bold text-(--text-primary)">
                 

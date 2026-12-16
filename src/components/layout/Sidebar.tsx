@@ -1,294 +1,198 @@
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
 import { cn } from '@/lib/utils'
+import { Icon, type IconName } from './icons'
 
 // ============================================================
-// Navigation Groups — Overview (Dashboard on top) / Intelligence / Workspace / System
+// Navigation — one flow: find a business on the map → check its website →
+// pitch a fix → track the deal. Shared by the desktop sidebar, the mobile
+// drawer and the header's page title.
 // ============================================================
 
-const overviewGroupUser = {
-  label: 'OVERVIEW',
-  items: [
-    { to: '/app', label: 'Dashboard', end: true },
-  ],
-}
-
-const overviewGroupAdmin = {
-  label: 'OVERVIEW',
-  items: [
-    { to: '/app/admin', label: 'Admin Portal', end: false },
-  ],
-}
-
-// The product is one flow: find a business on the map → check its website →
-// pitch a fix → track the deal. The sidebar follows that order.
-const intelligenceGroup = {
-  label: 'FIND',
-  items: [
-    { to: '/app/discover', label: 'Find businesses', end: false },
-    { to: '/app/leads', label: 'Saved businesses', end: false },
-  ],
-}
-
-const workspaceGroup = {
-  label: 'WIN',
-  items: [
-    { to: '/app/messages', label: 'Outreach', end: false },
-    { to: '/app/proposals', label: 'Proposals', end: false },
-    { to: '/app/pipeline', label: 'Pipeline', end: false },
-  ],
-}
-
-const systemGroupUser = {
-  label: 'SYSTEM',
-  items: [
-    { to: '/app/settings', label: 'Workspace & Team', end: false },
-    { to: '/app/profile', label: 'Profile', end: false },
-  ],
-}
-
-const systemGroupAdmin = {
-  label: 'SYSTEM',
-  items: [
-    { to: '/app/settings', label: 'Workspace & Team', end: false },
-    { to: '/app/profile', label: 'Profile', end: false },
-  ],
-}
-
-// ============================================================
-// NavGroup Component
-// ============================================================
-function NavGroup({
-  label,
-  items,
-  collapsed,
-  location,
-}: {
+export interface NavItem {
+  to: string
   label: string
-  items: { to: string; label: string;  end: boolean }[]
-  collapsed: boolean
-  location: { pathname: string }
-}) {
-  if (items.length === 0) return null
+  icon: IconName
+  end?: boolean
+}
+
+export interface NavSection {
+  label: string
+  items: NavItem[]
+}
+
+export function navSections(isAdmin: boolean): NavSection[] {
+  return [
+    {
+      label: 'Overview',
+      items: isAdmin
+        ? [{ to: '/app/admin', label: 'Admin portal', icon: 'shield' }]
+        : [{ to: '/app', label: 'Dashboard', icon: 'dashboard', end: true }],
+    },
+    {
+      label: 'Find',
+      items: [
+        { to: '/app/discover', label: 'Find businesses', icon: 'map' },
+        { to: '/app/leads', label: 'Saved businesses', icon: 'bookmark' },
+      ],
+    },
+    {
+      label: 'Win',
+      items: [
+        { to: '/app/messages', label: 'Outreach', icon: 'send' },
+        { to: '/app/proposals', label: 'Proposals', icon: 'file' },
+        { to: '/app/pipeline', label: 'Pipeline', icon: 'pipeline' },
+      ],
+    },
+    {
+      label: 'Account',
+      items: [
+        { to: '/app/settings', label: 'Workspace & team', icon: 'users' },
+        { to: '/app/profile', label: 'Profile', icon: 'user' },
+      ],
+    },
+  ]
+}
+
+/** The nav item that matches a path, for the header's page title. */
+export function activeNavItem(pathname: string, isAdmin: boolean): NavItem | undefined {
+  const items = navSections(isAdmin).flatMap((s) => s.items)
+  return items.find((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to)))
+}
+
+function Brand({ collapsed }: { collapsed?: boolean }) {
   return (
-    <div className="mb-1">
-      <AnimatePresence>
-        {!collapsed && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.1 }}
-            className="text-[9px] font-bold text-(--text-secondary) tracking-widest uppercase px-3 pt-3 pb-1"
-          >
-            {label}
-          </motion.p>
-        )}
-      </AnimatePresence>
-      <div className="space-y-0.5">
-        {items.map(({ to, label: itemLabel, end }) => {
-          const isActive = end ? location.pathname === to : location.pathname.startsWith(to)
-          return (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={cn(
-                'flex items-center font-bold text-[13px] transition-all relative overflow-hidden',
-                collapsed ? 'justify-center w-11 h-11 mx-auto rounded-xl px-0' : 'gap-3 px-3.5 py-2.5 rounded-xl',
-                isActive
-                  ? 'clay-raised bg-(--primary) text-[#101010] shadow-sm'
-                  : 'text-(--text-secondary) hover:bg-(--surface-hover) hover:text-(--text-primary)'
-              )}
-              title={collapsed ? itemLabel : undefined}
-            >
-              {isActive && !collapsed && (
-                <div className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#101010]" />
-              )}
-              
-              <AnimatePresence>
-                {!collapsed && (
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.1 }}
-                    className="truncate"
-                  >
-                    {itemLabel}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </NavLink>
-          )
-        })}
-      </div>
-    </div>
+    <NavLink to="/app" className="flex items-center gap-2.5 min-w-0">
+      <img src="/logo.png" alt="ClientPilot AI" className="h-8 w-8 rounded-md shrink-0 object-cover" />
+      {!collapsed && (
+        <span className="text-[15px] font-semibold text-(--text-primary) whitespace-nowrap">
+          ClientPilot <span className="text-(--primary-deep) dark:text-(--primary)">AI</span>
+        </span>
+      )}
+    </NavLink>
   )
 }
 
-// ============================================================
-// Sidebar
-// ============================================================
-export function Sidebar() {
-  const navigate = useNavigate()
-  const collapsed = useAppStore((s) => s.sidebarCollapsed)
-  const toggle = useAppStore((s) => s.toggleSidebar)
-  const userRole = useAppStore((s) => s.userRole)
-  const userEmail = useAppStore((s) => s.userEmail)
-  const avatarUrl = useAppStore((s) => s.avatarUrl)
+/** The list of links, used as-is by the desktop sidebar and the mobile drawer. */
+export function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const location = useLocation()
-
-  const accountName = userEmail ? userEmail.split('@')[0] : 'Member'
-  const initials = (userEmail ? userEmail.replace(/[^a-zA-Z]/g, '') : 'WA')
-    .slice(0, 2)
-    .toUpperCase() || 'WA'
-
-  const overviewGroup = userRole === 'admin' ? overviewGroupAdmin : overviewGroupUser
-  const systemGroup = userRole === 'admin' ? systemGroupAdmin : systemGroupUser
+  const isAdmin = useAppStore((s) => s.userRole) === 'admin'
 
   return (
-    <motion.div className="py-4 pl-4 h-screen"
-      animate={{ width: collapsed ? 80 + 16 : 280 + 16 }}
-      transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
-    >
-      <motion.aside
-        className="clay-sidebar h-full flex flex-col overflow-hidden relative z-20 rounded-3xl"
-      >
-        {/* Logo / Brand & Shrink Toggle */}
-        <div className={cn(
-          "h-16 flex items-center shrink-0 border-b border-(--border-subtle) transition-all",
-          collapsed ? "justify-center px-2" : "justify-between px-4"
-        )}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              onClick={() => collapsed && toggle()}
-              className={cn("flex items-center gap-2.5 focus:outline-none text-left bg-transparent border-none p-0", collapsed && "cursor-pointer")}
-              title={collapsed ? "Click to expand sidebar" : undefined}
-            >
-              <img
-                src="/logo.png"
-                alt="ClientPilot AI"
-                className="h-8 w-8 rounded-md shrink-0 object-cover"
-              />
-              <AnimatePresence>
-                {!collapsed && (
-                  <motion.div
-                    initial={{ opacity: 0, x: -6 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -6 }}
-                    transition={{ duration: 0.15 }}
-                    className="min-w-0"
+    <nav aria-label="Main" className="flex flex-col gap-5">
+      {navSections(isAdmin).map((section) => (
+        <div key={section.label}>
+          {collapsed ? (
+            <div className="mx-auto mb-2 h-px w-6 bg-(--border-subtle) first:hidden" />
+          ) : (
+            <p className="px-3 mb-1.5 text-[11px] font-medium uppercase tracking-wider text-(--text-muted)">
+              {section.label}
+            </p>
+          )}
+          <ul className="flex flex-col gap-0.5">
+            {section.items.map((item) => {
+              const active = item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)
+              return (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    onClick={onNavigate}
+                    title={collapsed ? item.label : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'group relative flex items-center rounded-md text-sm transition-colors',
+                      collapsed ? 'h-10 w-10 mx-auto justify-center' : 'h-10 gap-3 px-3',
+                      active
+                        ? 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary) font-medium'
+                        : 'text-(--text-secondary) hover:bg-(--surface-raised) hover:text-(--text-primary)'
+                    )}
                   >
-                    <p className="text-[15px] font-bold text-(--text-primary) leading-none whitespace-nowrap">
-                      ClientPilot<span className="text-(--primary) ml-1 font-black">AI</span>
-                    </p>
-                    <p className="text-[10px] text-(--text-secondary) leading-none mt-1 whitespace-nowrap font-mono tracking-widest uppercase">
-                      Intelligence Platform
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </button>
-          </div>
-
-          {!collapsed && (
-            <button
-              onClick={toggle}
-              className="p-1.5 rounded-lg clay-inset hover:bg-(--surface-hover) text-(--text-secondary) hover:text-(--text-primary) transition-all cursor-pointer shrink-0"
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
-            >
-              <span className="text-[11px] font-semibold px-1">Hide</span>
-            </button>
-          )}
+                    {active && !collapsed && (
+                      <span className="absolute left-0 top-2 bottom-2 w-0.75 rounded-r bg-(--primary)" aria-hidden />
+                    )}
+                    <Icon name={item.icon} className="shrink-0" />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </NavLink>
+                </li>
+              )
+            })}
+          </ul>
         </div>
+      ))}
+    </nav>
+  )
+}
 
-        {/* Person Profile Header at top of sidebar */}
-        <div
-          onClick={() => navigate('/app/profile')}
+/** Desktop sidebar (≥1024px). Below that the header's menu button opens the drawer. */
+export function Sidebar() {
+  const collapsed = useAppStore((s) => s.sidebarCollapsed)
+  const toggle = useAppStore((s) => s.toggleSidebar)
+
+  return (
+    <aside
+      className={cn(
+        'hidden lg:flex flex-col shrink-0 h-screen bg-(--surface) border-r border-(--border-subtle) transition-[width] duration-200',
+        collapsed ? 'w-18' : 'w-62'
+      )}
+    >
+      <div className={cn('h-16 shrink-0 flex items-center border-b border-(--border-subtle)', collapsed ? 'justify-center' : 'px-5')}>
+        <Brand collapsed={collapsed} />
+      </div>
+
+      <div className={cn('flex-1 overflow-y-auto py-5', collapsed ? 'px-2' : 'px-3')}>
+        <NavList collapsed={collapsed} />
+      </div>
+
+      <div className="shrink-0 border-t border-(--border-subtle) p-3">
+        <button
+          onClick={toggle}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className={cn(
-            "mt-3 mb-1 rounded-2xl clay-inset cursor-pointer hover:bg-(--surface-hover) transition-all flex items-center group",
-            collapsed ? "mx-auto w-11 h-11 justify-center p-0" : "mx-3 p-2 gap-2.5"
+            'flex items-center h-9 rounded-md text-sm text-(--text-muted) hover:text-(--text-primary) hover:bg-(--surface-raised) transition-colors cursor-pointer',
+            collapsed ? 'w-10 mx-auto justify-center' : 'w-full gap-3 px-3'
           )}
-          title="Profile & Account Settings"
         >
-          <div className="relative shrink-0">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={accountName}
-                className="h-10 w-10 rounded-xl object-cover border-1.5 border-(--primary) shadow-sm"
-                onError={(e) => {
-                  const t = e.currentTarget
-                  t.style.display = 'none'
-                  const fallback = t.nextElementSibling as HTMLElement
-                  if (fallback) fallback.style.display = 'flex'
-                }}
-              />
-            ) : (
-              <div className="h-10 w-10 rounded-xl clay-raised flex items-center justify-center text-(--primary) font-black text-sm border border-(--primary)/30">
-                {initials}
-              </div>
-            )}
-            <div
-              style={{ display: 'none' }}
-              className="h-10 w-10 rounded-xl clay-raised items-center justify-center text-(--primary) font-black text-sm border border-(--primary)/30"
-            >
-              {initials}
-            </div>
-            {/* Active live indicator */}
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-(--primary) opacity-75" />
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-(--primary) border-2 border-(--surface)" />
-            </span>
-          </div>
+          <Icon name="chevronLeft" className={cn('shrink-0 transition-transform', collapsed && 'rotate-180')} />
+          {!collapsed && <span>Collapse</span>}
+        </button>
+      </div>
+    </aside>
+  )
+}
 
-          <AnimatePresence>
-            {!collapsed && (
-              <motion.div
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -6 }}
-                className="min-w-0 flex-1"
-              >
-                <p className="text-[13px] font-bold text-(--text-primary) leading-snug truncate group-hover:text-(--primary) transition-colors">
-                  {accountName}
-                </p>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-[9px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-(--primary-soft) text-(--primary)">
-                    {userRole === 'admin' ? 'Administrator' : 'Member'}
-                  </span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Nav groups */}
-        <nav className="flex-1 overflow-y-auto py-2 px-3">
-          <NavGroup label={overviewGroup.label} items={overviewGroup.items} collapsed={collapsed} location={location} />
-          <NavGroup label={intelligenceGroup.label} items={intelligenceGroup.items} collapsed={collapsed} location={location} />
-          <NavGroup label={workspaceGroup.label} items={workspaceGroup.items} collapsed={collapsed} location={location} />
-          <NavGroup label={systemGroup.label} items={systemGroup.items} collapsed={collapsed} location={location} />
-        </nav>
-
-        {/* Bottom Expand / Collapse Toggle Button */}
-        <div className="p-2 border-t border-(--border-subtle) mt-auto shrink-0">
+/** Slide-out navigation for phones and tablets. */
+export function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <div className={cn('lg:hidden fixed inset-0 z-1000', open ? 'pointer-events-auto' : 'pointer-events-none')} aria-hidden={!open}>
+      <div
+        onClick={onClose}
+        className={cn('absolute inset-0 bg-black/40 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0')}
+      />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation"
+        className={cn(
+          'absolute inset-y-0 left-0 w-[min(18rem,85vw)] flex flex-col bg-(--surface) border-r border-(--border-subtle) shadow-xl transition-transform duration-200 ease-out',
+          open ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
+        <div className="h-14 shrink-0 flex items-center justify-between pl-4 pr-2 border-b border-(--border-subtle)">
+          <Brand />
           <button
-            onClick={toggle}
-            className={cn(
-              "w-full flex items-center rounded-xl py-2 text-xs font-semibold text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--surface-hover) transition-all cursor-pointer",
-              collapsed ? "justify-center" : "justify-between px-3"
-            )}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={onClose}
+            aria-label="Close menu"
+            className="h-11 w-11 flex items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--surface-raised)"
           >
-            <span className="text-[11px] font-medium tracking-wide">{collapsed ? 'Open' : 'Collapse sidebar'}</span>
+            <Icon name="close" size={20} />
           </button>
         </div>
-      </motion.aside>
-    </motion.div>
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          <NavList onNavigate={onClose} />
+        </div>
+      </aside>
+    </div>
   )
 }

@@ -1,3 +1,4 @@
+import { Icon } from './icons'
 import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import type { Notification, NotificationType } from '@/types'
@@ -106,9 +107,9 @@ export function NotificationBell() {
         aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`relative h-10 w-10 flex items-center justify-center clay-raised text-(--text-secondary) hover:text-(--text-primary) transition-colors ${open ? 'notif-bell--active' : ''}`}
+        className={`relative h-11 w-11 lg:h-10 lg:w-10 flex items-center justify-center rounded-md text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--surface-raised) transition-colors cursor-pointer ${open ? 'notif-bell--active' : ''}`}
       >
-        
+        <Icon name="bell" size={20} />
         {unreadCount > 0 && (
           <span className="notif-badge" aria-label={`${unreadCount} unread`}>
             {unreadCount > 9 ? '9+' : unreadCount}

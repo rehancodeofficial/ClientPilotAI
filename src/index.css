@@ -626,3 +626,72 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   padding: 2px 8px;
   border-radius: 999px;
 }
+
+/* ============================================================
+   SIGNED-IN APP — flat, quiet surfaces
+   AppShell puts .app-ui on <html>, so these tokens reach every page,
+   drawer and modal of the app while the marketing site keeps its own.
+   html.app-ui outranks :root and .dark.
+   ============================================================ */
+html.app-ui {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+
+  --shadow-clay-raised: none;
+  --shadow-clay-raised-hover: none;
+  --shadow-clay-inset: none;
+  --shadow-clay-floating: 0 12px 32px -12px rgba(15, 26, 20, 0.22);
+  --shadow-clay-focus-ring: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent);
+  --gradient-clay-primary: none;
+}
+
+html.app-ui .clay-raised {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+html.app-ui .clay-floating { border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); }
+html.app-ui .clay-inset {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+}
+html.app-ui .clay-inset:focus-within { border-color: var(--primary); }
+html.app-ui .clay-btn-primary {
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  color: #0F1A14;
+  transition: background-color 150ms ease;
+}
+html.app-ui .clay-btn-primary:hover,
+html.app-ui .clay-btn-primary:active { transform: none; }
+html.app-ui .clay-row:hover { transform: none; }
+html.app-ui .rounded-\[200px\] { border-radius: 999px; }
+
+/* Lift-on-hover effects read as decoration in a work tool. */
+html.app-ui main [class*="hover:-translate-y"]:hover { --tw-translate-y: 0; }
+
+/* Touch: no 300ms delay, no grey flash, inputs at 16px so iOS does not zoom. */
+html.app-ui button, html.app-ui a, html.app-ui [role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 767px) {
+  html.app-ui input, html.app-ui select, html.app-ui textarea { font-size: 16px; }
+}
+
+/* Notification dropdown becomes a full-width sheet on phones. */
+@media (max-width: 639px) {
+  html.app-ui .notif-panel {
+    position: fixed;
+    top: 60px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: calc(100dvh - 76px);
+  }
+}

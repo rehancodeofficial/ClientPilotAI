@@ -1,3 +1,4 @@
+import { Icon } from '@/components/layout/icons'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -1187,19 +1188,26 @@ export function LeadDetailPanel() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [setSelectedLeadId])
 
+  const runAnalysis = (id: string) => {
+    updateLeadStore(id, { isPreparing: true })
+    prepareLead(id, true)
+      .then((res) => updateLeadStore(id, { ...res.lead, isPreparing: false }))
+      .catch(() => updateLeadStore(id, { isPreparing: false }))
+  }
+
   if (!selectedLeadId) return null
 
   return (
     <div
-      className="fixed inset-0 z-1100 bg-black/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-1100 bg-black/50 flex items-stretch sm:items-center justify-center p-0 sm:p-6 overflow-y-auto"
       onClick={() => setSelectedLeadId(null)}
     >
       <div
-        className="relative w-full max-w-5xl my-auto bg-white dark:bg-[#141714] text-(--text-primary) rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-5xl sm:my-auto bg-(--surface) text-(--text-primary) rounded-none sm:rounded-lg sm:border border-(--border-subtle) shadow-2xl overflow-hidden flex flex-col h-dvh sm:h-auto max-h-dvh sm:max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-white/95 dark:bg-[#141714]/95 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 px-6 py-4">
+        <div className="sticky top-0 z-10 bg-(--surface) border-b border-(--border-subtle) px-4 sm:px-6 py-3 sm:py-4">
           {!lead ? (
             <div className="flex items-center justify-between">
               <div className="space-y-2"><Skeleton className="h-5 w-48" /><Skeleton className="h-4 w-32" /></div>
@@ -1212,14 +1220,14 @@ export function LeadDetailPanel() {
             </div>
           ) : (
             <>
-              <div className="flex items-start justify-between mb-4">
+              <div className="flex items-start justify-between gap-2 mb-3 sm:mb-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="h-11 w-11 rounded-xl bg-(--primary)/10 text-(--primary) flex items-center justify-center text-xl shrink-0 border border-(--primary)/20">
                     {(lead.name || '?').charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 truncate">{lead.name}</h2>
+                      <h2 className="text-base sm:text-lg font-semibold text-(--text-primary) truncate">{lead.name}</h2>
                       <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md bg-(--primary)/15 text-(--primary)">
                         {getCategoryLabel(lead.category)}
                       </span>
@@ -1244,38 +1252,42 @@ export function LeadDetailPanel() {
                 <div className="flex items-center gap-2 shrink-0 ml-3">
                   <Button
                     size="sm"
-                    onClick={() => {
-                      updateLeadStore(lead.id, { isPreparing: true })
-                      prepareLead(lead.id, true).then((res) => {
-                        updateLeadStore(lead.id, { ...res.lead, isPreparing: false })
-                      }).catch(() => updateLeadStore(lead.id, { isPreparing: false }))
-                    }}
+                    onClick={() => runAnalysis(lead.id)}
                     isLoading={lead.isPreparing}
-                    className="text-xs h-9 px-4 gap-1.5 shadow-sm font-bold bg-(--primary) hover:bg-(--primary-hover) text-white"
+                    className="hidden sm:inline-flex text-xs h-9 px-4 gap-1.5 font-semibold bg-(--primary) hover:bg-(--primary-hover) text-[#0F1A14]"
                   >
-                    
                     <span>Run AI Analysis</span>
                   </Button>
                   <button
                     onClick={() => setSelectedLeadId(null)}
-                    className="h-9 px-3 flex items-center justify-center rounded-xl text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors shrink-0 cursor-pointer"
+                    aria-label="Close"
+                    className="h-10 w-10 sm:w-auto sm:px-3 -mr-1 sm:mr-0 flex items-center justify-center rounded-md text-xs font-medium hover:bg-(--surface-raised) text-(--text-secondary) hover:text-(--text-primary) transition-colors shrink-0 cursor-pointer"
                   >
-                    Close
+                    <Icon name="close" size={20} className="sm:hidden" />
+                    <span className="hidden sm:inline">Close</span>
                   </button>
                 </div>
               </div>
 
+              <Button
+                onClick={() => runAnalysis(lead.id)}
+                isLoading={lead.isPreparing}
+                className="sm:hidden w-full h-11 mb-3 text-sm font-semibold bg-(--primary) hover:bg-(--primary-hover) text-[#0F1A14]"
+              >
+                Run AI Analysis
+              </Button>
+
               {/* Tab Bar */}
-              <div className="flex items-center gap-1.5 p-1 bg-zinc-100 dark:bg-white/5 rounded-xl border border-zinc-200/60 dark:border-white/5 w-fit">
+              <div className="flex items-center gap-1 p-1 bg-(--surface-raised) rounded-md border border-(--border-subtle) w-full sm:w-fit overflow-x-auto [scrollbar-width:none]">
                 {TABS.map(({ id, label }) => (
                   <button
                     key={id}
                     onClick={() => setActiveTab(id)}
                     className={cn(
-                      'flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer',
+                      'flex items-center gap-2 px-3.5 h-9 rounded text-xs font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer',
                       activeTab === id
-                        ? 'bg-(--primary) text-white shadow-sm'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-white/5'
+                        ? 'bg-(--surface) text-(--text-primary) border border-(--border-subtle)'
+                        : 'text-(--text-secondary) hover:text-(--text-primary)'
                     )}
                   >
                     
@@ -1288,7 +1300,7 @@ export function LeadDetailPanel() {
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {!lead ? (
             <div className="space-y-4">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
           ) : (

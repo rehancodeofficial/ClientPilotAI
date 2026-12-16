@@ -93,7 +93,7 @@ export function LeadsPage() {
   const ColHeader = ({ k, label }: { k: SortKey; label: string }) => (
     <th
       onClick={() => handleSort(k)}
-      className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-300 select-none"
+      className="text-left px-4 py-3 text-xs font-semibold text-(--text-muted) uppercase tracking-wide cursor-pointer hover:text-(--text-primary) select-none"
     >
       <div className="flex items-center gap-1.5">
         {label}
@@ -103,30 +103,30 @@ export function LeadsPage() {
   )
 
   return (
-    <div className="p-6 space-y-5 w-full">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 w-full max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Leads</h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-            All discovered leads · Click any row to view details
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-semibold text-(--text-primary)">Saved businesses</h2>
+          <p className="text-sm text-(--text-secondary) mt-0.5">
+            Every business you saved from the map. Open one to check its website and pitch.
           </p>
         </div>
-        <span className="text-xs font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 px-2 py-1 rounded-md">
-          {filtered.length} / {leads.length}
+        <span className="shrink-0 text-xs tabular-nums bg-(--surface) border border-(--border-subtle) text-(--text-secondary) px-2 py-1 rounded-md">
+          {filtered.length} of {leads.length}
         </span>
       </div>
 
       {/* Filter bar */}
-      <div className="flex flex-wrap gap-3 items-center">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3 items-center">
         {/* Search */}
-        <div className="relative flex-1 min-w-[200px] max-w-xs">
+        <div className="relative col-span-2 sm:flex-1 sm:min-w-50 sm:max-w-xs">
           
           <Input
             placeholder="Search businesses, cities..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 h-8 text-sm"
+            className="h-11 sm:h-9 text-sm"
           />
         </div>
 
@@ -134,9 +134,9 @@ export function LeadsPage() {
         <Select
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value as typeof stageFilter)}
-          className="h-8 text-xs w-36"
+          className="h-11 sm:h-9 text-sm sm:text-xs w-full sm:w-40"
         >
-          <option value="all">All Stages</option>
+          <option value="all">All stages</option>
           <option value="discovery">Discovery</option>
           <option value="qualified">Qualified</option>
           <option value="contacted">Contacted</option>
@@ -147,9 +147,9 @@ export function LeadsPage() {
         <Select
           value={scoreFilter}
           onChange={(e) => setScoreFilter(e.target.value as typeof scoreFilter)}
-          className="h-8 text-xs w-36"
+          className="h-11 sm:h-9 text-sm sm:text-xs w-full sm:w-40"
         >
-          <option value="all">All Scores</option>
+          <option value="all">All scores</option>
           <option value="high">High (80+)</option>
           <option value="medium">Medium (50-79)</option>
           <option value="low">Low (&lt;50)</option>
@@ -162,34 +162,75 @@ export function LeadsPage() {
           {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}
         </div>
       ) : error ? (
-        <div className="bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/60 rounded-lg p-8 text-center shadow-sm">
-          <p className="text-sm font-semibold text-red-600 dark:text-red-400">Real leads data unavailable</p>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-2 max-w-xl mx-auto">
+        <div className="bg-(--surface) border border-red-200 dark:border-red-900/60 rounded-lg p-8 text-center">
+          <p className="text-sm font-semibold text-red-600 dark:text-red-400">Could not load your saved businesses</p>
+          <p className="text-sm text-(--text-muted) mt-2 max-w-xl mx-auto">
             {error}
           </p>
-          <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-3">
-            Sign in with a real Supabase account and make sure the backend API is running to view workspace leads.
+          <p className="text-xs text-(--text-muted) mt-3">
+            Please refresh, or sign in again.
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden shadow-sm">
+        <>
+        {/* Phones: one card per business */}
+        <ul className="md:hidden space-y-2.5">
+          {filtered.length === 0 && (
+            <li className="text-center py-12 text-sm text-(--text-muted) bg-(--surface) border border-(--border-subtle) rounded-lg">
+              {leads.length === 0 ? 'No saved businesses yet. Find some on the map.' : 'No businesses match your filters.'}
+            </li>
+          )}
+          {filtered.map((lead) => (
+            <li key={lead.id}>
+              <button
+                onClick={() => setSelectedLeadId(lead.id)}
+                className="w-full text-left bg-(--surface) border border-(--border-subtle) rounded-lg p-4 active:bg-(--surface-raised) transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-(--text-primary) truncate">{lead.name}</p>
+                    <p className="text-xs text-(--text-muted) mt-0.5 truncate">
+                      {[getCategoryLabel(lead.category), lead.city].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                  {lead.score > 0 && (
+                    <span className={cn('shrink-0 text-sm font-bold tabular-nums px-2 py-0.5 rounded border', getScoreBg(lead.score), getScoreColor(lead.score))}>
+                      {lead.score}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 mt-3 flex-wrap">
+                  <span className={cn('text-xs font-medium px-2 py-0.5 rounded border', STAGE_COLORS[lead.pipelineStage])}>
+                    {getPipelineLabel(lead.pipelineStage)}
+                  </span>
+                  <Badge variant={lead.websiteStatus === 'none' ? 'warning' : lead.websiteStatus === 'outdated' ? 'secondary' : 'muted'}>
+                    {lead.websiteStatus === 'none' ? 'No website' : lead.websiteStatus === 'outdated' ? 'Outdated site' : 'Has website'}
+                  </Badge>
+                  <span className="ml-auto text-xs text-(--text-muted) tabular-nums">{formatDate(lead.discoveredAt)}</span>
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="hidden md:block bg-(--surface) border border-(--border-subtle) rounded-lg overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950">
+              <thead className="border-b border-(--border-subtle) bg-(--surface-raised)">
                 <tr>
                   <ColHeader k="name" label="Business" />
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">Category</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-(--text-muted) uppercase tracking-wide">Category</th>
                   <ColHeader k="city" label="City" />
                   <ColHeader k="score" label="Score" />
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">Website</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-(--text-muted) uppercase tracking-wide">Website</th>
                   <ColHeader k="pipelineStage" label="Stage" />
                   <ColHeader k="discoveredAt" label="Discovered" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <tbody className="divide-y divide-(--border-subtle)">
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="text-center py-12 text-sm text-zinc-400 dark:text-zinc-500">
+                    <td colSpan={7} className="text-center py-12 text-sm text-(--text-muted)">
                       {leads.length === 0 ? 'No real leads found yet. Run discovery to save workspace leads.' : 'No leads match your filters.'}
                     </td>
                   </tr>
@@ -201,16 +242,16 @@ export function LeadsPage() {
                     animate={{ opacity: 1 }}
                     transition={{ delay: i * 0.02 }}
                     onClick={() => setSelectedLeadId(lead.id)}
-                    className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer transition-colors"
+                    className="hover:bg-(--surface-raised) cursor-pointer transition-colors"
                   >
                     {/* Name */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <div>
-                          <p className="font-medium text-zinc-900 dark:text-zinc-100 text-sm leading-none">
+                          <p className="font-medium text-(--text-primary) text-sm leading-none">
                             {lead.name}
                           </p>
-                          <p className="text-xs text-zinc-400 mt-0.5 truncate max-w-[180px]">
+                          <p className="text-xs text-(--text-muted) mt-0.5 truncate max-w-[180px]">
                             {lead.address}
                           </p>
                         </div>
@@ -219,14 +260,14 @@ export function LeadsPage() {
 
                     {/* Category */}
                     <td className="px-4 py-3">
-                      <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                      <span className="text-xs text-(--text-secondary)">
                         {getCategoryLabel(lead.category)}
                       </span>
                     </td>
 
                     {/* City */}
                     <td className="px-4 py-3">
-                      <span className="text-xs text-zinc-600 dark:text-zinc-400">{lead.city}</span>
+                      <span className="text-xs text-(--text-secondary)">{lead.city}</span>
                     </td>
 
                     {/* Score */}
@@ -264,7 +305,7 @@ export function LeadsPage() {
 
                     {/* Discovered */}
                     <td className="px-4 py-3">
-                      <span className="text-xs text-zinc-400 dark:text-zinc-500 font-mono">
+                      <span className="text-xs text-(--text-muted) font-mono">
                         {formatDate(lead.discoveredAt)}
                       </span>
                     </td>
@@ -275,12 +316,13 @@ export function LeadsPage() {
           </div>
 
           {/* Table footer */}
-          <div className="px-4 py-2.5 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950">
-            <p className="text-xs text-zinc-400 dark:text-zinc-500">
-              Showing {filtered.length} of {leads.length} leads
+          <div className="px-4 py-2.5 border-t border-(--border-subtle) bg-(--surface-raised)">
+            <p className="text-xs text-(--text-muted)">
+              Showing {filtered.length} of {leads.length} businesses
             </p>
           </div>
         </div>
+        </>
       )}
     </div>
   )

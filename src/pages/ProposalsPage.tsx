@@ -189,7 +189,7 @@ function KanbanColumn({
       onDragOver={onDragOver}
       onDrop={(e) => onDrop(e, status)}
       className={cn(
-        "flex flex-col min-w-65 max-w-70 flex-1 rounded-xl p-2 transition-colors duration-150",
+        "flex flex-col min-w-[82vw] max-w-[82vw] sm:min-w-65 sm:max-w-70 flex-1 snap-start rounded-xl p-2 transition-colors duration-150",
         isDraggedOver ? "bg-zinc-100/80 dark:bg-zinc-800/40" : "bg-transparent"
       )}
     >
@@ -388,7 +388,7 @@ export function ProposalsPage() {
         </div>
         <div className="flex gap-4 overflow-x-auto pb-4">
           {STATUSES.map((s) => (
-            <div key={s} className="min-w-65 space-y-3 flex-1">
+            <div key={s} className="min-w-[82vw] sm:min-w-65 space-y-3 flex-1">
               <Skeleton className="h-10 w-full rounded-lg" />
               {[...Array(2)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-lg" />)}
             </div>
@@ -425,7 +425,7 @@ export function ProposalsPage() {
 
       {/* Board */}
       <div className="flex-1 overflow-x-auto pb-6">
-        <div className="flex gap-4 items-start min-h-125">
+        <div className="flex gap-3 sm:gap-4 items-start min-h-125 snap-x snap-mandatory sm:snap-none">
           {STATUSES.map((status) => (
             <KanbanColumn
               key={status}

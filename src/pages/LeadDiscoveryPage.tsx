@@ -404,7 +404,7 @@ function RectangularMapPanel({
   }, [leads, onLeadClick])
 
   return (
-    <div className="relative w-full h-full min-h-135 rounded-2xl overflow-hidden shadow-xl border border-(--border-subtle) clay-floating">
+    <div className="relative w-full h-[55vh] min-h-80 lg:h-full lg:min-h-135 rounded-lg overflow-hidden border border-(--border-subtle) bg-(--surface)">
       {/* Top Floating Rectangular Map Pill */}
       <div className="absolute top-3 left-3 z-1000 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black text-white dark:bg-white dark:text-black shadow-lg border border-black/20 dark:border-white/20 text-xs font-semibold">
         
@@ -428,6 +428,9 @@ function RectangularMapPanel({
 }
 
 // ── Main Lead Discovery Page ──────────────────────────────────
+const FIELD_SELECT =
+  'h-11 lg:h-9 w-full lg:w-auto lg:max-w-56 px-3 text-sm lg:text-xs font-medium rounded-md border border-(--border) bg-(--surface) text-(--text-primary) focus:outline-none focus:border-(--primary) cursor-pointer truncate'
+
 export function LeadDiscoveryPage() {
   const setSelectedLeadId = useAppStore((s) => s.setSelectedLeadId)
   const setDiscoveryResults = useAppStore((s) => s.setDiscoveryResults)
@@ -724,19 +727,16 @@ export function LeadDiscoveryPage() {
   }, [discoveryResults, scoreFilter, websiteFilter, popularityFilter, leadsFilter, sortBy])
 
   return (
-    <div className="flex flex-col h-full overflow-hidden text-(--text-primary)">
+    <div className="flex flex-col lg:h-full lg:overflow-hidden text-(--text-primary)">
       {/* ── Top Header & Multi-Filter Control Center ── */}
-      <div className="p-4 sm:p-5 shrink-0 space-y-3 z-10 clay-floating rounded-none border-b border-(--border-subtle) bg-(--surface)">
+      <div className="p-4 sm:p-5 shrink-0 space-y-3 z-10 border-b border-(--border-subtle) bg-(--surface)">
         {/* Row 1: Title & Discovered Count */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-heading font-extrabold text-(--text-primary) tracking-tight">
+              <h2 className="text-lg sm:text-xl font-heading font-semibold text-(--text-primary) tracking-tight">
                 Find businesses
-              </h1>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-(--primary-soft) text-(--primary) uppercase">
-                AI + OpenStreetMap
-              </span>
+              </h2>
             </div>
             <p className="text-xs text-(--text-secondary) mt-0.5">
               Pick a city and a type of business. Businesses come from OpenStreetMap, and each website is checked.
@@ -744,22 +744,22 @@ export function LeadDiscoveryPage() {
           </div>
 
           {discoveryResults.length > 0 && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-(--primary-soft) text-(--primary) text-xs font-bold border border-(--primary)/20 self-start sm:self-center">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-(--primary-soft) text-(--primary-deep) text-xs font-medium self-start sm:self-center">
               
-              <span>{filtered.length} Leads Active</span>
+              <span>{filtered.length} found</span>
             </div>
           )}
         </div>
 
         {/* Row 2: Comprehensive Dropdowns (Country, City, Niche, Radius) + Discover Button */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="grid grid-cols-2 gap-x-2.5 gap-y-3 lg:flex lg:flex-wrap lg:items-end">
           {/* Country Dropdown */}
-          <div className="flex items-center gap-1.5">
-            <Label className="text-xs font-bold text-(--text-muted) shrink-0">Country:</Label>
+          <div className="flex flex-col gap-1 min-w-0">
+            <Label className="text-xs font-medium text-(--text-muted)">Country</Label>
             <select
               value={selectedCountryCode}
               onChange={(e) => handleCountryChange(e.target.value)}
-              className="h-9 px-3 text-xs font-semibold rounded-xl clay-inset bg-(--bg) text-(--text-primary) border-none focus:outline-none cursor-pointer max-w-56 truncate"
+              className={FIELD_SELECT}
             >
               {COUNTRY_PRESETS.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -770,12 +770,12 @@ export function LeadDiscoveryPage() {
           </div>
 
           {/* City Dropdown */}
-          <div className="flex items-center gap-1.5">
-            <Label className="text-xs font-bold text-(--text-muted) shrink-0">City:</Label>
+          <div className="flex flex-col gap-1 min-w-0">
+            <Label className="text-xs font-medium text-(--text-muted)">City</Label>
             <select
               value={isCustomCity ? 'CUSTOM_ENTRY' : selectedCityName}
               onChange={(e) => handleCityChange(e.target.value)}
-              className="h-9 px-3 text-xs font-semibold rounded-xl clay-inset bg-(--bg) text-(--text-primary) border-none focus:outline-none cursor-pointer max-w-48 truncate"
+              className={FIELD_SELECT}
             >
               {currentCountry.cities.map((city) => (
                 <option key={city.name} value={city.name}>
@@ -788,19 +788,19 @@ export function LeadDiscoveryPage() {
 
           {/* Custom City Inline Input if Selected */}
           {isCustomCity && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-end gap-1.5 col-span-2 sm:col-span-1">
               <Input
                 value={customCityText}
                 onChange={(e) => setCustomCityText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && geocodeSearch(customCityText)}
                 placeholder="Enter city or area..."
-                className="h-9 w-40 text-xs clay-inset border-none bg-(--bg)"
+                className="h-11 lg:h-9 w-full lg:w-40 text-sm lg:text-xs"
               />
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => geocodeSearch(customCityText)}
-                className="h-9 px-2 text-xs"
+                className="h-11 lg:h-9 px-3 text-xs"
               >
                 Go
               </Button>
@@ -808,12 +808,12 @@ export function LeadDiscoveryPage() {
           )}
 
           {/* Niche Dropdown */}
-          <div className="flex items-center gap-1.5">
-            <Label className="text-xs font-bold text-(--text-muted) shrink-0">Niche:</Label>
+          <div className="flex flex-col gap-1 min-w-0 col-span-2 sm:col-span-1">
+            <Label className="text-xs font-medium text-(--text-muted)">Niche</Label>
             <select
               value={selectedNiche}
               onChange={(e) => handleNicheChange(e.target.value)}
-              className="h-9 px-3 text-xs font-semibold rounded-xl clay-inset bg-(--bg) text-(--text-primary) border-none focus:outline-none cursor-pointer max-w-56 truncate"
+              className={FIELD_SELECT}
             >
               {NICHE_OPTIONS.map((niche) => (
                 <option key={niche.value} value={niche.value}>
@@ -829,17 +829,17 @@ export function LeadDiscoveryPage() {
               value={customNicheText}
               onChange={(e) => setCustomNicheText(e.target.value)}
               placeholder="e.g. Roofing, Legal..."
-              className="h-9 w-36 text-xs clay-inset border-none bg-(--bg)"
+              className="h-11 lg:h-9 w-full lg:w-36 text-sm lg:text-xs col-span-2 sm:col-span-1 self-end"
             />
           )}
 
           {/* Radius Selector: 1, 3, 5, 7, 10 km */}
-          <div className="flex items-center gap-1.5">
-            <Label className="text-xs font-bold text-(--text-muted) shrink-0">Radius:</Label>
+          <div className="flex flex-col gap-1 min-w-0">
+            <Label className="text-xs font-medium text-(--text-muted)">Radius</Label>
             <select
               value={radius}
               onChange={(e) => setRadius(Number(e.target.value))}
-              className="h-9 px-3 text-xs font-semibold rounded-xl clay-inset bg-(--bg) text-(--text-primary) border-none focus:outline-none cursor-pointer"
+              className={FIELD_SELECT}
             >
               {RADIUS_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -850,14 +850,14 @@ export function LeadDiscoveryPage() {
           </div>
 
           {/* Compact Location Search Input */}
-          <div className="relative w-52 shrink-0">
+          <div className="relative col-span-2 sm:col-span-1 lg:w-56 self-end">
             
             <Input
               value={geoSearch}
               onChange={(e) => setGeoSearch(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && geocodeSearch()}
               placeholder="Search specific district..."
-              className="pl-8 pr-7 h-9 text-xs clay-inset border-none bg-(--bg)"
+              className="pr-14 h-11 lg:h-9 text-sm lg:text-xs"
             />
             {geoSearch && (
               <button
@@ -874,25 +874,25 @@ export function LeadDiscoveryPage() {
             onClick={handleDiscover}
             isLoading={isRunning}
             disabled={isRunning}
-            className="clay-btn-primary h-9 px-4 text-xs font-bold gap-2 ml-auto shrink-0 shadow-sm"
+            className="clay-btn-primary col-span-2 h-11 lg:h-9 px-4 text-sm lg:text-xs gap-2 lg:ml-auto"
           >
             
-            <span>{isRunning ? 'Discovering…' : 'Discover Opportunities'}</span>
+            <span>{isRunning ? 'Discovering…' : 'Find businesses'}</span>
           </Button>
         </div>
 
         {/* Row 3: Opportunity, Popularity & Leads Based Filters (NO EMOJIS) */}
-        <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-(--border-subtle) text-xs">
-          <div className="flex items-center gap-3.5 flex-wrap">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-(--border-subtle) text-xs">
+          <div className="flex items-center gap-3.5 overflow-x-auto lg:flex-wrap -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 lg:pb-0 [scrollbar-width:none]">
             {/* 1. Opportunity Filters: Score & Website Gap */}
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-(--text-muted)">Opportunity:</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-medium text-(--text-muted) shrink-0">Score</span>
               {(['all', 'medium', 'high', 'critical'] as const).map((band) => (
                 <button
                   key={band}
                   onClick={() => setScoreFilter(band)}
                   className={cn(
-                    'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer',
+                    'shrink-0 whitespace-nowrap h-9 lg:h-7 px-3 lg:px-2.5 rounded-md text-xs lg:text-[11px] font-medium transition-colors cursor-pointer',
                     scoreFilter === band
                       ? 'clay-raised text-(--primary) border border-(--primary)/30'
                       : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
@@ -904,7 +904,7 @@ export function LeadDiscoveryPage() {
               <button
                 onClick={() => setWebsiteFilter(websiteFilter === 'none' ? 'all' : 'none')}
                 className={cn(
-                  'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ml-1',
+                  'shrink-0 whitespace-nowrap h-9 lg:h-7 px-3 lg:px-2.5 rounded-md text-xs lg:text-[11px] font-medium transition-colors cursor-pointer ml-1',
                   websiteFilter === 'none'
                     ? 'bg-red-500/10 text-red-500 border border-red-500/30'
                     : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
@@ -915,7 +915,7 @@ export function LeadDiscoveryPage() {
               <button
                 onClick={() => setWebsiteFilter(websiteFilter === 'outdated' ? 'all' : 'outdated')}
                 className={cn(
-                  'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer',
+                  'shrink-0 whitespace-nowrap h-9 lg:h-7 px-3 lg:px-2.5 rounded-md text-xs lg:text-[11px] font-medium transition-colors cursor-pointer',
                   websiteFilter === 'outdated'
                     ? 'bg-amber-500/10 text-amber-500 border border-amber-500/30'
                     : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
@@ -928,12 +928,12 @@ export function LeadDiscoveryPage() {
             <div className="h-4 w-px bg-(--border-subtle) hidden sm:block" />
 
             {/* 3. Leads Based Filters */}
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-(--text-muted)">Leads:</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-medium text-(--text-muted) shrink-0">Contact</span>
               <button
                 onClick={() => setLeadsFilter(leadsFilter === 'has_phone' ? 'all' : 'has_phone')}
                 className={cn(
-                  'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer',
+                  'shrink-0 whitespace-nowrap h-9 lg:h-7 px-3 lg:px-2.5 rounded-md text-xs lg:text-[11px] font-medium transition-colors cursor-pointer',
                   leadsFilter === 'has_phone'
                     ? 'clay-raised text-(--primary) border border-(--primary)/30'
                     : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
@@ -944,7 +944,7 @@ export function LeadDiscoveryPage() {
               <button
                 onClick={() => setLeadsFilter(leadsFilter === 'ready' ? 'all' : 'ready')}
                 className={cn(
-                  'px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer',
+                  'shrink-0 whitespace-nowrap h-9 lg:h-7 px-3 lg:px-2.5 rounded-md text-xs lg:text-[11px] font-medium transition-colors cursor-pointer',
                   leadsFilter === 'ready'
                     ? 'clay-raised text-(--primary) border border-(--primary)/30'
                     : 'clay-inset text-(--text-muted) hover:text-(--text-primary)'
@@ -956,16 +956,15 @@ export function LeadDiscoveryPage() {
           </div>
 
           {/* Sort By Dropdown */}
-          <div className="flex items-center gap-2 ml-auto">
-            <span className="text-(--text-muted) font-semibold">Sort:</span>
+          <div className="flex items-center gap-2 lg:ml-auto">
+            <span className="text-(--text-muted) font-medium">Sort</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="h-8 px-2.5 text-xs font-semibold rounded-lg clay-inset bg-(--bg) text-(--text-primary) border-none cursor-pointer"
+              className="h-10 lg:h-8 flex-1 lg:flex-none px-2.5 text-sm lg:text-xs font-medium rounded-md border border-(--border) bg-(--surface) text-(--text-primary) cursor-pointer"
             >
               <option value="score">Opportunity Score</option>
-              <option value="reviews">Most Reviews</option>
-              <option value="distance">Shortest Distance</option>
+                            <option value="distance">Shortest Distance</option>
               <option value="name">Name (A-Z)</option>
             </select>
           </div>
@@ -973,10 +972,10 @@ export function LeadDiscoveryPage() {
       </div>
 
       {/* ── Main Viewport Area (Map + Integrated Results) ── */}
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden p-4 sm:p-5 gap-5">
+      <div className="lg:flex-1 lg:min-h-0 flex flex-col lg:flex-row lg:overflow-hidden p-4 sm:p-5 gap-4 lg:gap-5">
         {/* Map Pane: Expands dynamically */}
         <div className={cn(
-          'flex flex-col transition-all duration-300 h-full',
+          'flex flex-col transition-all duration-300 lg:h-full',
           hasSearched && filtered.length > 0 ? 'w-full lg:w-[60%] shrink-0' : 'w-full'
         )}>
           <RectangularMapPanel
@@ -991,7 +990,7 @@ export function LeadDiscoveryPage() {
 
         {/* Results Pane */}
         {hasSearched && (
-          <div className="flex-1 flex flex-col min-w-0 overflow-y-auto space-y-4 pr-1">
+          <div className="flex-1 flex flex-col min-w-0 lg:overflow-y-auto space-y-4 lg:pr-1">
             {/* Progress Notification */}
             <AnimatePresence>
               {(isRunning || (steps.length > 0 && discoveryResults.length === 0 && hasSearched)) && (
@@ -1060,7 +1059,7 @@ export function LeadDiscoveryPage() {
                   <div className="p-8 text-center clay-inset rounded-2xl space-y-2">
                     
                     <p className="text-xs font-bold text-(--text-primary)">No prospects match the active filter criteria.</p>
-                    <p className="text-[11px] text-(--text-muted)">Try adjusting the Opportunity, Popularity, or Leads filters above.</p>
+                    <p className="text-[11px] text-(--text-muted)">Try a different filter above.</p>
                   </div>
                 ) : (
                   <div className="grid gap-3 grid-cols-1">

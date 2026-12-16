@@ -80,19 +80,17 @@ export function MessagesPage() {
   }
 
   return (
-    <div className="w-full space-y-5 p-6">
+    <div className="w-full max-w-7xl mx-auto space-y-5 p-4 sm:p-6 lg:p-8">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold text-zinc-900 dark:text-zinc-100">
-             Message Records
-          </h1>
-          <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-            Every outreach message generated or sent from this workspace.
+          <h2 className="text-xl sm:text-2xl font-semibold text-(--text-primary)">Outreach</h2>
+          <p className="mt-0.5 text-sm text-(--text-muted)">
+            Every email drafted or sent from this workspace.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-md bg-zinc-100 px-2 py-1 font-mono text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <span className="flex-1 sm:flex-none rounded-md border border-(--border-subtle) bg-(--surface) px-2 py-1.5 tabular-nums text-xs text-(--text-secondary)">
             {counts.total} total · {counts.sent} sent · {counts.draft} draft
           </span>
           <Button size="sm" variant="outline" onClick={() => load(filter)} disabled={loading}>
@@ -102,17 +100,17 @@ export function MessagesPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
         {FILTERS.map(({ id, label }) => (
           <button
             key={id}
             type="button"
             onClick={() => setFilter(id)}
             className={cn(
-              'rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors',
+              'shrink-0 rounded-md px-3.5 h-10 sm:h-8 text-sm sm:text-xs font-medium transition-colors cursor-pointer',
               filter === id
-                ? 'bg-indigo-500 text-white'
-                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
+                ? 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)'
+                : 'text-(--text-secondary) hover:bg-(--surface-raised) hover:text-(--text-primary)'
             )}
           >
             {label}
@@ -139,26 +137,54 @@ export function MessagesPage() {
           ))}
         </div>
       ) : (
-        <div className="mt-2 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <>
+        {/* Phones: one card per email */}
+        <ul className="md:hidden space-y-2.5">
+          {messages.length === 0 && !error && (
+            <li className="py-12 text-center text-sm text-(--text-muted) bg-(--surface) border border-(--border-subtle) rounded-lg">
+              No emails yet. Open a saved business to write one.
+            </li>
+          )}
+          {messages.map((message) => (
+            <li key={message.id}>
+              <button
+                onClick={() => setSelectedLeadId(message.leadId)}
+                className="w-full text-left bg-(--surface) border border-(--border-subtle) rounded-lg p-4 active:bg-(--surface-raised) transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-medium text-(--text-primary) truncate">{message.leadName}</p>
+                  <span className="shrink-0">{statusBadge(message.status)}</span>
+                </div>
+                <p className="mt-1.5 text-sm text-(--text-primary) line-clamp-1">{message.subject}</p>
+                <p className="mt-0.5 text-xs text-(--text-muted) line-clamp-2">{message.body}</p>
+                <p className="mt-2 text-xs text-(--text-muted) tabular-nums truncate">
+                  {formatDate(message.createdAt)}{message.recipientEmail ? ` · ${message.recipientEmail}` : ''}
+                </p>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="hidden md:block overflow-hidden rounded-lg border border-(--border-subtle) bg-(--surface)">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+              <thead className="border-b border-(--border-subtle) bg-(--surface-raised)">
                 <tr>
                   {['Date', 'Business', 'Subject', 'Status'].map((heading) => (
                     <th
                       key={heading}
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400"
+                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-(--text-muted)"
                     >
                       {heading}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              <tbody className="divide-y divide-(--border-subtle)">
                 {messages.length === 0 && !error && (
                   <tr>
-                    <td colSpan={4} className="py-12 text-center text-sm text-zinc-400 dark:text-zinc-500">
-                      No message records yet. Generate outreach from a lead to see it here.
+                    <td colSpan={4} className="py-12 text-center text-sm text-(--text-muted)">
+                      No emails yet. Open a saved business to write one.
                     </td>
                   </tr>
                 )}
@@ -169,26 +195,26 @@ export function MessagesPage() {
                     animate={{ opacity: 1 }}
                     transition={{ delay: Math.min(index * 0.02, 0.4) }}
                     onClick={() => setSelectedLeadId(message.leadId)}
-                    className="cursor-pointer transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                    className="cursor-pointer transition-colors hover:bg-(--surface-raised)"
                   >
                     <td className="whitespace-nowrap px-4 py-4 align-top">
-                      <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                      <span className="font-mono text-xs text-(--text-muted)">
                         {formatDate(message.createdAt)}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-4 align-top">
-                      <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                      <span className="text-sm font-medium text-(--text-primary)">
                         {message.leadName}
                       </span>
                       {message.recipientEmail && (
-                        <span className="mt-0.5 block text-[11px] text-zinc-400">{message.recipientEmail}</span>
+                        <span className="mt-0.5 block text-[11px] text-(--text-muted)">{message.recipientEmail}</span>
                       )}
                     </td>
                     <td className="w-full max-w-md px-4 py-4">
-                      <p className="flex items-center gap-1.5 font-medium text-zinc-900 dark:text-zinc-100">
+                      <p className="flex items-center gap-1.5 font-medium text-(--text-primary)">
                          {message.subject}
                       </p>
-                      <p className="mt-1 line-clamp-1 text-xs text-zinc-500">{message.body}</p>
+                      <p className="mt-1 line-clamp-1 text-xs text-(--text-muted)">{message.body}</p>
                     </td>
                     <td className="whitespace-nowrap px-4 py-4 align-top">{statusBadge(message.status)}</td>
                   </motion.tr>
@@ -197,6 +223,7 @@ export function MessagesPage() {
             </table>
           </div>
         </div>
+        </>
       )}
     </div>
   )

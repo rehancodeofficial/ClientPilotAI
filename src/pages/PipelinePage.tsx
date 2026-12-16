@@ -108,7 +108,7 @@ function KanbanColumn({ stage, leads }: { stage: PipelineStage; leads: Lead[] })
   const meta = STAGE_META[stage]
 
   return (
-    <div className="flex flex-col min-w-[260px] max-w-[280px] flex-1">
+    <div className="flex flex-col min-w-[82vw] max-w-[82vw] sm:min-w-[260px] sm:max-w-[280px] flex-1 snap-start">
       {/* Column header */}
       <div className={cn('rounded-xl px-4 py-3 mb-4 flex items-center justify-between', meta.bg)}>
         <div className="flex items-center gap-2.5">
@@ -209,7 +209,7 @@ export function PipelinePage() {
         <Skeleton className="h-7 w-32" />
         <div className="flex gap-4 overflow-x-auto pb-4">
           {STAGES.map((s) => (
-            <div key={s} className="min-w-[260px] space-y-3">
+            <div key={s} className="min-w-[82vw] sm:min-w-[260px] space-y-3">
               <Skeleton className="h-10 w-full rounded-lg" />
               {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}
             </div>
@@ -256,7 +256,7 @@ export function PipelinePage() {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div className="flex gap-4 overflow-x-auto pb-6 flex-1 items-start">
+        <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-6 flex-1 items-start snap-x snap-mandatory sm:snap-none">
           {STAGES.map((stage) => (
             <KanbanColumn key={stage} stage={stage} leads={getLeadsByStage(stage)} />
           ))}

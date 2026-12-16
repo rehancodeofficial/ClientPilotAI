@@ -154,7 +154,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({ classN
   <select
     ref={ref}
     className={cn(
-      'flex h-11 w-full clay-inset px-4 py-2 text-sm text-(--text-primary) transition-all disabled:opacity-50 cursor-pointer border-none',
+      'flex h-11 w-full clay-inset px-3 py-0 text-sm text-(--text-primary) transition-all disabled:opacity-50 cursor-pointer',
       className
     )}
     {...props}
@@ -263,7 +263,7 @@ export const Sheet = ({ open, onClose, children, side = 'right', width = 'w-[520
       {/* Backdrop */}
       <div
         className={cn(
-          'fixed inset-0 z-[1000] bg-black/30 backdrop-blur-sm transition-opacity duration-200',
+          'fixed inset-0 z-[1000] bg-black/30 transition-opacity duration-200',
           open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         )}
         onClick={onClose}
@@ -271,14 +271,15 @@ export const Sheet = ({ open, onClose, children, side = 'right', width = 'w-[520
       {/* Panel */}
       <div
         className={cn(
-          'fixed z-[1001] top-0 bottom-0 clay-floating shadow-2xl overflow-y-auto transition-transform duration-300 ease-out',
-          width,
-          side === 'right' ? 'right-4 top-4 bottom-4' : 'left-4 top-4 bottom-4',
+          'fixed z-[1001] inset-y-0 max-w-full clay-floating rounded-none! shadow-2xl overflow-y-auto overscroll-contain transition-[transform,visibility] duration-300 ease-out',
+          // Full screen on phones, a side panel from sm up.
+          'w-full', width.replace(/^w-/, 'sm:w-'),
+          side === 'right' ? 'right-0' : 'left-0',
           open
-            ? 'translate-x-0'
+            ? 'translate-x-0 visible'
             : side === 'right'
-            ? 'translate-x-full'
-            : '-translate-x-full'
+            ? 'translate-x-full invisible'
+            : '-translate-x-full invisible'
         )}
       >
         {children}
