@@ -59,7 +59,7 @@ const has = (issues: WebsiteAuditIssue[], ...ids: string[]) => issues.some((i) =
 const PACKAGES: Package[] = [
   {
     id: 'site-repair',
-    service: 'Fix the broken website',
+    service: 'Get the website working again',
     category: 'Web Development',
     benefit: 'Customers who look the business up reach a working site instead of an error.',
     role: 'Web Developer',
@@ -236,7 +236,10 @@ export function buildSolutions(audit: BusinessAuditResult): DigitalSolution[] {
       category: pkg.category,
       detectedProblem:
         sorted.length === 1 ? top.title : `${top.title} (+${sorted.length - 1} more finding${sorted.length > 2 ? 's' : ''})`,
-      reason: top.detail,
+      reason:
+        pkg.id === 'site-repair'
+          ? `${top.detail} We tried three times. Open the site yourself before pitching — it may have been a short outage.`
+          : top.detail,
       expectedBenefit: pkg.benefitFor?.(sorted) ?? pkg.benefit,
       estimatedComplexity: pkg.complexity(sorted),
       deliverables: [...new Set(sorted.map((i) => i.recommendation))],

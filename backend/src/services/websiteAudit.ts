@@ -334,7 +334,23 @@ interface FetchOutcome {
   loadMs: number | null;
 }
 
-async function fetchDocument(
+/** Network failures that are often momentary (a reset or a slow handshake). */
+const TRANSIENT = /ECONNRESET|ETIMEDOUT|ECONNABORTED|EPIPE|EAI_AGAIN|socket hang up|timeout/i;
+
+/**
+ * Fetches a page, trying again up to twice when the connection drops, so one
+ * network blip is not reported to a user as "the website is broken".
+ */
+async function fetchDocument(url: string, timeoutMs: number, maxBytes: number): Promise<FetchOutcome> {
+  let outcome = await fetchDocumentOnce(url, timeoutMs, maxBytes);
+  for (let attempt = 1; attempt <= 2 && !outcome.response && TRANSIENT.test(outcome.error ?? ''); attempt++) {
+    await new Promise((r) => setTimeout(r, 1200 * attempt));
+    outcome = await fetchDocumentOnce(url, timeoutMs, maxBytes);
+  }
+  return outcome;
+}
+
+async function fetchDocumentOnce(
   url: string,
   timeoutMs: number,
   maxBytes: number
