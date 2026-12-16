@@ -7,10 +7,11 @@ import { refreshPlan } from '@/lib/usePlan'
 import { fetchLeads } from '@/api/businesses'
 import { useAppStore } from '@/store/useAppStore'
 import { cn, getCategoryLabel } from '@/lib/utils'
-import type { BusinessCategory, Lead } from '@/types'
+import type { Lead } from '@/types'
 import { COUNTRY_PRESETS } from '@/data/countries'
 import { addBaseMap } from '@/lib/baseMap'
 import { ContactChips, contactLevel } from '@/components/leads/ContactChips'
+import { SaveButton } from '@/components/leads/SaveButton'
 
 // Fix Leaflet default marker icons (broken in Vite builds)
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
@@ -56,27 +57,30 @@ const searchCenterIcon = L.divIcon({
 // ── Niche Presets ─────────────────────────────────────────────
 interface NicheOption {
   value: string
-  categoryKey: BusinessCategory
   label: string
+  /** SVG path data, 24×24, drawn as a stroke. */
+  icon: string
 }
 
 const NICHE_OPTIONS: NicheOption[] = [
-  { value: 'all', categoryKey: 'retail', label: 'All types' },
-  { value: 'restaurant', categoryKey: 'restaurant', label: 'Restaurants' },
-  { value: 'cafe', categoryKey: 'cafe', label: 'Cafés & bakeries' },
-  { value: 'salon', categoryKey: 'salon', label: 'Salons & beauty' },
-  { value: 'clinic', categoryKey: 'clinic', label: 'Clinics & dentists' },
-  { value: 'pharmacy', categoryKey: 'pharmacy', label: 'Pharmacies' },
-  { value: 'retail', categoryKey: 'retail', label: 'Shops' },
-  { value: 'gym', categoryKey: 'gym', label: 'Gyms & fitness' },
-  { value: 'auto_service', categoryKey: 'auto_service', label: 'Auto services' },
-  { value: 'real_estate', categoryKey: 'real_estate', label: 'Real estate' },
-  { value: 'tailor', categoryKey: 'tailor', label: 'Tailors & fashion' },
-  { value: 'jewellery', categoryKey: 'jewellery', label: 'Jewellery' },
-  { value: 'electronics', categoryKey: 'electronics', label: 'Electronics' },
-  { value: 'catering', categoryKey: 'catering', label: 'Catering & events' },
-  { value: 'other', categoryKey: 'retail', label: 'Other…' },
+  { value: 'restaurant', label: 'Restaurants', icon: 'M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3zm0 0v7' },
+  { value: 'cafe', label: 'Cafés & bakeries', icon: 'M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v2M10 2v2M14 2v2' },
+  { value: 'salon', label: 'Salons & beauty', icon: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12' },
+  { value: 'clinic', label: 'Clinics & dentists', icon: 'M12 6v12M6 12h12M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z' },
+  { value: 'pharmacy', label: 'Pharmacies', icon: 'M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7zM8.5 8.5l7 7' },
+  { value: 'retail', label: 'Shops', icon: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0' },
+  { value: 'gym', label: 'Gyms & fitness', icon: 'M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12' },
+  { value: 'auto_service', label: 'Auto services', icon: 'M5 17H3v-5l2-5h14l2 5v5h-2M7 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM13 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM3 12h18' },
+  { value: 'real_estate', label: 'Real estate', icon: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+  { value: 'tailor', label: 'Tailors & fashion', icon: 'M20.4 3.5 16 2a4 4 0 0 1-8 0L3.6 3.5a2 2 0 0 0-1.3 2.2l.6 3.5a1 1 0 0 0 1 .8H6v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V10h2.1a1 1 0 0 0 1-.8l.6-3.5a2 2 0 0 0-1.3-2.2z' },
+  { value: 'jewellery', label: 'Jewellery', icon: 'M6 3h12l4 6-10 12L2 9zM2 9h20M12 21 8 9l4-6 4 6z' },
+  { value: 'electronics', label: 'Electronics', icon: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2' },
+  { value: 'catering', label: 'Catering & events', icon: 'M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3' },
+  { value: 'other', label: 'Something else', icon: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35' },
 ]
+
+/** Searched when no type is picked. */
+const ALL_TYPES = ['restaurant', 'retail', 'salon', 'clinic', 'auto_service', 'cafe', 'gym', 'real_estate']
 
 // ── Radius Options ────────────────────────────────────────────
 const RADIUS_OPTIONS = [1, 3, 5, 10, 25]
@@ -160,7 +164,10 @@ function LeadCard({
               ].filter(Boolean).join(' · ')}
             </p>
           </div>
-          <ScoreBadge score={lead.score} />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <SaveButton lead={lead} />
+            <ScoreBadge score={lead.score} />
+          </div>
         </div>
         <ContactChips lead={isEnriching ? lead : { ...lead, lastEnrichmentRunAt: lead.lastEnrichmentRunAt ?? 'done' }} compact />
         {(outdated || likely) && (
@@ -383,7 +390,10 @@ export function LeadDiscoveryPage() {
   const [placeNote, setPlaceNote] = useState<string | null>(null)
 
   // What
-  const [selectedNiche, setSelectedNiche] = useState('all')
+  const [selectedTypes, setSelectedTypes] = useState<string[]>([])
+  const toggleType = (value: string) =>
+    setSelectedTypes((current) => (current.includes(value) ? current.filter((v) => v !== value) : [...current, value]))
+  const wantsOther = selectedTypes.includes('other')
   const [customNicheText, setCustomNicheText] = useState('')
 
   // Results view
@@ -405,9 +415,12 @@ export function LeadDiscoveryPage() {
   const [enrichTotal, setEnrichTotal] = useState(0)
   const [enrichmentRound, setEnrichmentRound] = useState(0)
 
-  const nicheLabel = NICHE_OPTIONS.find((n) => n.value === selectedNiche)?.label ?? 'Businesses'
   const whatText =
-    selectedNiche === 'other' ? customNicheText.trim() || 'Businesses' : selectedNiche === 'all' ? 'All types' : nicheLabel
+    selectedTypes.length === 0
+      ? 'All types'
+      : selectedTypes
+          .map((v) => (v === 'other' ? customNicheText.trim() || 'something else' : NICHE_OPTIONS.find((n) => n.value === v)?.label ?? v))
+          .join(', ')
 
   // ── Where: device location, typed place, map click ──
   const useDeviceLocation = useCallback((quiet: boolean) => {
@@ -500,7 +513,7 @@ export function LeadDiscoveryPage() {
 
   const handleDiscover = async () => {
     if (isRunning) return
-    if (selectedNiche === 'other' && !customNicheText.trim()) {
+    if (wantsOther && !customNicheText.trim()) {
       setDiscoveryError('Type the kind of business to look for.')
       return
     }
@@ -513,12 +526,9 @@ export function LeadDiscoveryPage() {
     setResultFilter('all')
     setHasSearched(true)
 
-    const categories =
-      selectedNiche === 'other'
-        ? [customNicheText.trim()]
-        : selectedNiche === 'all'
-          ? ['restaurant', 'retail', 'salon', 'clinic', 'auto_service', 'cafe', 'gym', 'real_estate']
-          : [selectedNiche]
+    const picked = selectedTypes.filter((v) => v !== 'other')
+    if (wantsOther) picked.push(customNicheText.trim())
+    const categories = picked.length > 0 ? picked : ALL_TYPES
 
     try {
       const result = await discoverLeads(
@@ -759,12 +769,41 @@ export function LeadDiscoveryPage() {
 
         {/* What */}
         <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:-mx-5 sm:px-5 pb-1 [scrollbar-width:none]">
-          {NICHE_OPTIONS.map((niche) => (
-            <button key={niche.value} onClick={() => setSelectedNiche(niche.value)} className={chip(selectedNiche === niche.value)}>
-              {niche.label}
-            </button>
-          ))}
-          {selectedNiche === 'other' && (
+          {NICHE_OPTIONS.map((niche) => {
+            const on = selectedTypes.includes(niche.value)
+            return (
+              <button
+                key={niche.value}
+                onClick={() => toggleType(niche.value)}
+                aria-pressed={on}
+                aria-label={niche.label}
+                title={niche.label}
+                className={cn(
+                  'group relative shrink-0 h-11 w-11 rounded-xl border flex items-center justify-center transition-colors cursor-pointer',
+                  on
+                    ? 'bg-(--text-primary) text-(--surface) border-(--text-primary)'
+                    : 'bg-(--surface) text-(--text-secondary) border-(--border-subtle) hover:border-(--border) hover:text-(--text-primary)'
+                )}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={niche.icon} />
+                </svg>
+              </button>
+            )
+          })}
+          <p className="shrink-0 pl-1 text-sm text-(--text-secondary) whitespace-nowrap">
+            {selectedTypes.length === 0 ? (
+              <span className="text-(--text-muted)">Pick types, or search all</span>
+            ) : (
+              <>
+                {whatText}
+                <button onClick={() => setSelectedTypes([])} className="ml-2 text-xs font-medium text-(--text-muted) hover:text-(--text-primary) cursor-pointer">
+                  Clear
+                </button>
+              </>
+            )}
+          </p>
+          {wantsOther && (
             <Input
               autoFocus
               value={customNicheText}

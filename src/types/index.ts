@@ -76,6 +76,8 @@ export interface Lead {
   score: number; // 0-100
   scoreBreakdown: ScoreBreakdown;
   pipelineStage: PipelineStage;
+  /** When the user saved it to their list; discovered-only businesses have none. */
+  savedAt?: string;
   discoveredAt: string; // ISO date string
   distance?: number; // km from search center
   aiAnalysis: string; // GPT reasoning text

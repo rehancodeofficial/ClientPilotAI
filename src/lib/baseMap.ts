@@ -14,7 +14,7 @@ import L from 'leaflet'
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
 const ENGLISH_LABEL = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']]
 
-type StyleLayer = { id: string; layout?: Record<string, unknown>; paint?: Record<string, unknown> }
+type StyleLayer = { id: string; minzoom?: number; layout?: Record<string, unknown>; paint?: Record<string, unknown> }
 type Style = { layers: StyleLayer[] }
 
 /**
@@ -51,6 +51,13 @@ const PALETTE: Array<[match: (id: string) => boolean, paint: Record<string, unkn
   [(id) => id.startsWith('water_name') || id === 'waterway_line_label', { 'text-color': '#4A7FB5' }],
 ]
 
+/**
+ * Shops, cafés, clinics and other places appear from these zooms (the style's
+ * own are 15–17, which left the map looking empty at street level). The tiles
+ * carry places from zoom 14, so that is the earliest they can show.
+ */
+const POI_MINZOOM: Record<string, number> = { poi_r1: 14, poi_r7: 15, poi_r20: 16 }
+
 let stylePromise: Promise<Style> | null = null
 
 function englishStyle(): Promise<Style> {
@@ -64,6 +71,7 @@ function englishStyle(): Promise<Style> {
       style.layers = style.layers.filter((l) => !/shield/.test(l.id))
       for (const layer of style.layers) {
         if (layer.layout && 'text-field' in layer.layout) layer.layout['text-field'] = ENGLISH_LABEL
+        if (POI_MINZOOM[layer.id] !== undefined) layer.minzoom = POI_MINZOOM[layer.id]
         for (const [match, paint] of PALETTE) {
           if (match(layer.id)) layer.paint = { ...layer.paint, ...paint }
         }

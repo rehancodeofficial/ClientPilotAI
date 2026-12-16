@@ -287,6 +287,9 @@ export function mapDbLeadToLead(db: DbLead): Lead {
     websiteSource: websiteSourceOf(db),
     websiteReachable: websiteReachableOf(db),
     socialLinks: socialLinksOf(db),
+    savedAt: typeof db.raw_osm_tags?.['clientpilot:saved_at'] === 'string'
+      ? (db.raw_osm_tags['clientpilot:saved_at'] as string)
+      : undefined,
     outreachSubject: db.outreach_subject ?? undefined,
     outreachBody: db.outreach_body ?? undefined,
     outreachStatus: (db.outreach_status as Lead['outreachStatus']) ?? undefined,
@@ -334,6 +337,12 @@ export async function discoverBusinesses(
 /**
  * Fetch all leads for the authenticated workspace from the database.
  */
+/** Adds a business to (or removes it from) the Saved list. */
+export async function setLeadSaved(leadId: string, saved: boolean): Promise<string | null> {
+  const result = await apiPost<{ savedAt: string | null }>(`/leads/${leadId}/save`, { saved });
+  return result.savedAt;
+}
+
 export async function fetchLeads(): Promise<Lead[]> {
   const data = await apiGet<DbLead[]>('/leads');
   return (data || []).map(mapDbLeadToLead);

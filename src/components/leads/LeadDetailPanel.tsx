@@ -11,6 +11,7 @@ import {
 import { runAudit } from '@/api/audits'
 import { SolutionsList } from './SolutionsList'
 import { PlaceMap } from '@/components/maps/PlaceMap'
+import { SaveButton } from './SaveButton'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -790,6 +791,7 @@ export function LeadDetailPanel() {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 ml-3">
+                  <SaveButton lead={lead} size="md" />
                   {lead.isPreparing ? (
                     <Button size="sm" variant="outline" onClick={() => stopAnalysis(lead.id)} className="h-9 px-3 sm:px-4 text-xs font-semibold">
                       Stop

@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Input, Skeleton } from '@/components/ui'
 import { ContactChips, contactLevel } from '@/components/leads/ContactChips'
+import { isSaved } from '@/components/leads/SaveButton'
 import { getAllLeads } from '@/lib/apiClient'
 import { useAppStore } from '@/store/useAppStore'
 import type { Lead, PipelineStage } from '@/types'
@@ -72,8 +73,10 @@ export function LeadsPage() {
     else { setSortKey(key); setSortDir('desc') }
   }
 
+  const savedLeads = useMemo(() => leads.filter(isSaved), [leads])
+
   const filtered = useMemo(() => {
-    let result = [...leads]
+    let result = [...savedLeads]
     if (search) {
       const q = search.toLowerCase()
       result = result.filter(
@@ -102,7 +105,7 @@ export function LeadsPage() {
     })
 
     return result
-  }, [leads, search, stageFilter, scoreFilter, contactFilter, sortKey, sortDir])
+  }, [savedLeads, search, stageFilter, scoreFilter, contactFilter, sortKey, sortDir])
 
   const SortMark = ({ k }: { k: SortKey }) => {
     if (sortKey !== k) return null
@@ -128,11 +131,11 @@ export function LeadsPage() {
         <div className="min-w-0">
           <h2 className="text-xl sm:text-2xl font-semibold text-(--text-primary)">Saved businesses</h2>
           <p className="text-sm text-(--text-secondary) mt-0.5">
-            Every business you saved from the map. Open one to check its website and pitch.
+            Businesses you saved from Find, plus any you have moved along the pipeline.
           </p>
         </div>
         <span className="shrink-0 text-xs tabular-nums bg-(--surface) border border-(--border-subtle) text-(--text-secondary) px-2 py-1 rounded-md">
-          {filtered.length} of {leads.length}
+          {filtered.length} of {savedLeads.length}
         </span>
       </div>
 
@@ -206,7 +209,7 @@ export function LeadsPage() {
         <ul className="md:hidden space-y-2.5">
           {filtered.length === 0 && (
             <li className="text-center py-12 text-sm text-(--text-muted) bg-(--surface) border border-(--border-subtle) rounded-lg">
-              {leads.length === 0 ? 'No saved businesses yet. Find some on the map.' : 'No businesses match your filters.'}
+              {savedLeads.length === 0 ? 'Nothing saved yet. On Find businesses, press Save on the ones worth your time.' : 'No businesses match your filters.'}
             </li>
           )}
           {filtered.map((lead) => (
@@ -261,7 +264,7 @@ export function LeadsPage() {
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan={5} className="text-center py-12 text-sm text-(--text-muted)">
-                      {leads.length === 0 ? 'No real leads found yet. Run discovery to save workspace leads.' : 'No leads match your filters.'}
+                      {savedLeads.length === 0 ? 'Nothing saved yet. On Find businesses, press Save on the ones worth your time.' : 'No businesses match your filters.'}
                     </td>
                   </tr>
                 )}
@@ -328,7 +331,7 @@ export function LeadsPage() {
           {/* Table footer */}
           <div className="px-4 py-2.5 border-t border-(--border-subtle) bg-(--surface-raised)">
             <p className="text-xs text-(--text-muted)">
-              Showing {filtered.length} of {leads.length} businesses
+              Showing {filtered.length} of {savedLeads.length} saved businesses
             </p>
           </div>
         </div>

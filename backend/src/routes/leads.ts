@@ -583,6 +583,49 @@ router.post('/:id/outreach', async (req, res) => {
 });
 
 // PATCH /api/leads/:id/stage
+/**
+ * POST /api/leads/:id/save — { saved: boolean }
+ *
+ * Discovery stores every business it finds (the website and contact checks
+ * need a row to write to), but only the ones the user saves belong on the
+ * Saved list. The flag sits beside the pipeline's other `clientpilot:` keys
+ * in raw_osm_tags, which discovery keeps when the same area is searched again.
+ */
+router.post('/:id/save', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const saved = req.body?.saved !== false;
+    const user = req.user!;
+
+    const { data: profile } = await supabaseAdmin.from('profiles').select('workspace_id').eq('id', user.sub).single();
+    if (!profile?.workspace_id) return res.status(403).json({ error: 'No workspace found' });
+
+    const { data: lead, error: readError } = await supabaseAdmin
+      .from('leads')
+      .select('id, raw_osm_tags')
+      .eq('id', id)
+      .eq('workspace_id', profile.workspace_id)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!lead) return res.status(404).json({ error: 'Business not found' });
+
+    const tags = { ...((lead.raw_osm_tags as Record<string, unknown>) || {}) };
+    if (saved) tags['clientpilot:saved_at'] = new Date().toISOString();
+    else delete tags['clientpilot:saved_at'];
+
+    const { error } = await supabaseAdmin
+      .from('leads')
+      .update({ raw_osm_tags: tags })
+      .eq('id', id)
+      .eq('workspace_id', profile.workspace_id);
+    if (error) throw error;
+
+    res.json({ id, savedAt: saved ? tags['clientpilot:saved_at'] : null });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/leads/:id/save');
+  }
+});
+
 router.patch('/:id/stage', async (req, res) => {
   try {
     const { id } = req.params;
