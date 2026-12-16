@@ -24,9 +24,10 @@ const tiers = [
       '1 seat',
       'Up to 50 businesses / month',
       'Website audit & opportunity score',
+      'Pipeline & email outreach (written by you)',
       'Community support',
     ],
-    missing: ['AI outreach drafts', 'Team seats'],
+    missing: ['AI-written emails & proposals', 'Team seats'],
     cta: 'Start Free',
     ctaLink: '/signup',
     featured: false,
@@ -38,8 +39,8 @@ const tiers = [
     features: [
       '1 seat',
       'Up to 500 businesses / month',
-      'AI outreach & proposals',
-      'Pipeline CRM',
+      'AI-written emails & proposals',
+      'Pipeline & email outreach',
       'Email support',
     ],
     missing: ['Team seats'],
@@ -54,8 +55,8 @@ const tiers = [
     features: [
       'Up to 5 team seats',
       'Up to 2,000 businesses / month',
-      'AI outreach & proposals',
-      'Shared pipeline & lead assignment',
+      'AI-written emails & proposals',
+      'Shared pipeline',
       'Priority support',
     ],
     missing: [],
@@ -70,8 +71,8 @@ const tiers = [
     sub: 'For larger agencies and sales teams.',
     features: [
       'Up to 25 team seats',
-      'Higher discovery limits',
-      'Market intelligence & zones',
+      'Up to 10,000 businesses / month',
+      'AI-written emails & proposals',
       'Priority support',
     ],
     missing: [],
@@ -106,7 +107,7 @@ const faqs = [
   },
   {
     q: 'What counts as a "business"?',
-    a: 'A business is any company or organization you discover and analyze using ClientPilot. Your monthly limit resets at the start of each billing period.'
+    a: 'A business you save from the map for the first time. Finding one you already saved again does not count. The allowance resets on the 1st of every month.'
   },
 
   {

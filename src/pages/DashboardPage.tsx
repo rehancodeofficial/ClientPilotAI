@@ -6,6 +6,7 @@ import { fetchLeads } from '@/api/businesses'
 import { useAppStore } from '@/store/useAppStore'
 import type { Lead } from '@/types'
 import { cn } from '@/lib/utils'
+import { usePlan, type PlanStatus } from '@/lib/usePlan'
 
 interface DashboardSummaryResponse {
   metrics: { discovered: number; qualified: number; contacted: number; won: number }
@@ -41,6 +42,7 @@ export function DashboardPage() {
   const userRole = useAppStore((s) => s.userRole)
   const setLeadsInStore = useAppStore((s) => s.setLeads)
   const setSelectedLeadId = useAppStore((s) => s.setSelectedLeadId)
+  const plan = usePlan()
 
   React.useEffect(() => {
     if (userRole === 'admin') navigate('/app/admin', { replace: true })
@@ -193,6 +195,8 @@ export function DashboardPage() {
 
         {/* Right column */}
         <div className="space-y-6">
+          <PlanCard plan={plan} />
+
           <section className="clay-raised rounded-2xl p-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-heading font-bold">Proposals</h3>
@@ -229,5 +233,63 @@ export function DashboardPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** What the workspace's plan includes and how much of this month is used. */
+function PlanCard({ plan }: { plan: PlanStatus | null }) {
+  if (!plan) {
+    return <div className="clay-raised rounded-2xl p-5"><Skeleton className="h-24 w-full rounded" /></div>
+  }
+  const { limit, used, resetsAt } = plan.businesses
+  const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0
+  const full = limit !== null && used >= limit
+  const resets = new Date(resetsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  const rows: [string, boolean, string?][] = [
+    ['Find businesses on the map', true],
+    ['Website audit & score', true],
+    ['Write and send emails yourself', true],
+    ['AI-written emails & proposals', plan.features.aiWriting],
+    ['Team seats', plan.features.team, plan.features.team ? (plan.seats.limit === null ? 'Unlimited' : `${plan.seats.used} of ${plan.seats.limit}`) : undefined],
+  ]
+
+  return (
+    <section className="clay-raised rounded-2xl p-5">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <p className="text-xs text-(--text-muted)">Your plan</p>
+          <h3 className="font-heading font-bold">{plan.name}</h3>
+        </div>
+        <Link to="/pricing" className="text-xs font-medium text-(--primary) hover:underline">Compare plans</Link>
+      </div>
+
+      <div className="mb-4">
+        <div className="flex items-baseline justify-between text-sm mb-1.5">
+          <span>New businesses this month</span>
+          <span className="tabular-nums font-medium">{limit === null ? `${used} · unlimited` : `${used} / ${limit}`}</span>
+        </div>
+        {limit !== null && (
+          <div className="h-2 rounded-full bg-(--surface-raised) overflow-hidden">
+            <div className={cn('h-full rounded-full', full ? 'bg-(--danger)' : 'bg-(--primary)')} style={{ width: `${pct}%` }} />
+          </div>
+        )}
+        <p className={cn('text-xs mt-1.5', full ? 'text-(--danger)' : 'text-(--text-muted)')}>
+          {full ? `Used up. New businesses can be saved again from ${resets}.` : `Resets on ${resets}.`}
+        </p>
+      </div>
+
+      <ul className="space-y-2 text-sm">
+        {rows.map(([label, on, note]) => (
+          <li key={label} className={cn('flex items-center gap-2.5', !on && 'text-(--text-muted)')}>
+            <span className={cn('w-4 h-4 shrink-0 rounded-full flex items-center justify-center text-[10px] font-bold', on ? 'bg-(--primary-soft) text-(--primary-deep)' : 'bg-(--surface-raised) text-(--text-muted)')}>
+              {on ? '✓' : '–'}
+            </span>
+            <span className="flex-1">{label}</span>
+            {note && <span className="text-xs text-(--text-muted) tabular-nums">{note}</span>}
+            {!on && <span className="text-[11px] text-(--text-muted)">Not in plan</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

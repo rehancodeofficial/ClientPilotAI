@@ -24,6 +24,7 @@ import crypto from 'crypto';
 import { respondWithError } from '../lib/errors';
 import { env } from '../lib/env';
 import { accountTypeFor, seatLimitFor } from '../lib/plans';
+import { planStatusFor } from '../services/planUsage';
 import { findUserByEmail, hashPassword, type CustomAuthMetadata } from '../services/auth';
 import { sendEmail } from '../services/email';
 
@@ -191,6 +192,17 @@ async function countSeats(workspaceId: string): Promise<number> {
   if (error) throw error;
   return count ?? 0;
 }
+
+/** The workspace's plan, what it includes and this month's usage. */
+workspaceRouter.get('/plan', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    res.json(await planStatusFor(workspace.id));
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/workspace/plan');
+  }
+});
 
 workspaceRouter.get('/', async (req, res) => {
   const user = req.user!;

@@ -5,6 +5,7 @@ import {
   Button, Badge, Card, Input, Label,
 } from '@/components/ui'
 import { discoverLeads } from '@/lib/apiClient'
+import { refreshPlan } from '@/lib/usePlan'
 import { fetchLeads } from '@/api/businesses'
 import { useAppStore } from '@/store/useAppStore'
 import { cn, getCategoryLabel } from '@/lib/utils'
@@ -600,6 +601,9 @@ export function LeadDiscoveryPage() {
 
       const leads = result.leads || []
       setDiscoveryResults(leads)
+      // The plan's monthly allowance ran out part-way: say so plainly.
+      if (result.message) setDiscoveryError(result.message)
+      refreshPlan()
 
       // Watch the leads the backend is still working on. Rows that came back
       // with no real id were never stored, so nothing will arrive for them.
@@ -1018,8 +1022,8 @@ export function LeadDiscoveryPage() {
                 <div className="flex items-center gap-2.5">
                   
                   <div>
-                    <p className="font-semibold text-amber-300">Discovery Notice</p>
-                    <p className="text-amber-200/90 text-[11px] mt-0.5">{discoveryError}</p>
+                    <p className="font-semibold text-amber-700 dark:text-amber-300">Note</p>
+                    <p className="text-amber-800 dark:text-amber-200/90 text-xs mt-0.5">{discoveryError}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 self-end sm:self-center shrink-0">

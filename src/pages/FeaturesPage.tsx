@@ -88,7 +88,7 @@ export function FeaturesPage() {
             </div>
           </Tile>
 
-          <Tile className="md:col-span-3 bg-[#ECE9FF]" title="Team workspace" line="Agencies share leads and assign them.">
+          <Tile className="md:col-span-3 bg-[#ECE9FF]" title="Team workspace" line="Agencies share one lead list and pipeline.">
             <div className="flex -space-x-2">
               {['RH', 'WZ', 'LI', 'MU'].map((i, n) => (
                 <span key={i} className="w-10 h-10 rounded-full border-2 border-[#ECE9FF] flex items-center justify-center text-xs font-semibold text-white" style={{ background: ['#15803D', '#6D5BF5', '#E11D74', '#F59E0B'][n] }}>

@@ -34,3 +34,32 @@ export const accountTypeFor = (plan: unknown): AccountType =>
 /** The plan a brand-new workspace starts on for the account type picked at sign-up. */
 export const defaultPlanFor = (accountType: AccountType | undefined): Plan =>
   accountType === 'agency' ? 'agency' : 'free';
+
+// ── What each plan includes ───────────────────────────────────────────────
+// The pricing page (src/pages/PricingPage.tsx) lists exactly these numbers.
+// Change one, change the other.
+
+export const PLAN_LABELS: Record<Plan, string> = {
+  free: 'Freelancer',
+  starter: 'Freelancer Pro',
+  agency: 'Agency',
+  pro: 'Agency Pro',
+  enterprise: 'Enterprise',
+};
+
+export interface PlanLimits {
+  /** New businesses a workspace may save per calendar month (UTC). null = unlimited. */
+  businessesPerMonth: number | null;
+  /** AI-written outreach emails and proposals. */
+  aiWriting: boolean;
+}
+
+export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
+  free: { businessesPerMonth: 50, aiWriting: false },
+  starter: { businessesPerMonth: 500, aiWriting: true },
+  agency: { businessesPerMonth: 2000, aiWriting: true },
+  pro: { businessesPerMonth: 10000, aiWriting: true },
+  enterprise: { businessesPerMonth: null, aiWriting: true },
+};
+
+export const limitsFor = (plan: unknown): PlanLimits => PLAN_LIMITS[normalizePlan(plan)];

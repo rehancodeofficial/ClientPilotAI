@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
 import { generateProposal } from '../services/openai';
+import { workspacePlan, AI_WRITING_LOCKED_MESSAGE } from '../services/planUsage';
+import { limitsFor } from '../lib/plans';
 import { evidenceForLead, senderNameFor } from '../services/evidence';
 import { respondWithError } from '../lib/errors';
 
@@ -125,6 +127,10 @@ router.post('/generate', async (req, res) => {
     if (leadErr || !lead) {
       console.warn(`[Proposals:generate] Lead not found: ${leadId}. DB error: ${leadErr?.message}`);
       return res.status(404).json({ error: 'Lead not found in your workspace' });
+    }
+
+    if (!limitsFor(await workspacePlan(profile.workspace_id)).aiWriting) {
+      return res.status(403).json({ error: AI_WRITING_LOCKED_MESSAGE, code: 'PLAN_AI_WRITING' });
     }
 
     console.log(`[Proposals:generate] Lead loaded: "${lead.business_name}" | Calling the AI provider...`);

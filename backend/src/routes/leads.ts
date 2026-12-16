@@ -12,6 +12,8 @@ import { benchmarkCompetitors } from '../services/competitors';
 import { respondWithError, normalizeError } from '../lib/errors';
 import { evidenceForLead, senderNameFor } from '../services/evidence';
 import { resend, sendEmail, getOutreachAddress, getOutreachEmailHtml } from '../services/email';
+import { planStatusFor, workspacePlan, AI_WRITING_LOCKED_MESSAGE } from '../services/planUsage';
+import { limitsFor, PLAN_LABELS } from '../lib/plans';
 
 
 const router = Router();
@@ -170,6 +172,11 @@ router.post('/discover', async (req, res) => {
 
     if (!profile?.workspace_id) return res.status(403).json({ error: 'No workspace found' });
 
+    // Monthly business allowance of the workspace's plan. Businesses already
+    // saved can be found again for free; only new ones count.
+    const planStatus = await planStatusFor(profile.workspace_id);
+    let remaining = planStatus.businesses.remaining; // null = unlimited
+
     let discovery;
     if (lat !== undefined && lng !== undefined) {
       const result = await searchNearbyBusinesses({
@@ -244,8 +251,16 @@ router.post('/discover', async (req, res) => {
     }
 
     const newLeads = [];
+    let skippedForLimit = 0;
     for (const business of discovery.businesses) {
       const existing = existingByOsmId.get(business.osmId);
+      if (!existing && remaining !== null) {
+        if (remaining <= 0) {
+          skippedForLimit++;
+          continue;
+        }
+        remaining--;
+      }
       const category = inferLeadCategory(categories, business.category, business.type);
       const address = business.address || [business.area, business.city].filter(Boolean).join(', ') || discovery.geocodedLocation.displayName;
       const city = business.city || business.area || (location ? location.split(',')[0]?.trim() : '') || discovery.geocodedLocation.displayName;
@@ -334,9 +349,16 @@ router.post('/discover', async (req, res) => {
       enqueueAudits(profile.workspace_id, storedLeadIds);
     }
 
+    const limitMessage =
+      skippedForLimit > 0
+        ? `Your ${planStatus.name} plan includes ${planStatus.businesses.limit} new businesses a month and this month's are used up, so ${skippedForLimit} new ${skippedForLimit === 1 ? 'business was' : 'businesses were'} not saved. Businesses you already saved still show. The allowance resets on the 1st.`
+        : undefined;
+
     res.json({
       leads: newLeads,
       count: newLeads.length,
+      skippedForLimit,
+      ...(limitMessage ? { message: limitMessage } : {}),
       auditsQueued: storedLeadIds.length,
       geocodedLocation: discovery.geocodedLocation,
       radiusMeters: discovery.radiusMeters,
@@ -412,6 +434,10 @@ router.post('/:id/outreach', async (req, res) => {
     if (!profile?.workspace_id) {
       console.warn(`[Outreach:${id}] No workspace found for user ${user.sub}`);
       return res.status(403).json({ success: false, error: 'No workspace found' });
+    }
+
+    if (!limitsFor(await workspacePlan(profile.workspace_id)).aiWriting) {
+      return res.status(403).json({ success: false, error: AI_WRITING_LOCKED_MESSAGE, code: 'PLAN_AI_WRITING' });
     }
 
     // ── Step 2: Fetch lead (scoped to workspace) ───────────────────────
@@ -819,7 +845,12 @@ router.post('/:id/prepare', async (req, res) => {
     // ── Step B: AI Content Generation ───────────────────────────────────
     const alreadyHasOutreach = !!lead.outreach_subject && !!lead.outreach_body;
     const alreadyHasProposal = !!lead.proposal_content;
-    const needsGeneration = force || !alreadyHasOutreach || !alreadyHasProposal;
+    const plan = await workspacePlan(profile.workspace_id);
+    const aiWritingAllowed = limitsFor(plan).aiWriting;
+    if (!aiWritingAllowed) {
+      console.log(`[Prepare:${id}] AI writing skipped: not included in the ${PLAN_LABELS[plan]} plan.`);
+    }
+    const needsGeneration = aiWritingAllowed && (force || !alreadyHasOutreach || !alreadyHasProposal);
 
     if (needsGeneration) {
       const aiReasoning = (lead.lead_scores as { ai_reasoning?: string }[])?.[0]?.ai_reasoning

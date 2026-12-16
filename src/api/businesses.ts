@@ -16,6 +16,9 @@ export interface DiscoverParams {
 
 export interface DiscoverResult {
   leads: Lead[];
+  /** Set when the plan's monthly allowance stopped new businesses being saved. */
+  message?: string;
+  skippedForLimit?: number;
   geocodedLocation?: {
     lat: number;
     lng: number;
@@ -315,7 +318,7 @@ export async function discoverBusinesses(
     ]);
   }
 
-  const result = await apiPost<{ leads: DbLead[]; geocodedLocation?: unknown; totalFound?: number }>(
+  const result = await apiPost<{ leads: DbLead[]; geocodedLocation?: unknown; totalFound?: number; message?: string; skippedForLimit?: number }>(
     '/leads/discover',
     {
       location: params.location,
@@ -338,6 +341,8 @@ export async function discoverBusinesses(
     leads: (result.leads || []).map(mapDbLeadToLead),
     geocodedLocation: result.geocodedLocation as DiscoverResult['geocodedLocation'],
     totalFound: result.totalFound,
+    message: result.skippedForLimit ? result.message : undefined,
+    skippedForLimit: result.skippedForLimit,
   };
 }
 

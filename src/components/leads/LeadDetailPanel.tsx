@@ -1,4 +1,5 @@
 import { Icon } from '@/components/layout/icons'
+import { usePlan, canUseAiWriting } from '@/lib/usePlan'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -955,6 +956,10 @@ function OutreachTab({ lead }: { lead: Lead }) {
     lastSyncedEmailRef.current = lead.contactEmail
   }, [lead.contactEmail])
 
+  const plan = usePlan()
+  const aiAllowed = canUseAiWriting(plan)
+  const [writingByHand, setWritingByHand] = useState(false)
+
   const handleRegenerate = async () => {
     setIsRegenerating(true); setError(null); setSentSuccess(false)
     try {
@@ -1016,7 +1021,7 @@ function OutreachTab({ lead }: { lead: Lead }) {
           <div className="h-7 bg-zinc-200 dark:bg-zinc-700 animate-pulse rounded" />
           <div className="h-32 bg-zinc-200 dark:bg-zinc-700 animate-pulse rounded" />
         </div>
-      ) : hasContent ? (
+      ) : hasContent || writingByHand ? (
         <div className="space-y-3">
           {/* Recipient */}
           <div>
@@ -1054,9 +1059,11 @@ function OutreachTab({ lead }: { lead: Lead }) {
           )}
           {/* Actions */}
           <div className="flex items-center gap-2 flex-wrap">
-            <Button onClick={handleRegenerate} isLoading={isRegenerating} variant="outline" size="sm" className="gap-1.5">
-               Regenerate
-            </Button>
+            {aiAllowed && (
+              <Button onClick={handleRegenerate} isLoading={isRegenerating} variant="outline" size="sm" className="gap-1.5">
+                Regenerate
+              </Button>
+            )}
             <Button onClick={handleSend} isLoading={isSending} size="sm" className="gap-1.5">
               {sentSuccess ? <>Sent!</> : <>Send</>}
             </Button>
@@ -1068,12 +1075,26 @@ function OutreachTab({ lead }: { lead: Lead }) {
       ) : (
         <div className="rounded-lg border-2 border-dashed border-zinc-200 dark:border-zinc-700 px-4 py-6 text-center">
           
-          <p className="text-xs text-zinc-400 dark:text-zinc-500">
-            Outreach is generated automatically during intelligence preparation. Click the button below to generate now.
-          </p>
-          <Button onClick={handleRegenerate} isLoading={isRegenerating} size="sm" className="mt-3 gap-1.5">
-             Generate with AI
-          </Button>
+          {aiAllowed ? (
+            <>
+              <p className="text-xs text-(--text-muted)">
+                The AI writes this email from the audit findings for this business.
+              </p>
+              <Button onClick={handleRegenerate} isLoading={isRegenerating} size="sm" className="mt-3 gap-1.5">
+                Generate with AI
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-(--text-muted) max-w-sm mx-auto">
+                AI-written emails are not part of the {plan?.name ?? 'Freelancer'} plan. Write your own email and send it from here, or upgrade to Freelancer Pro.
+              </p>
+              <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
+                <Button onClick={() => setWritingByHand(true)} size="sm">Write email</Button>
+                <a href="/pricing" className="text-xs font-medium text-(--primary-deep) dark:text-(--primary) hover:underline">See plans</a>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

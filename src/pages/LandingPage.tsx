@@ -243,7 +243,7 @@ export function LandingPage() {
               {
                 name: 'Agency',
                 desc: 'One workspace for your whole team. Share leads and pipeline, and add members up to your plan’s seat limit.',
-                points: ['5 seats on Agency, 25 on Agency Pro', 'Shared pipeline & lead assignment', 'Owner manages the team'],
+                points: ['5 seats on Agency, 25 on Agency Pro', 'Shared pipeline & lead list', 'Owner manages the team'],
               },
             ].map((t) => (
               <div key={t.name} className="rounded-2xl border border-black/10 bg-linen-canvas p-7 flex flex-col">
