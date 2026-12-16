@@ -13,6 +13,7 @@
  */
 
 import { isSafePublicUrl } from '../lib/security';
+import { buildSolutions, type DigitalSolution } from './solutions';
 import {
   auditWebsite,
   gradeFor,
@@ -61,6 +62,8 @@ export interface AuditDataPayload {
   /** The website's own 0-100 health score, separate from the business score. */
   websiteHealthScore: number | null;
   websiteGrade: WebsiteGrade | null;
+  /** Services to pitch, each tied to failed checks. Set after the audit. */
+  solutions?: DigitalSolution[];
 }
 
 export interface BusinessAuditResult {
@@ -321,7 +324,7 @@ export async function performDigitalAudit(
       ? Math.round(websiteHealthScore * 0.75 + Math.min(100, discoverabilityScore) * 0.15 + Math.min(100, engagementScore) * 0.1)
       : Math.round(listingScore * 0.35); // no reachable website caps the business at 35
 
-  return {
+  const result: BusinessAuditResult = {
     websiteExists,
     httpsEnabled,
     mobileIndicator,
@@ -355,6 +358,9 @@ export async function performDigitalAudit(
     },
     evidence,
   };
+  // What to pitch, from the failed checks only (see ./solutions).
+  result.auditData.solutions = buildSolutions(result);
+  return result;
 }
 
 export { auditWebsite, gradeFor, normalizeWebsiteUrl };

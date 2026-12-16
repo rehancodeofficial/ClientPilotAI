@@ -42,6 +42,9 @@ interface Package {
   category: string;
   benefit: string;
   role: string;
+  /** Name when it depends on what was found; defaults to `service`. */
+  title?: (issues: WebsiteAuditIssue[]) => string;
+  benefitFor?: (issues: WebsiteAuditIssue[]) => string;
   /** Matches audit issue ids. */
   match: (issueId: string) => boolean;
   /** Complexity when only small fixes are needed vs. when a big one is. */
@@ -69,6 +72,14 @@ const PACKAGES: Package[] = [
     category: 'Web Design',
     benefit: 'The site works on the phones most local customers use, and looks current.',
     role: 'UI/UX Designer',
+    title: (issues) =>
+      has(issues, 'design-outdated-markup', 'mobile-no-viewport', 'mobile-no-responsive-css', 'mobile-flash-content')
+        ? 'Mobile-friendly website redesign'
+        : 'Design polish',
+    benefitFor: (issues) =>
+      has(issues, 'design-outdated-markup', 'mobile-no-viewport', 'mobile-no-responsive-css', 'mobile-flash-content')
+        ? 'The site works on the phones most local customers use, and looks current.'
+        : 'A steadier, more consistent look that feels professional.',
     match: (id) =>
       ['design-outdated-markup', 'mobile-no-viewport', 'mobile-no-responsive-css', 'mobile-flash-content', 'mobile-zoom-disabled', 'design-no-navigation', 'design-too-many-fonts', 'design-layout-shift', 'lh-layout-shift'].includes(id),
     complexity: (issues) =>
@@ -221,12 +232,12 @@ export function buildSolutions(audit: BusinessAuditResult): DigitalSolution[] {
 
     solutions.push({
       id: pkg.id,
-      service: pkg.service,
+      service: pkg.title?.(sorted) ?? pkg.service,
       category: pkg.category,
       detectedProblem:
         sorted.length === 1 ? top.title : `${top.title} (+${sorted.length - 1} more finding${sorted.length > 2 ? 's' : ''})`,
       reason: top.detail,
-      expectedBenefit: pkg.benefit,
+      expectedBenefit: pkg.benefitFor?.(sorted) ?? pkg.benefit,
       estimatedComplexity: pkg.complexity(sorted),
       deliverables: [...new Set(sorted.map((i) => i.recommendation))],
       findings: sorted.map(toFinding),
