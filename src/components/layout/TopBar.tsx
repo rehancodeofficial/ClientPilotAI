@@ -61,7 +61,7 @@ export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
           <Icon name="menu" size={22} />
         </button>
 
-        <Link to={userRole === 'admin' ? '/app/admin' : '/app'} className="lg:hidden shrink-0" aria-label="ClientPilot AI home">
+        <Link to="/" className="lg:hidden shrink-0" aria-label="ClientPilot AI homepage">
           <img src="/logo.png" alt="ClientPilot AI" className="h-8 w-8 rounded-md object-cover" />
         </Link>
 

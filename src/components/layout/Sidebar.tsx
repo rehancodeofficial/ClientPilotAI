@@ -62,7 +62,7 @@ export function activeNavItem(pathname: string, isAdmin: boolean): NavItem | und
 
 function Brand({ collapsed }: { collapsed?: boolean }) {
   return (
-    <NavLink to="/app" className="flex items-center gap-2.5 min-w-0">
+    <NavLink to="/" end className="flex items-center gap-2.5 min-w-0" aria-label="ClientPilot AI homepage">
       <img src="/logo.png" alt="ClientPilot AI" className="h-8 w-8 rounded-md shrink-0 object-cover" />
       {!collapsed && (
         <span className="text-[15px] font-semibold text-(--text-primary) whitespace-nowrap">
