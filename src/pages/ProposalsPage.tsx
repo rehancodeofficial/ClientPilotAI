@@ -125,7 +125,6 @@ function KanbanCard({ proposal, onSelect, onDragStart }: KanbanCardProps) {
 
   const meta = STATUS_META[proposal.status]
   const leadName = proposal.leads?.business_name || 'Unknown Business'
-  const leadCat = proposal.leads?.category || 'general'
 
   return (
     <div

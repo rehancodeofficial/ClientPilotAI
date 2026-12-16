@@ -135,28 +135,9 @@ export interface Lead {
 // Discovery / Search
 // ============================================================
 
-export interface DiscoveryParams {
-  location: string;
-  categories: BusinessCategory[];
-  radiusKm: number;
-}
-
-export interface DiscoveryResult {
-  leads: Lead[];
-  totalFound: number;
-  filteredCount: number;
-  searchedAt: string;
-}
-
 // ============================================================
 // Pipeline
 // ============================================================
-
-export interface PipelineColumn {
-  stage: PipelineStage;
-  label: string;
-  leads: Lead[];
-}
 
 // ============================================================
 // Dashboard Analytics
@@ -167,30 +148,6 @@ export interface StatCard {
   value: number | string;
   trend: number; // percentage change vs last week, can be negative
   sparkline: number[]; // 7 data points
-}
-
-export interface ActivityEvent {
-  id: string;
-  type: 'scored' | 'outreach_sent' | 'stage_changed' | 'discovered';
-  leadName: string;
-  detail: string;
-  timestamp: string; // ISO date string
-}
-
-export interface DashboardStats {
-  totalLeads: number;
-  qualifiedLeads: number;
-  outreachSent: number;
-  conversionRate: number;
-  leadsPerDay: { date: string; count: number }[];
-  funnelData: { stage: string; count: number }[];
-  scoreBandData: { band: string; count: number }[];
-  recentActivity: ActivityEvent[];
-  // FYP Business Opportunity Intelligence Metrics
-  highValueOpportunities?: number;
-  avgOpportunityScore?: number;
-  avgConfidenceScore?: number;
-  digitalGapsDetected?: number;
 }
 
 // ============================================================
@@ -470,51 +427,6 @@ export interface OutcomeEvent {
   source: 'user_action' | 'system_pipeline' | 'email_outreach';
   notes?: string;
   createdAt?: string;
-}
-
-export interface OpportunityZone {
-  zoneName: string;
-  centerLat: number;
-  centerLng: number;
-  totalOpportunities: number;
-  avgOpportunityScore: number;
-  avgMaturityLevel: number;
-  topCategory: string;
-  highPriorityCount: number;
-}
-
-export interface MarketIntelligenceStats {
-  totalOpportunities: number;
-  avgOpportunityScore: number;
-  avgConfidenceScore: number;
-  digitalMaturityDistribution: { level: DigitalMaturityLevel; label: string; count: number }[];
-  topCategoryOpportunities: { category: string; count: number; avgScore: number }[];
-  digitalGapDistribution: { gap: string; percentage: number; count: number }[];
-  opportunityZones: OpportunityZone[];
-}
-
-export interface ModelEvaluationStats {
-  totalAnalyzed: number;
-  totalWithOutcomes: number;
-  scoreBands: {
-    band: '80-100 (High)' | '60-79 (Medium)' | '0-59 (Low)';
-    leadCount: number;
-    replies: number;
-    proposalsSent: number;
-    wonDeals: number;
-    replyRatePct: number;
-    conversionRatePct: number;
-  }[];
-  evidenceQualityStats: {
-    avgConfidencePct: number;
-    verifiedContactsPct: number;
-    directCrawlCoveragePct: number;
-  };
-  researchMetrics: {
-    correlationDescription: string;
-    hasSufficientData: boolean;
-    sampleSize: number;
-  };
 }
 
 export interface Proposal {

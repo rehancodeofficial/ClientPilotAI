@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { StatTile, EmptyState } from '@/components/dashboard'
+import { StatTile } from '@/components/dashboard'
 import { Button, Input, Badge, Skeleton } from '@/components/ui'
 import { apiGet, apiPatch } from '@/api/client'
 import { useAppStore } from '@/store/useAppStore'
@@ -116,6 +116,11 @@ export function AdminDashboardPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full text-(--text-primary)">
+      {/* The load error was stored but never shown, so a failed load looked like an empty platform. */}
+      {error && (
+        <div role="alert" className="p-4 rounded-lg border border-(--danger)/30 bg-(--danger)/8 text-sm text-(--danger)">{error}</div>
+      )}
+
       {/* Platform Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 clay-raised rounded-xl relative overflow-hidden border border-(--border)">
         <div className="relative z-10">
@@ -212,7 +217,6 @@ export function AdminDashboardPage() {
           label="Active (Last 7d)"
           value={overview?.stats?.activeWorkspaces7d ?? '—'}
           isLoading={loading}
-          trendColor="var(--accent)"
           subtext="Active workspace tenants"
         />
         <StatTile
@@ -225,7 +229,6 @@ export function AdminDashboardPage() {
           label="Proposals Generated"
           value={overview?.stats?.totalProposals ?? '—'}
           isLoading={loading}
-          trendColor="var(--success)"
           subtext="Client proposals created"
         />
       </div>

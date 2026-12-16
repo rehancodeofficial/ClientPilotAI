@@ -8,20 +8,11 @@
 
 // ─── Re-exports from src/api/* ────────────────────────────────────────────────
 export { discoverBusinesses as discoverLeads } from '@/api/businesses';
-export { runAudit as scoreLeadApi } from '@/api/audits';
-export { analyzeOpportunity as scoreOpportunityApi } from '@/api/opportunities';
-export {
-  generateProposal as generateProposalApi,
-  getProposals,
-  updateProposalStatus as updateProposalStatusRaw,
-} from '@/api/proposals';
-export { getOutcomes, recordOutcome as logActivityEvent } from '@/api/outcomes';
-export { getMarketIntelligence } from '@/api/intelligence';
+export { getProposals } from '@/api/proposals';
 
 // ─── Imports ──────────────────────────────────────────────────────────────────
-import { apiPost, apiGet, apiPatch, apiDelete } from '@/api/client';
+import { apiPost, apiPatch, apiDelete } from '@/api/client';
 import { updateProposalStatus } from '@/api/proposals';
-import type { DashboardStats } from '@/types';
 
 // ─── updateProposalStatusApi ──────────────────────────────────────────────────
 export const updateProposalStatusApi = async (proposalId: string, status: any) => {
@@ -61,10 +52,6 @@ import type { Lead } from '@/types';
  */
 export async function getAllLeads(): Promise<Lead[]> {
   return fetchLeads();
-}
-
-export async function enrichLead(leadId: string) {
-  return apiPost<any>(`/leads/${leadId}/enrich`, {});
 }
 
 export async function updateLeadStage(leadId: string, stage: string) {
@@ -128,54 +115,4 @@ export async function prepareLead(leadId: string, force?: boolean) {
     proposalContent: result.proposal?.content ?? null,
     partialError: result.error ?? null,
   };
-}
-
-// ─── Intelligence helpers ─────────────────────────────────────────────────────
-/**
- * Model evaluation statistics. Errors propagate so the page can report them;
- * swallowing them rendered an empty evaluation that looked like a real result.
- */
-export async function getModelEvaluation(): Promise<any> {
-  return apiGet<any>('/intelligence/evaluation');
-}
-
-/**
- * Opportunity zones, aggregated by area.
- *
- * Calls `/opportunities/zones`, which is where the route actually lives — the
- * previous path (`/intelligence/zones`) does not exist, and the catch-all
- * returned an empty array, so the Zones map was permanently blank with no error
- * anywhere. The response is a bare array, not `{ zones }`.
- */
-export async function getOpportunityZones(): Promise<any[]> {
-  const result = await apiGet<any[] | { zones: any[] }>('/opportunities/zones');
-  if (Array.isArray(result)) return result;
-  return result?.zones ?? [];
-}
-
-// ─── Dashboard stats ──────────────────────────────────────────────────────────
-
-/**
- * Workspace-level dashboard aggregates.
- *
- * Throws on failure rather than returning invented totals. A dashboard that
- * silently shows fabricated revenue and conversion figures when the API is down
- * is worse than one that shows an error.
- */
-export async function getDashboardStats(): Promise<DashboardStats> {
-  return apiGet<DashboardStats>('/intelligence/dashboard');
-}
-
-// ─── Admin helpers ────────────────────────────────────────────────────────────
-export async function getAdminUsers(): Promise<any[]> {
-  try {
-    const result = await apiGet<{ users: any[] }>('/admin/users');
-    return result.users || [];
-  } catch {
-    return [];
-  }
-}
-
-export async function updateUserRole(userId: string, role: string): Promise<any> {
-  return apiPatch<any>(`/admin/users/${userId}/role`, { role });
 }

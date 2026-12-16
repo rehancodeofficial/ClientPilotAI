@@ -840,14 +840,3 @@ export const discoverBusinessesByLocation = async (params: {
 
   return { ...result, geocodedLocation };
 };
-
-// Backwards-compatible alias for older route code. Prefer searchNearbyBusinesses for new usage.
-export const queryOverpass = async (
-  lat: number,
-  lng: number,
-  radiusMeters: number,
-  categories: string[],
-): Promise<NormalizedBusiness[]> => {
-  const result = await searchNearbyBusinesses({ lat, lng, radiusMeters, categories });
-  return result.businesses;
-};

@@ -107,9 +107,6 @@ let resolutionDone = false;
 /** The model currently in use. Safe to call synchronously from routes. */
 export const getResolvedModel = (): string => resolvedModel;
 
-/** True once the provider has been asked which models this key can access. */
-export const isModelResolved = (): boolean => resolutionDone;
-
 /**
  * Model ids the provider has answered 404 for in this process.
  *

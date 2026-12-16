@@ -14,71 +14,9 @@ import { useAppStore } from '@/store/useAppStore'
 import type {
   Lead, PipelineStage,
   DetectionStatus, DigitalMaturityLevel,
-  OutcomeEventType, DigitalAudit,
+  DigitalAudit,
 } from '@/types'
 import { cn, getCategoryLabel, getScoreColor, getPipelineLabel } from '@/lib/utils'
-
-// Curated high-resolution business imagery by category
-const CATEGORY_IMAGES: Record<string, string[]> = {
-  restaurant: [
-    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?w=900&auto=format&fit=crop&q=80',
-  ],
-  cafe: [
-    'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=900&auto=format&fit=crop&q=80',
-  ],
-  clinic: [
-    'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=900&auto=format&fit=crop&q=80',
-  ],
-  salon: [
-    'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=900&auto=format&fit=crop&q=80',
-  ],
-  auto_service: [
-    'https://images.unsplash.com/photo-1486006920555-c77dce18193b?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=900&auto=format&fit=crop&q=80',
-  ],
-  gym: [
-    'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=900&auto=format&fit=crop&q=80',
-  ],
-  retail: [
-    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?w=900&auto=format&fit=crop&q=80',
-  ],
-  real_estate: [
-    'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=900&auto=format&fit=crop&q=80',
-  ],
-  pharmacy: [
-    'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1576602976047-174e57a47881?w=900&auto=format&fit=crop&q=80',
-  ],
-  electronics: [
-    'https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=900&auto=format&fit=crop&q=80',
-  ],
-  tailor: [
-    'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=900&auto=format&fit=crop&q=80',
-  ],
-  jewellery: [
-    'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=900&auto=format&fit=crop&q=80',
-  ],
-  default: [
-    'https://images.unsplash.com/photo-1497366216548-37526070297c?w=900&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=900&auto=format&fit=crop&q=80',
-  ],
-}
 
 // ============================================================
 // Constants & helpers
@@ -109,20 +47,6 @@ const MATURITY_BG: Record<DigitalMaturityLevel, string> = {
   4: 'bg-emerald-100 dark:bg-emerald-950/50',
 }
 
-
-const OUTCOME_COLORS: Record<OutcomeEventType, string> = {
-  discovered: 'text-blue-500',
-  audited: 'text-indigo-500',
-  qualified: 'text-cyan-500',
-  contacted: 'text-violet-500',
-  replied: 'text-purple-500',
-  meeting_booked: 'text-sky-500',
-  proposal_sent: 'text-amber-500',
-  accepted: 'text-emerald-500',
-  rejected: 'text-red-500',
-  won: 'text-emerald-600',
-  lost: 'text-red-600',
-}
 
 function detectionBadge(status: DetectionStatus) {
   if (status === 'detected') return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full">Detected</span>
@@ -275,12 +199,7 @@ function OverviewTab({
   const maturityLevel = (opp?.currentMaturityLevel ?? audit?.digitalMaturityLevel ?? 1) as DigitalMaturityLevel
   const [copiedPhone, setCopiedPhone] = useState(false)
   const [copiedEmail, setCopiedEmail] = useState(false)
-  const [activeImgIndex, setActiveImgIndex] = useState(0)
   const updateLeadStore = useAppStore((s) => s.updateLead)
-
-  const images = useMemo(() => {
-    return CATEGORY_IMAGES[lead.category] || CATEGORY_IMAGES.default
-  }, [lead.category])
 
   const copyToClipboard = (text: string, type: 'phone' | 'email') => {
     navigator.clipboard.writeText(text)
@@ -298,77 +217,51 @@ function OverviewTab({
   )}`
 
   const leadScore = opp?.opportunityScore ?? lead.score
-  const conversionConfidence = opp?.confidenceScore ?? 50
+  const conversionConfidence = opp?.confidenceScore ?? null
   const auditScore = audit?.auditScore ?? 0
 
   return (
     <div className="space-y-6">
       {/* ── Top Hero Showcase: Visual Gallery + Clean Contact Card ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Visual Imagery Gallery (5 Columns) */}
-        <div className="lg:col-span-5 flex flex-col gap-2.5">
-          <div className="relative h-60 w-full rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-200/80 dark:border-white/10 shadow-sm group">
-            <img
-              src={images[activeImgIndex] || images[0]}
-              alt={lead.name}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            {/* Top Badges Overlay */}
-            <div className="absolute top-3 left-3 flex items-center gap-2 z-10">
-              <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-black/75 text-white backdrop-blur-md border border-white/20">
+        {/* Where the business is, from its OpenStreetMap coordinates. No stock photos. */}
+        <div className="lg:col-span-5 flex flex-col">
+          <div className="relative h-60 w-full rounded-lg overflow-hidden border border-(--border-subtle) bg-(--surface-raised)">
+            {lead.latitude != null && lead.longitude != null ? (
+              <iframe
+                title={`Map of ${lead.name}`}
+                loading="lazy"
+                className="w-full h-full border-0"
+                src={`https://www.openstreetmap.org/export/embed.html?bbox=${lead.longitude - 0.004},${lead.latitude - 0.0025},${lead.longitude + 0.004},${lead.latitude + 0.0025}&layer=mapnik&marker=${lead.latitude},${lead.longitude}`}
+              />
+            ) : (
+              <div className="h-full flex items-center justify-center text-sm text-(--text-muted) p-6 text-center">
+                No map position in the listing.
+              </div>
+            )}
+            <div className="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
+              <span className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-black/75 text-white">
                 {getCategoryLabel(lead.category)}
               </span>
               {lead.distance != null && (
-                <span className="px-2 py-1 rounded-lg text-[10px] font-mono font-semibold bg-black/65 text-white backdrop-blur-md border border-white/10">
+                <span className="px-2 py-1 rounded-md text-[11px] font-mono bg-black/65 text-white">
                   {lead.distance < 1 ? `${Math.round(lead.distance * 1000)}m away` : `${lead.distance.toFixed(1)} km`}
                 </span>
               )}
             </div>
-
-            {/* Bottom Gradient with Rating */}
-            <div className="absolute inset-x-0 bottom-0 p-3 bg-linear-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between text-white">
-              <div className="flex items-center gap-1.5">
-                
-                <span className="text-xs font-bold">{lead.rating ? lead.rating.toFixed(1) : '4.5'}</span>
-                <span className="text-[11px] text-zinc-300">({lead.reviewCount ?? 0} reviews)</span>
-              </div>
-              <span className="text-[10px] font-medium text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-500/30">
-                Verified Local Business
-              </span>
-            </div>
           </div>
-
-          {/* Thumbnail strip */}
-          {images.length > 1 && (
-            <div className="flex items-center gap-2">
-              {images.map((img, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setActiveImgIndex(idx)}
-                  className={cn(
-                    'h-14 flex-1 rounded-xl overflow-hidden border-2 transition-all cursor-pointer',
-                    activeImgIndex === idx
-                      ? 'border-(--primary) ring-2 ring-(--primary)/20 scale-[1.02]'
-                      : 'border-transparent opacity-60 hover:opacity-100'
-                  )}
-                >
-                  <img src={img} alt="" className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          <p className="mt-1.5 text-[11px] text-(--text-muted)">Map © OpenStreetMap contributors</p>
         </div>
 
-        {/* Business Profile & Verified Channels Card (7 Columns) */}
+        {/* Business profile and contact channels */}
         <div className="lg:col-span-7 flex flex-col justify-between p-5 rounded-2xl bg-zinc-50/80 dark:bg-[#181C18] border border-zinc-200/80 dark:border-white/5 shadow-xs space-y-4">
           <div>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-(--primary) flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-(--primary) animate-pulse" />
-                  Commercial Entity · {lead.city}
+                  {lead.city || 'Location unknown'}
                 </span>
-                <h3 className="text-xl font-bold text-zinc-900 dark:text-white mt-1 tracking-tight">Verified Business Profile</h3>
+                <h3 className="text-xl font-bold text-zinc-900 dark:text-white mt-1 tracking-tight">Business profile</h3>
               </div>
               <span
                 className="text-xs font-bold px-3 py-1 rounded-full border shrink-0"
@@ -550,6 +443,7 @@ function OverviewTab({
           <ScoreGauge score={leadScore} color={getScoreColor(leadScore)} size={72} />
         </div>
 
+        {conversionConfidence != null && (
         <div className="p-4 rounded-2xl bg-zinc-50/80 dark:bg-[#181C18] border border-zinc-200/80 dark:border-white/5 flex items-center justify-between shadow-xs hover:border-violet-500/30 transition-colors">
           <div>
             <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider block">
@@ -560,11 +454,12 @@ function OverviewTab({
               <span className="text-xs text-zinc-400 font-normal ml-1">%</span>
             </span>
             <span className="text-[11px] text-violet-500 font-medium mt-0.5 block">
-              Multi-signal verified
+              How sure the AI is of this analysis
             </span>
           </div>
           <ScoreGauge score={conversionConfidence} color="#8b5cf6" size={72} />
         </div>
+        )}
 
         <div className="p-4 rounded-2xl bg-zinc-50/80 dark:bg-[#181C18] border border-zinc-200/80 dark:border-white/5 flex items-center justify-between shadow-xs hover:border-sky-500/30 transition-colors">
           <div>
@@ -638,37 +533,34 @@ function OverviewTab({
       <div className="rounded-2xl border border-zinc-200/80 dark:border-white/5 bg-zinc-50/60 dark:bg-[#181C18] p-5 space-y-4 shadow-xs">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider">
-            Strategic AI Insights
+            What this business is missing
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 space-y-1.5 shadow-xs">
-            <span className="font-mono text-[10px] font-bold text-(--primary) block">01 · WEB PRESENCE</span>
-            <p className="font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">
-              {lead.websiteStatus === 'none'
-                ? 'No digital website presence detected'
-                : 'Outdated web presence lacking mobile/transactional flow'}
+        {/* Only gaps the website audit actually confirmed. */}
+        {(() => {
+          const gaps: string[] = []
+          if (audit?.websiteExists === 'not_detected' || (!audit && !lead.website)) gaps.push('No website found')
+          if (audit?.httpsEnabled === 'not_detected') gaps.push('Website is not secure (no HTTPS)')
+          if (audit?.mobileIndicator === 'not_detected') gaps.push('Website is not mobile friendly')
+          if (audit?.bookingDetected === 'not_detected') gaps.push('No online booking')
+          if (audit?.contactFormDetected === 'not_detected') gaps.push('No contact form on the website')
+          if (audit?.socialPresenceDetected === 'not_detected') gaps.push('No social media links found')
+          return gaps.length > 0 ? (
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+              {gaps.map((g) => (
+                <li key={g} className="flex items-center gap-2 p-3 rounded-md bg-(--surface) border border-(--border-subtle)">
+                  <span className="h-1.5 w-1.5 rounded-full bg-(--danger) shrink-0" />
+                  {g}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-(--text-muted)">
+              {audit ? 'The audit found no clear gaps for this business.' : 'Run the website check to see what this business is missing.'}
             </p>
-            <p className="text-[11px] text-zinc-400">Verified via web inspection and DNS audit</p>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 space-y-1.5 shadow-xs">
-            <span className="font-mono text-[10px] font-bold text-(--primary) block">02 · REVENUE CAPTURE</span>
-            <p className="font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">
-              High foot-traffic ({lead.reviewCount ?? 0} reviews) with zero online booking
-            </p>
-            <p className="text-[11px] text-zinc-400">Verified from Google Maps / OSM activity signals</p>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-white dark:bg-[#1F241F] border border-zinc-200/70 dark:border-white/5 space-y-1.5 shadow-xs">
-            <span className="font-mono text-[10px] font-bold text-(--primary) block">03 · LOCAL VACUUM</span>
-            <p className="font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">
-              Digital gap in {lead.city} ({getCategoryLabel(lead.category)})
-            </p>
-            <p className="text-[11px] text-zinc-400">Derived from local category density benchmark</p>
-          </div>
-        </div>
+          )
+        })()}
 
         {/* Next Best Action Banner */}
         <div className="p-4 rounded-xl bg-(--primary)/10 border border-(--primary)/20 flex items-center justify-between gap-4">
@@ -1120,7 +1012,6 @@ function ActivityTab({ lead }: { lead: Lead }) {
     <div className="space-y-2">
       <p className="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-3">{events.length} Events</p>
       {events.map((event) => {
-        const colorClass = OUTCOME_COLORS[event.eventType] ?? 'text-zinc-400'
         return (
           <div key={event.id} className="flex items-start gap-3 py-2.5 px-3 rounded-xl border border-zinc-200 dark:border-zinc-700">
             

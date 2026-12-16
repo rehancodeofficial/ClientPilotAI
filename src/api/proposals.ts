@@ -13,10 +13,6 @@ export interface ProposalResult {
   generatedAt: string;
 }
 
-export async function generateProposal(leadId: string): Promise<ProposalResult> {
-  return apiPost<ProposalResult>(`/proposals/generate`, { leadId });
-}
-
 import type { Proposal } from '@/types';
 
 export async function getProposals(): Promise<Proposal[]> {

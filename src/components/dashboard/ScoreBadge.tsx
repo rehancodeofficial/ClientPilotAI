@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { cn, getScoreColor } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 
 export interface ScoreBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   score: number

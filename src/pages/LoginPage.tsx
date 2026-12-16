@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
+import { motion, AnimatePresence, useMotionValue } from 'framer-motion'
 import { WavingBuddy } from '@/components/auth/WavingBuddy'
 import { getAppleCredential, getGoogleCredential, socialAuthConfigured } from '@/lib/socialAuth'
 import { useAppStore } from '@/store/useAppStore'
@@ -10,70 +10,6 @@ interface LoginPageProps {
 }
 
 const EASE = [0.34, 1.56, 0.64, 1] as const
-
-// Floating particles for left panel background
-function ParticleField() {
-  const particles = Array.from({ length: 22 }, (_, i) => ({
-    id: i,
-    x: Math.random() * 100,
-    y: Math.random() * 100,
-    size: Math.random() * 3 + 1,
-    duration: Math.random() * 8 + 6,
-    delay: Math.random() * 5,
-    opacity: Math.random() * 0.3 + 0.05,
-  }))
-
-  return (
-    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
-      {particles.map((p) => (
-        <motion.div
-          key={p.id}
-          style={{
-            position: 'absolute',
-            left: `${p.x}%`,
-            top: `${p.y}%`,
-            width: p.size,
-            height: p.size,
-            borderRadius: '50%',
-            background: '#4cc02b',
-            opacity: p.opacity,
-          }}
-          animate={{
-            y: [0, -30, 0],
-            opacity: [p.opacity, p.opacity * 2.5, p.opacity],
-            scale: [1, 1.4, 1],
-          }}
-          transition={{
-            duration: p.duration,
-            delay: p.delay,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-
-// Animated orb
-function Orb({ x, y, size, color, delay }: { x: number; y: number; size: number; color: string; delay: number }) {
-  return (
-    <motion.div
-      style={{
-        position: 'absolute', left: x, top: y,
-        width: size, height: size, borderRadius: '50%',
-        background: color, filter: 'blur(1px)',
-        pointerEvents: 'none',
-      }}
-      animate={{
-        y: [0, -18, 0],
-        x: [0, 8, 0],
-        scale: [1, 1.08, 1],
-      }}
-      transition={{ duration: 5 + delay, delay, repeat: Infinity, ease: 'easeInOut' }}
-    />
-  )
-}
 
 // Magnetic tilt card effect for right panel
 function MagneticCard({ children }: { children: React.ReactNode }) {
@@ -107,29 +43,6 @@ function MagneticCard({ children }: { children: React.ReactNode }) {
     >
       {children}
     </motion.div>
-  )
-}
-
-// Shimmer label tag
-function TagChip({ children }: { children: React.ReactNode }) {
-  return (
-    <div style={{
-      display: 'inline-flex', alignItems: 'center', gap: 8,
-      background: 'rgba(76,192,43,0.12)', border: '1px solid rgba(76,192,43,0.28)',
-      borderRadius: 999, padding: '5px 14px', marginBottom: 20,
-      position: 'relative', overflow: 'hidden',
-    }}>
-      <motion.div
-        style={{
-          position: 'absolute', top: 0, left: '-100%', width: '200%', height: '100%',
-          background: 'linear-gradient(90deg, transparent, rgba(76,192,43,0.15), transparent)',
-        }}
-        animate={{ left: ['−100%', '100%'] }}
-        transition={{ duration: 2.5, repeat: Infinity, ease: 'linear', repeatDelay: 1.5 }}
-      />
-      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4cc02b', display: 'inline-block' }} />
-      {children}
-    </div>
   )
 }
 

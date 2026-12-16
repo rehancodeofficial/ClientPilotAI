@@ -354,14 +354,3 @@ export async function fetchLeads(): Promise<Lead[]> {
   return (data || []).map(mapDbLeadToLead);
 }
 
-/**
- * Fetch a single lead by ID.
- */
-export async function fetchLead(id: string): Promise<Lead | null> {
-  try {
-    const data = await apiGet<DbLead>(`/leads/${id}`);
-    return mapDbLeadToLead(data);
-  } catch {
-    return null;
-  }
-}

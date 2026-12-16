@@ -1,17 +1,9 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
 import { PageHero } from '@/components/marketing/PageHero'
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (delay = 0) => ({
-    opacity: 1, y: 0,
-    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as any, delay }
-  })
-}
 
 // Two kinds of account. Freelancer plans are one person; agency plans add
 // team seats. Seat counts mirror backend/src/lib/plans.ts.
@@ -123,7 +115,6 @@ const faqs = [
 
 export function PricingPage() {
   const [annual, setAnnual] = useState(false)
-  const [selectedMobilePlan, setSelectedMobilePlan] = useState('Agency')
   const [openFaq, setOpenFaq] = useState<number | null>(null)
 
   return (

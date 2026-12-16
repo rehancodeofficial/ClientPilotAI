@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { Input, Badge, Skeleton, Select } from '@/components/ui'
 import { getAllLeads } from '@/lib/apiClient'
 import { useAppStore } from '@/store/useAppStore'
-import type { Lead, PipelineStage } from '@/types'
+import type { PipelineStage } from '@/types'
 import { cn, getCategoryLabel, getScoreColor, getScoreBg, getPipelineLabel, formatDate } from '@/lib/utils'
 
 const STAGE_COLORS: Record<PipelineStage, string> = {

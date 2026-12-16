@@ -24,21 +24,6 @@ const fadeIn = {
   })
 }
 
-function Section({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-80px' })
-  return (
-    <motion.section
-      ref={ref}
-      initial="hidden"
-      animate={inView ? 'visible' : 'hidden'}
-      className={className}
-    >
-      {children}
-    </motion.section>
-  )
-}
-
 // ─── Stat card ───────────────────────────────────────────────────────────────
 function StatCard({ value, label, delay }: { value: string; label: string; delay: number }) {
   const ref = useRef<HTMLDivElement>(null)

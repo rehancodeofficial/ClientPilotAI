@@ -1,68 +1,33 @@
-# Client Pilot AI - Full Stack
+# ClientPilot AI
 
-This repository contains the full-stack code for Client Pilot AI.
+Find local businesses on a map, check their websites, and pitch them a fix.
 
-## Project Structure
+- **Frontend** (`/`): React 19, Vite, Tailwind v4. Deployed on Vercel.
+- **Backend** (`/backend`): Express + TypeScript. Deployed on Render (`render.yaml`).
+- **Database** (`/supabase/migrations`): Supabase Postgres with row-level security.
+- **Data**: businesses from OpenStreetMap; each website is fetched and audited.
+- **AI**: Gemini (or OpenAI) writes outreach emails and proposals from audited facts only.
+- **Email**: Resend.
 
-- `/` - Frontend (Vite + React + TS + Tailwind + shadcn/ui)
-- `/backend` - Backend (Node.js + Express + TS)
-- `/supabase/migrations` - Database schema and RLS policies
+## Run locally
 
-## Prerequisites
-
-1. Node.js (v18+)
-2. A Supabase project (local or remote)
-3. OpenAI API Key
-
-## Setup Instructions
-
-### 1. Database Setup (Supabase)
-1. In your Supabase project, go to the SQL Editor and run the script located in `supabase/migrations/00001_initial_schema.sql`.
-2. This creates the required tables (`workspaces`, `profiles`, `leads`, etc.) and enforces Row Level Security (RLS).
-3. Under Database -> Replication, ensure `leads` and `lead_scores` tables are enabled for Realtime.
-
-### 2. Backend Setup
-1. Open a terminal and navigate to `/backend`.
-2. Run `npm install` (already done if scaffolding succeeded).
-3. Create a `.env` file in `/backend` with the following:
-   ```env
-   PORT=3001
-   SUPABASE_URL=your_supabase_project_url
-   SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-   SUPABASE_JWT_SECRET=your_supabase_jwt_secret
-   OPENAI_API_KEY=your_openai_api_key
-   ```
-4. Start the backend: `npm run dev` (you may need to add a dev script like `"dev": "nodemon --watch src --exec ts-node src/index.ts"` to package.json).
-
-### 3. Frontend Setup
-1. In the root directory, create a `.env.local` file:
-   ```env
-   VITE_SUPABASE_URL=your_supabase_project_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-   # Optional locally. If omitted, Vite proxies /api to http://localhost:3001.
-   VITE_API_URL=http://localhost:3001/api
-   ```
-2. Run `npm install` (if you haven't already).
-3. Start the Vite dev server: `npm run dev`.
-
-## Deploying on Vercel
-
-This repo includes a standard `vercel.json` for deploying the Vite frontend and the Express backend together. Do not use the deprecated/unsupported `experimentalServices` config.
-
-Required Vercel environment variables:
-
-```env
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_URL=your_supabase_project_url
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-SUPABASE_JWT_SECRET=your_supabase_jwt_secret
-OPENAI_API_KEY=your_openai_api_key
+```bash
+npm install
+npm --prefix backend install
+cp backend/.env.example backend/.env   # fill in Supabase, AI and Resend keys
+npm run dev                            # backend on :3001, frontend on :5173
 ```
 
-Leave `VITE_API_URL` empty on Vercel unless you are deploying the backend separately. The frontend defaults to the same-domain `/api` route.
+The frontend needs `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and, when the
+API is not on the same origin, `VITE_API_URL` (see `.env.example`).
 
-## Running the app
-1. Navigate to `http://localhost:5173`.
-2. Sign up for a new account. This will automatically create a User in Supabase Auth.
-3. *Note: You will need a database trigger or manual step to insert a row into `workspaces` and `profiles` for the new user before they can use the app fully.*
+## Plans
+
+What each plan includes is defined once in `backend/src/lib/plans.ts` and
+enforced by the API; the pricing page lists the same numbers.
+
+## Deploy
+
+- **Render** runs `backend` (see `render.yaml`).
+- **Vercel** builds the frontend with `npm run build`; set `VITE_API_URL` to the
+  Render URL.

@@ -9,13 +9,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import type {
-  WebsiteAuditCategoryId,
-  WebsiteAuditIssue,
-  WebsiteAuditReport,
-  WebsiteGrade,
-  WebsiteIssueSeverity,
-} from '@/types'
+import type { WebsiteAuditIssue, WebsiteAuditReport, WebsiteGrade, WebsiteIssueSeverity } from '@/types'
 import { cn } from '@/lib/utils'
 
 // ─── Presentation maps ────────────────────────────────────────────────────────

@@ -228,15 +228,6 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
-/* Sidebar Floating Container - Preserves original 32px pill shape */
-.clay-sidebar {
-  background-color: var(--surface-raised);
-  background-image: var(--gradient-clay);
-  border-radius: 32px;
-  box-shadow: var(--shadow-clay-floating);
-  transition: background-color 400ms ease;
-}
-
 /* Raised Card - Modern crisp 14px radius for all dashboard cards & panels */
 .clay-raised {
   background-color: var(--surface);
@@ -296,20 +287,6 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 .clay-btn-primary:active {
   box-shadow: var(--shadow-clay-inset);
   transform: translateY(1px);
-}
-
-/* Activity Items / Table Rows */
-.clay-row {
-  border-radius: 10px;
-  padding: 12px 16px;
-  background-color: transparent;
-  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease, background-color 200ms ease;
-  margin-bottom: 8px;
-}
-.clay-row:hover {
-  background-color: var(--surface-hover);
-  box-shadow: var(--shadow-clay-raised);
-  transform: translateY(-2px);
 }
 
 /* Skeleton Pulse */
@@ -669,7 +646,6 @@ html.app-ui .clay-btn-primary {
 }
 html.app-ui .clay-btn-primary:hover,
 html.app-ui .clay-btn-primary:active { transform: none; }
-html.app-ui .clay-row:hover { transform: none; }
 html.app-ui .rounded-\[200px\] { border-radius: 999px; }
 
 /* Lift-on-hover effects read as decoration in a work tool. */

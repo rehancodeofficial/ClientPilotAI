@@ -1,37 +1,31 @@
-import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui'
 import { Skeleton } from '@/components/ui'
-import { TrendSparkline, type SparklineDataPoint } from './TrendSparkline'
 
 export interface StatTileProps {
   label: string
   value?: number | string
   subtext?: string
-  trendData?: SparklineDataPoint[] | number[]
-  trendColor?: string
   isLoading?: boolean
   isActive?: boolean
   onClick?: () => void
   className?: string
   ariaLabel?: string
-  /** Colour accent: a top stripe, a tinted value and a matching sparkline. */
+  /** Colour accent: a top stripe and a tinted value. */
   tone?: 'green' | 'blue' | 'violet' | 'amber'
 }
 
 const TONES = {
-  green: { bar: 'bg-[#3FCB2A]', text: 'text-[#15803D] dark:text-[#86EFAC]', color: '#3FCB2A' },
-  blue: { bar: 'bg-[#3B82F6]', text: 'text-[#1D4ED8] dark:text-[#93C5FD]', color: '#3B82F6' },
-  violet: { bar: 'bg-[#6D5BF5]', text: 'text-[#4C3BD6] dark:text-[#B4A9FF]', color: '#6D5BF5' },
-  amber: { bar: 'bg-[#F59E0B]', text: 'text-[#B45309] dark:text-[#FCD34D]', color: '#F59E0B' },
+  green: { bar: 'bg-[#3FCB2A]', text: 'text-[#15803D] dark:text-[#86EFAC]' },
+  blue: { bar: 'bg-[#3B82F6]', text: 'text-[#1D4ED8] dark:text-[#93C5FD]' },
+  violet: { bar: 'bg-[#6D5BF5]', text: 'text-[#4C3BD6] dark:text-[#B4A9FF]' },
+  amber: { bar: 'bg-[#F59E0B]', text: 'text-[#B45309] dark:text-[#FCD34D]' },
 } as const
 
 export function StatTile({
   label,
   value,
   subtext,
-  trendData,
-  trendColor,
   isLoading = false,
   isActive = false,
   onClick,
@@ -40,7 +34,6 @@ export function StatTile({
   tone,
 }: StatTileProps) {
   const toneStyle = tone ? TONES[tone] : null
-  const sparkColor = trendColor ?? toneStyle?.color ?? 'var(--primary)'
   const isClickable = typeof onClick === 'function'
 
   const content = (
@@ -62,16 +55,6 @@ export function StatTile({
         )}
       </div>
 
-      {trendData && !isLoading && (
-        <div className="mt-2 pt-2 border-t border-(--border-subtle)">
-          <TrendSparkline
-            data={trendData}
-            color={sparkColor}
-            height={28}
-            ariaLabel={`${label} 30-day trend`}
-          />
-        </div>
-      )}
 
       {subtext && !isLoading && (
         <p className="mt-2 text-xs text-(--text-muted) truncate">{subtext}</p>

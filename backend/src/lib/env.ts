@@ -144,11 +144,6 @@ if (!supabaseJwtSecret) {
 const geminiApiKey = read('GEMINI_API_KEY');
 const openAiApiKey = read('OPENAI_API_KEY');
 
-export const aiProviderKeys = {
-  gemini: geminiApiKey,
-  openAi: openAiApiKey,
-};
-
 /** True when at least one AI provider credential is present. */
 export const hasAnyAiKey = Boolean(geminiApiKey || openAiApiKey);
 
@@ -257,12 +252,6 @@ export function reportEnvironment(): void {
       `email ${hasEmailProvider ? 'configured' : 'NOT configured'}.`
   );
 }
-
-/** True when required configuration is complete. */
-export const isEnvironmentValid = (): boolean => problems.length === 0;
-
-/** Required-variable failures found during validation. */
-export const getEnvProblems = (): readonly string[] => [...problems];
 
 // ─── Typed export ─────────────────────────────────────────────────────────────
 

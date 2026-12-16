@@ -1,53 +1,9 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { PublicNavbar } from '@/components/layout/PublicNavbar'
 import { PublicFooter } from '@/components/layout/PublicFooter'
 import { ContactSection } from '@/components/marketing/ContactSection'
 import { TeamSection } from '@/components/marketing/TeamSection'
 import { PageHero, heroPrimary, heroSecondary } from '@/components/marketing/PageHero'
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (delay = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as any, delay },
-  }),
-}
-
-const founders = [
-  {
-    name: 'Muhammad Rehan Hussain',
-    role: 'Co-Founder · Software Engineer',
-    image: '/rehan.jpeg',
-    bio: "Muhammad Rehan Hussain is one of the minds behind ClientPilot, contributing to the product's technical direction, software architecture, and engineering.",
-    secondaryBio:
-      'His focus is on turning the ClientPilot vision into a scalable technology platform that can help agencies discover opportunities, understand digital problems, and build better solutions.',
-    focusAreas: [
-      'Software Architecture',
-      'Backend Engineering',
-      'AI & Automation',
-      'Product Engineering',
-      'Systems & Infrastructure',
-    ],
-  },
-  {
-    name: 'Wajiha Zehra',
-    role: 'Co-Founder · Software Engineer',
-    image: '/wajiha.jpeg',
-    bio: 'Wajiha Zehra is one of the minds behind ClientPilot, contributing to product direction, user experience, frontend engineering, and the overall vision of the platform.',
-    secondaryBio:
-      'Her focus is on creating a product that is not only technically capable, but also intuitive, useful, and valuable for agencies and businesses.',
-    focusAreas: [
-      'Product Strategy',
-      'Frontend Engineering',
-      'UI/UX',
-      'Product Experience',
-      'AI-Powered Workflows',
-    ],
-  },
-]
 
 export function AboutPage() {
   return (

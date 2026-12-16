@@ -5,16 +5,10 @@ import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import leadsRouter from './routes/leads';
-import analyticsRouter from './routes/analytics';
 import adminRouter from './routes/admin';
 import proposalsRouter from './routes/proposals';
 import messagesRouter from './routes/messages';
-import aiRouter from './routes/ai';
 import auditsRouter from './routes/audits';
-import opportunitiesRouter from './routes/opportunities';
-import competitorsRouter from './routes/competitors';
-import outcomesRouter from './routes/outcomes';
-import intelligenceRouter from './routes/intelligence';
 import authRouter from './routes/auth';
 import profileRouter, { workspaceRouter } from './routes/profile';
 import dashboardRouter from './routes/dashboard';
@@ -114,8 +108,6 @@ const aiDependentPaths = [
   '/api/leads/:id/outreach',
   '/api/leads/:id/prepare',
   '/api/proposals/generate',
-  '/api/opportunities/:leadId/analyze',
-  '/api/competitors/:leadId/analyze',
 ];
 for (const path of aiDependentPaths) {
   app.use(path, requireAi);
@@ -173,7 +165,6 @@ app.get('/health/ready', async (_req, res) => {
 });
 
 // ─── Public routes (no JWT required) ──────────────────────────────────────────
-app.use('/api/ai', aiRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/webhooks/resend', webhooksRouter);
 
@@ -185,12 +176,7 @@ app.use('/api/activity', authMiddleware, activityRouter);
 app.use('/api/leads', authMiddleware, leadsRouter);
 app.use('/api/proposals', authMiddleware, proposalsRouter);
 app.use('/api/messages', authMiddleware, messagesRouter);
-app.use('/api/analytics', authMiddleware, analyticsRouter);
 app.use('/api/audits', authMiddleware, auditsRouter);
-app.use('/api/opportunities', authMiddleware, opportunitiesRouter);
-app.use('/api/competitors', authMiddleware, competitorsRouter);
-app.use('/api/outcomes', authMiddleware, outcomesRouter);
-app.use('/api/intelligence', authMiddleware, intelligenceRouter);
 app.use('/api/admin', authMiddleware, adminMiddleware, adminRouter);
 
 // ─── Centralized Error Handling Middleware ────────────────────────────────────

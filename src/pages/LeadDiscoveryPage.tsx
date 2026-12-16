@@ -1,16 +1,14 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import L from 'leaflet'
-import {
-  Button, Badge, Card, Input, Label,
-} from '@/components/ui'
+import { Button, Card, Input, Label } from '@/components/ui'
 import { discoverLeads } from '@/lib/apiClient'
 import { refreshPlan } from '@/lib/usePlan'
 import { fetchLeads } from '@/api/businesses'
 import { useAppStore } from '@/store/useAppStore'
 import { cn, getCategoryLabel } from '@/lib/utils'
 import type { BusinessCategory, Lead, ProgressStep } from '@/types'
-import { COUNTRY_PRESETS, type CountryPreset, type CityPreset } from '@/data/countries'
+import { COUNTRY_PRESETS } from '@/data/countries'
 
 // Fix Leaflet default marker icons (broken in Vite builds)
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
@@ -450,17 +448,15 @@ export function LeadDiscoveryPage() {
 
   // Search Bar (Compact width) & Map Settings
   const [geoSearch, setGeoSearch] = useState('')
-  const [geoLoading, setGeoLoading] = useState(false)
   const [mapCenter, setMapCenter] = useState<[number, number]>([24.9215, 67.0979])
   const [locationText, setLocationText] = useState('Karachi, Gulshan-e-Iqbal')
   const [radius, setRadius] = useState(5)
 
-  // Opportunity, Popularity & Leads Filters
+  // Score, website and contact filters
   const [scoreFilter, setScoreFilter] = useState<'all' | 'high' | 'medium' | 'critical'>('all')
   const [websiteFilter, setWebsiteFilter] = useState<'all' | 'none' | 'outdated' | 'has_website'>('all')
-  const [popularityFilter, setPopularityFilter] = useState<'all' | 'high_reviews' | 'top_rated'>('all')
   const [leadsFilter, setLeadsFilter] = useState<'all' | 'has_phone' | 'ready'>('all')
-  const [sortBy, setSortBy] = useState<'score' | 'reviews' | 'distance' | 'name'>('score')
+  const [sortBy, setSortBy] = useState<'score' | 'distance' | 'name'>('score')
 
   // Execution State
   const [isRunning, setIsRunning] = useState(false)
@@ -532,7 +528,6 @@ export function LeadDiscoveryPage() {
   const geocodeSearch = async (queryOverride?: string) => {
     const q = (queryOverride || geoSearch || customCityText || locationText).trim()
     if (!q) return
-    setGeoLoading(true)
     try {
       const resp = await fetch(
         `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`,
@@ -555,7 +550,6 @@ export function LeadDiscoveryPage() {
     } catch (e) {
       console.error('Geocode search failed:', e)
     } finally {
-      setGeoLoading(false)
     }
   }
 
@@ -712,9 +706,6 @@ export function LeadDiscoveryPage() {
         if (websiteFilter === 'outdated' && l.websiteStatus !== 'outdated') return false
         if (websiteFilter === 'has_website' && l.websiteStatus !== 'has_website') return false
 
-        // Popularity filter
-        if (popularityFilter === 'high_reviews' && (l.reviewCount ?? 0) < 30) return false
-        if (popularityFilter === 'top_rated' && (l.rating ?? 0) < 4.0) return false
 
         // Leads-based filter
         if (leadsFilter === 'has_phone' && !l.phone && !l.contactPhone) return false
@@ -724,11 +715,10 @@ export function LeadDiscoveryPage() {
       })
       .sort((a, b) => {
         if (sortBy === 'score') return b.score - a.score
-        if (sortBy === 'reviews') return (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
         if (sortBy === 'distance') return (a.distance || 0) - (b.distance || 0)
         return a.name.localeCompare(b.name)
       })
-  }, [discoveryResults, scoreFilter, websiteFilter, popularityFilter, leadsFilter, sortBy])
+  }, [discoveryResults, scoreFilter, websiteFilter, leadsFilter, sortBy])
 
   return (
     <div className="flex flex-col lg:h-full lg:overflow-hidden text-(--text-primary)">
@@ -885,7 +875,7 @@ export function LeadDiscoveryPage() {
           </Button>
         </div>
 
-        {/* Row 3: Opportunity, Popularity & Leads Based Filters (NO EMOJIS) */}
+        {/* Row 3: score, website and contact filters */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-(--border-subtle) text-xs">
           <div className="flex items-center gap-3.5 overflow-x-auto lg:flex-wrap -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 lg:pb-0 [scrollbar-width:none]">
             {/* 1. Opportunity Filters: Score & Website Gap */}

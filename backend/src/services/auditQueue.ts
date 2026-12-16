@@ -259,5 +259,3 @@ export function enqueueAudits(workspaceId: string, leadIds: string[]): void {
   drain();
 }
 
-/** Queue depth, for the health endpoint and tests. */
-export const auditQueueDepth = (): number => queue.length;

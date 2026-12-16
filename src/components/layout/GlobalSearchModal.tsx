@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '@/store/useAppStore';
-import { cn, getCategoryLabel, getScoreColor } from '@/lib/utils';
-import type { Lead, Proposal } from '@/types';
+import { getCategoryLabel, getScoreColor } from '@/lib/utils';
+import type { Lead } from '@/types';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;

@@ -1,17 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  Button,
-  Input,
-  Label,
-  Badge,
-  Skeleton,
-  Textarea,
-} from '@/components/ui'
+import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label, Skeleton, Textarea } from '@/components/ui'
 import { useAppStore } from '@/store/useAppStore'
 import { getProfile, updateProfile, getWorkspace, updateWorkspace, type Profile } from '@/api/profile'
 
