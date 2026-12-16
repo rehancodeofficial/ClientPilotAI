@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 const iconBtn =
   'h-10 w-10 shrink-0 flex items-center justify-center rounded-md text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--surface-raised) transition-colors cursor-pointer'
 
-export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+export function TopBar() {
   const { theme, resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   useEffect(() => { setMounted(true) }, [])
@@ -56,12 +56,8 @@ export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   return (
     <>
       <header className="h-14 lg:h-16 shrink-0 flex items-center gap-2 sm:gap-3 px-2 sm:px-4 lg:px-6 bg-(--surface) border-b border-(--border-subtle) z-10">
-        {/* Left: menu (below lg) + page title */}
-        <button onClick={onOpenMenu} className={cn(iconBtn, 'lg:hidden h-11 w-11')} aria-label="Open menu">
-          <Icon name="menu" size={22} />
-        </button>
-
-        <Link to="/" className="lg:hidden shrink-0" aria-label="ClientPilot AI homepage">
+        {/* Left: logo (below lg) + page title */}
+        <Link to="/" className="lg:hidden shrink-0 ml-1" aria-label="ClientPilot AI homepage">
           <img src="/logo.png" alt="ClientPilot AI" className="h-8 w-8 rounded-md object-cover" />
         </Link>
 

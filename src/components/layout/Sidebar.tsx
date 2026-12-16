@@ -5,8 +5,8 @@ import { Icon, type IconName } from './icons'
 
 // ============================================================
 // Navigation — one flow: find a business on the map → check its website →
-// pitch a fix → track the deal. Shared by the desktop sidebar, the mobile
-// drawer and the header's page title.
+// pitch a fix → track the deal. Shared by the desktop sidebar and the
+// header's page title; BottomNav shows the same pages on phones.
 // ============================================================
 
 export interface NavItem {
@@ -73,8 +73,8 @@ function Brand({ collapsed }: { collapsed?: boolean }) {
   )
 }
 
-/** The list of links, used as-is by the desktop sidebar and the mobile drawer. */
-export function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+/** The list of links in the desktop sidebar. */
+export function NavList({ collapsed = false }: { collapsed?: boolean }) {
   const location = useLocation()
   const isAdmin = useAppStore((s) => s.userRole) === 'admin'
 
@@ -97,7 +97,6 @@ export function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean
                   <NavLink
                     to={item.to}
                     end={item.end}
-                    onClick={onNavigate}
                     title={collapsed ? item.label : undefined}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
@@ -124,7 +123,7 @@ export function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean
   )
 }
 
-/** Desktop sidebar (≥1024px). Below that the header's menu button opens the drawer. */
+/** Desktop sidebar (≥1024px). Below that, BottomNav. */
 export function Sidebar() {
   const collapsed = useAppStore((s) => s.sidebarCollapsed)
   const toggle = useAppStore((s) => s.toggleSidebar)
@@ -162,37 +161,55 @@ export function Sidebar() {
   )
 }
 
-/** Slide-out navigation for phones and tablets. */
-export function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
+/**
+ * Bottom tab bar for phones and tablets (<1024px): every main page one tap
+ * away. Workspace, profile and log out live in the header's avatar menu.
+ */
+export function BottomNav() {
+  const location = useLocation()
+  const isAdmin = useAppStore((s) => s.userRole) === 'admin'
+  const tabs: NavItem[] = [
+    isAdmin
+      ? { to: '/app/admin', label: 'Admin', icon: 'shield' }
+      : { to: '/app', label: 'Home', icon: 'dashboard', end: true },
+    { to: '/app/discover', label: 'Find', icon: 'map' },
+    { to: '/app/leads', label: 'Saved', icon: 'bookmark' },
+    { to: '/app/messages', label: 'Outreach', icon: 'send' },
+    { to: '/app/proposals', label: 'Proposals', icon: 'file' },
+    { to: '/app/pipeline', label: 'Pipeline', icon: 'pipeline' },
+  ]
+
   return (
-    <div className={cn('lg:hidden fixed inset-0 z-1000', open ? 'pointer-events-auto' : 'pointer-events-none')} aria-hidden={!open}>
-      <div
-        onClick={onClose}
-        className={cn('absolute inset-0 bg-black/40 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0')}
-      />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Navigation"
-        className={cn(
-          'absolute inset-y-0 left-0 w-[min(18rem,85vw)] flex flex-col bg-(--surface) border-r border-(--border-subtle) shadow-xl transition-transform duration-200 ease-out',
-          open ? 'translate-x-0' : '-translate-x-full'
-        )}
-      >
-        <div className="h-14 shrink-0 flex items-center justify-between pl-4 pr-2 border-b border-(--border-subtle)">
-          <Brand />
-          <button
-            onClick={onClose}
-            aria-label="Close menu"
-            className="h-11 w-11 flex items-center justify-center rounded-md text-(--text-secondary) hover:bg-(--surface-raised)"
-          >
-            <Icon name="close" size={20} />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto px-3 py-4">
-          <NavList onNavigate={onClose} />
-        </div>
-      </aside>
-    </div>
+    <nav
+      aria-label="Main"
+      className="lg:hidden shrink-0 bg-(--surface) border-t border-(--border-subtle) pb-[env(safe-area-inset-bottom)]"
+    >
+      <ul className="grid grid-cols-6 h-16">
+        {tabs.map((item) => {
+          const active = item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)
+          return (
+            <li key={item.to} className="min-w-0">
+              <NavLink
+                to={item.to}
+                end={item.end}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'relative h-full flex flex-col items-center justify-center gap-1 transition-colors',
+                  active
+                    ? 'text-(--primary-deep) dark:text-(--primary)'
+                    : 'text-(--text-muted) hover:text-(--text-primary)'
+                )}
+              >
+                {active && <span className="absolute top-0 inset-x-3 h-0.5 rounded-b bg-(--primary)" aria-hidden />}
+                <Icon name={item.icon} size={22} />
+                <span className={cn('text-[10px] sm:text-[11px] leading-none truncate max-w-full px-0.5', active && 'font-semibold')}>
+                  {item.label}
+                </span>
+              </NavLink>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }
