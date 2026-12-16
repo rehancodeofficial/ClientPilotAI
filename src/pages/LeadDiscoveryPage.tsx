@@ -397,6 +397,9 @@ export function LeadDiscoveryPage() {
   const wantsOther = selectedTypes.includes('other')
   const [hoveredType, setHoveredType] = useState<string | null>(null)
   const [customNicheText, setCustomNicheText] = useState('')
+  const [nameQuery, setNameQuery] = useState('')
+  /** The name the last search looked for, if it was a name search. */
+  const [searchedName, setSearchedName] = useState<string | null>(null)
 
   // Results view
   const [resultFilter, setResultFilter] = useState<ResultFilter>('all')
@@ -513,9 +516,10 @@ export function LeadDiscoveryPage() {
 
   useEffect(() => () => searchAbortRef.current?.abort(), [])
 
-  const handleDiscover = async () => {
+  const handleDiscover = async (byName?: string) => {
     if (isRunning) return
-    if (wantsOther && !customNicheText.trim()) {
+    const name = byName?.trim() || ''
+    if (!name && wantsOther && !customNicheText.trim()) {
       setDiscoveryError('Type the kind of business to look for.')
       return
     }
@@ -527,6 +531,7 @@ export function LeadDiscoveryPage() {
     setEnrichingLeadIds([])
     setResultFilter('all')
     setHasSearched(true)
+    setSearchedName(name || null)
 
     const picked = selectedTypes.filter((v) => v !== 'other')
     if (wantsOther) picked.push(customNicheText.trim())
@@ -534,7 +539,10 @@ export function LeadDiscoveryPage() {
 
     try {
       const result = await discoverLeads(
-        { location: locationText, lat: mapCenter[0], lng: mapCenter[1], categories, radiusKm: radius },
+        name
+          ? // A name is looked for across a wider area than a type.
+            { location: locationText, lat: mapCenter[0], lng: mapCenter[1], categories: [], radiusKm: Math.max(radius, 10), name }
+          : { location: locationText, lat: mapCenter[0], lng: mapCenter[1], categories, radiusKm: radius },
         controller.signal
       )
       const leads = result.leads || []
@@ -763,7 +771,7 @@ export function LeadDiscoveryPage() {
               Stop search
             </Button>
           ) : (
-            <Button onClick={handleDiscover} className="h-11 px-5 text-sm font-semibold lg:w-40">
+            <Button onClick={() => handleDiscover()} className="h-11 px-5 text-sm font-semibold lg:w-40">
               Find businesses
             </Button>
           )}
@@ -822,6 +830,25 @@ export function LeadDiscoveryPage() {
             />
           )}
         </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (nameQuery.trim().length >= 2) handleDiscover(nameQuery)
+          }}
+          className="flex gap-2 sm:max-w-md"
+        >
+          <Input
+            value={nameQuery}
+            onChange={(e) => setNameQuery(e.target.value)}
+            placeholder="Or find one business by name, e.g. Kababjees"
+            aria-label="Business name"
+            className="h-10 text-sm flex-1"
+          />
+          <Button type="submit" variant="outline" disabled={isRunning || nameQuery.trim().length < 2} className="h-10 px-4 text-sm shrink-0">
+            Search name
+          </Button>
+        </form>
 
         {placeNote && <p role="status" className="text-xs text-amber-800 dark:text-amber-300">{placeNote}</p>}
       </div>
@@ -882,8 +909,12 @@ export function LeadDiscoveryPage() {
               <div className="flex items-center gap-3">
                 <span className="h-5 w-5 rounded-full border-2 border-(--primary) border-t-transparent animate-spin shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold truncate">Searching {whatText.toLowerCase()}</p>
-                  <p className="text-xs text-(--text-muted) truncate">Within {radius} km of {locationText}</p>
+                  <p className="text-sm font-semibold truncate">
+                    {searchedName ? `Looking for “${searchedName}”` : `Searching ${whatText.toLowerCase()}`}
+                  </p>
+                  <p className="text-xs text-(--text-muted) truncate">
+                    Within {searchedName ? Math.max(radius, 10) : radius} km of {locationText}
+                  </p>
                 </div>
                 <span className="text-sm tabular-nums text-(--text-secondary)">{elapsed}s</span>
               </div>
@@ -979,8 +1010,12 @@ export function LeadDiscoveryPage() {
 
           {hasSearched && !isRunning && discoveryResults.length === 0 && !discoveryError && (
             <div className="rounded-lg border border-dashed border-(--border) p-6 text-center space-y-1">
-              <p className="text-sm font-medium">Nothing found here</p>
-              <p className="text-xs text-(--text-muted)">Try a wider radius or another business type.</p>
+              <p className="text-sm font-medium">{searchedName ? `No business named “${searchedName}” nearby` : 'Nothing found here'}</p>
+              <p className="text-xs text-(--text-muted)">
+                {searchedName
+                  ? 'Check the spelling, try part of the name, or move the map to where it is.'
+                  : 'Try a wider radius or another business type.'}
+              </p>
             </div>
           )}
         </aside>

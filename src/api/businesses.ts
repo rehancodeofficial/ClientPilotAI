@@ -12,6 +12,8 @@ export interface DiscoverParams {
   lng?: number;
   categories: string[];
   radiusKm: number;
+  /** Find businesses by name instead of by type. */
+  name?: string;
 }
 
 export interface DiscoverResult {
@@ -329,6 +331,7 @@ export async function discoverBusinesses(
       lng: params.lng,
       categories: params.categories,
       radiusMeters: params.radiusKm * 1000,
+      ...(params.name ? { name: params.name } : {}),
     },
     signal
   );
