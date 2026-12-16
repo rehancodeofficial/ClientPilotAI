@@ -213,6 +213,36 @@ function OverviewTab({
               ) : undefined
             }
           />
+          {lead.google && !lead.google.notFound && (
+            <ContactRow
+              label="On Google"
+              value={
+                <span>
+                  {typeof lead.google.rating === 'number'
+                    ? `★ ${lead.google.rating.toFixed(1)} · ${lead.google.reviewCount ?? 0} reviews`
+                    : 'Listed, no rating yet'}
+                  {lead.google.businessStatus && lead.google.businessStatus !== 'OPERATIONAL' && (
+                    <span className="ml-2 text-xs text-amber-700 dark:text-amber-300">
+                      {lead.google.businessStatus === 'CLOSED_PERMANENTLY' ? 'Closed permanently' : 'Temporarily closed'}
+                    </span>
+                  )}
+                  {lead.google.hours && lead.google.hours.length > 0 && (
+                    <details className="mt-1 font-normal">
+                      <summary className="text-xs text-(--text-secondary) cursor-pointer">Opening hours</summary>
+                      <ul className="mt-1 text-xs text-(--text-secondary) space-y-0.5">
+                        {lead.google.hours.map((line) => <li key={line}>{line}</li>)}
+                      </ul>
+                    </details>
+                  )}
+                </span>
+              }
+              actions={
+                lead.google.mapsUrl ? (
+                  <a href={lead.google.mapsUrl} target="_blank" rel="noopener noreferrer" className={actionLink}>Google Maps</a>
+                ) : undefined
+              }
+            />
+          )}
           {lead.socialLinks && Object.keys(lead.socialLinks).length > 0 && (
             <ContactRow
               label="Social"

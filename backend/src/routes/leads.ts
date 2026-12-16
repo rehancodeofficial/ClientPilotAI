@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
+import { lookupGooglePlace, googleMonthTag, GOOGLE_DATA_KEY } from '../services/googlePlaces';
 import { discoverBusinessesByLocation, searchNearbyBusinesses, reverseGeocodeCountry, OSMGeocodingError, OSMOverpassError } from '../services/osm';
 import { enqueueAudits } from '../services/auditQueue';
 import { scoreLead, generateOutreach, generateProposal } from '../services/openai';
@@ -694,6 +695,53 @@ router.post('/:id/prepare', async (req, res) => {
     const now = new Date().toISOString();
     const updates: Record<string, unknown> = {};
     let lastError: string | null = null;
+
+    // ── Step 0: Google listing (website, phone, hours, rating) ────────────
+    // Free-tier only: see services/googlePlaces.ts. The lead object is updated
+    // in memory too, so the audit and the later writes use what Google found.
+    try {
+      const tags = (lead.raw_osm_tags as Record<string, unknown>) || {};
+      const google = await lookupGooglePlace({
+        name: lead.business_name,
+        address: lead.address,
+        city: lead.city,
+        lat: lead.lat,
+        lng: lead.lng,
+        tags,
+      });
+      if (google.billed) {
+        const googleTags: Record<string, unknown> = {
+          ...tags,
+          ...googleMonthTag(),
+          [GOOGLE_DATA_KEY]:
+            google.status === 'found'
+              ? google.data
+              : { checkedAt: new Date().toISOString(), notFound: true, reason: google.reason },
+        };
+        const googleUpdates: Record<string, unknown> = { raw_osm_tags: googleTags };
+        if (google.status === 'found') {
+          const g = google.data;
+          if (g.website && !lead.website_url) {
+            googleUpdates.website_url = g.website;
+            googleUpdates.has_website = true;
+            googleTags['clientpilot:website_source'] = 'google';
+          }
+          if (g.phone && !lead.phone) googleUpdates.phone = g.phone;
+          if (typeof g.rating === 'number') googleUpdates.rating = g.rating;
+          if (typeof g.reviewCount === 'number') googleUpdates.review_count = g.reviewCount;
+        }
+        const { error: gErr } = await supabaseAdmin.from('leads').update(googleUpdates).eq('id', id).eq('workspace_id', profile.workspace_id);
+        if (gErr) console.warn(`[Prepare:${id}] Could not store Google data: ${gErr.message}`);
+        Object.assign(lead, googleUpdates);
+      }
+      if (google.status === 'found') {
+        console.log(`[Prepare:${id}] ✅ Google listing: website ${google.data.website ?? 'none'}, phone ${google.data.phone ?? 'none'}`);
+      } else if (google.status !== 'disabled' && google.status !== 'cached') {
+        console.log(`[Prepare:${id}] Google listing ${google.status}: ${google.reason ?? ''}`);
+      }
+    } catch (gErr) {
+      console.warn(`[Prepare:${id}] Google lookup skipped:`, gErr instanceof Error ? gErr.message : gErr);
+    }
 
     // ── Step 1: Run Digital Audit ─────────────────────────────────────────
     console.log(`[Prepare:${id}] → Running Digital Maturity Audit...`);

@@ -58,6 +58,20 @@ export interface ProgressStep {
   status: 'pending' | 'active' | 'done' | 'error';
 }
 
+export interface GoogleListing {
+  checkedAt: string;
+  notFound?: boolean;
+  reason?: string;
+  name?: string;
+  mapsUrl?: string;
+  website?: string;
+  phone?: string;
+  hours?: string[];
+  rating?: number;
+  reviewCount?: number;
+  businessStatus?: string;
+}
+
 // ============================================================
 // Lead (core entity)
 // ============================================================
@@ -97,7 +111,9 @@ export interface Lead {
    * name-based domain the backend fetched and verified — a strong guess rather
    * than a record, which the UI labels as such.
    */
-  websiteSource?: 'osm_tag' | 'wikidata' | 'domain_match';
+  websiteSource?: 'osm_tag' | 'wikidata' | 'domain_match' | 'google';
+  /** The business's Google listing, looked up on Analyse. */
+  google?: GoogleListing;
   /** False when the site did not answer, so its details could not be read. */
   websiteReachable?: boolean;
   socialLinks?: {

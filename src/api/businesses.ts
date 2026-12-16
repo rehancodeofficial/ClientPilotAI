@@ -189,7 +189,14 @@ function deriveWebsiteStatus(db: DbLead, audit?: DbBusinessAudit): Lead['website
  */
 function websiteSourceOf(db: DbLead): Lead['websiteSource'] {
   const value = db.raw_osm_tags?.['clientpilot:website_source'];
-  return value === 'osm_tag' || value === 'wikidata' || value === 'domain_match' ? value : undefined;
+  return value === 'osm_tag' || value === 'wikidata' || value === 'domain_match' || value === 'google' ? value : undefined;
+}
+
+function googleOf(db: DbLead): Lead['google'] {
+  const value = db.raw_osm_tags?.['clientpilot:google'];
+  return value && typeof value === 'object' && typeof (value as { checkedAt?: unknown }).checkedAt === 'string'
+    ? (value as Lead['google'])
+    : undefined;
 }
 
 function websiteReachableOf(db: DbLead): boolean | undefined {
@@ -287,6 +294,7 @@ export function mapDbLeadToLead(db: DbLead): Lead {
     websiteSource: websiteSourceOf(db),
     websiteReachable: websiteReachableOf(db),
     socialLinks: socialLinksOf(db),
+    google: googleOf(db),
     savedAt: typeof db.raw_osm_tags?.['clientpilot:saved_at'] === 'string'
       ? (db.raw_osm_tags['clientpilot:saved_at'] as string)
       : undefined,
