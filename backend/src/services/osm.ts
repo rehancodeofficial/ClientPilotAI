@@ -156,6 +156,8 @@ export interface NearbyBusinessSearchParams {
   radiusMeters?: number;
   categories?: string[];
   limit?: number;
+  /** Look for businesses whose name contains this, instead of by category. */
+  nameQuery?: string;
 }
 
 export interface NearbyBusinessSearchResult {
@@ -426,11 +428,36 @@ const filtersForCategories = (categories: string[]): OSMTagFilter[] => {
  * searches ended up on the tagless Nominatim backup. `nwr` asks for the same
  * three types in a single scan.
  */
-const buildOverpassQuery = (lat: number, lng: number, radiusMeters: number, categories: string[], limit = 50): string => {
-  const filters = filtersForCategories(categories);
-  const selectors = filters.map(
-    filter => `  nwr${tagFilterToOverpass(filter)}(around:${radiusMeters},${lat},${lng});`
-  );
+/** Tags that make a named place a business rather than a road or a park. */
+const BUSINESS_KEYS = ['shop', 'amenity', 'office', 'craft', 'healthcare', 'leisure', 'tourism'];
+
+/**
+ * A user's typed name as a safe, case-insensitive Overpass pattern: letters,
+ * digits and spaces kept, everything else matches any one character.
+ */
+export const nameToOverpassPattern = (name: string): string =>
+  name
+    .trim()
+    .slice(0, 60)
+    .replace(/[^\p{L}\p{N} ]/gu, '.')
+    .replace(/\s+/g, ' ');
+
+const buildOverpassQuery = (
+  lat: number,
+  lng: number,
+  radiusMeters: number,
+  categories: string[],
+  limit = 50,
+  nameQuery?: string
+): string => {
+  const around = `(around:${radiusMeters},${lat},${lng})`;
+  const pattern = nameQuery ? nameToOverpassPattern(nameQuery) : '';
+  const selectors = pattern
+    ? BUSINESS_KEYS.flatMap((key) => [
+        `  nwr["name"~"${pattern}",i]["${key}"]${around};`,
+        `  nwr["name:en"~"${pattern}",i]["${key}"]${around};`,
+      ])
+    : filtersForCategories(categories).map((filter) => `  nwr${tagFilterToOverpass(filter)}${around};`);
 
   return `
 [out:json][timeout:25];
@@ -513,14 +540,57 @@ export const searchNearbyBusinesses = async (
   const limit = Math.max(1, Math.min(params.limit || 50, 100));
 
   // 1. Check cache first
-  const cacheKey = `${lat.toFixed(4)}:${lng.toFixed(4)}:${radiusMeters}:${categories.sort().join(',')}`;
+  const nameQuery = params.nameQuery?.trim() || undefined;
+
+  // Name searches go to Nominatim, which is built for them; a name pattern
+  // over every business tag is a slow query that busy Overpass mirrors drop.
+  if (nameQuery) {
+    const notes: string[] = [];
+    const result = await searchNearbyBusinessesViaNominatim({ ...params, lat, lng }, notes);
+    if (result.businesses.length > 0) return result;
+    // Nominatim matches whole names well but skips generic words ("pizza");
+    // one Overpass try with a lighter pattern query covers those.
+    try {
+      const pattern = nameToOverpassPattern(nameQuery);
+      const around = `(around:${Math.min(radiusMeters, 10000)},${lat},${lng})`;
+      const query = `[out:json][timeout:20];(${['amenity', 'shop', 'office', 'craft', 'healthcare']
+        .map((key) => `nwr["name"~"${pattern}",i]["${key}"]${around};`)
+        .join('')});out tags center ${limit};`;
+      const response = await Promise.any(
+        OVERPASS_URLS.map((endpoint) =>
+          axios
+            .post<{ elements?: OverpassElement[] }>(endpoint, `data=${encodeURIComponent(query)}`, {
+              headers: { ...requestHeaders(), 'Content-Type': 'application/x-www-form-urlencoded' },
+              timeout: MIRROR_TIMEOUT_MS,
+            })
+            .then((r) => {
+              if (!Array.isArray(r.data?.elements) || r.data.elements.length === 0) throw new Error('empty');
+              return r.data.elements;
+            })
+        )
+      );
+      const seen = new Set<string>();
+      const businesses = response
+        .map(normalizeBusiness)
+        .filter((b): b is NormalizedBusiness => !!b && !seen.has(b.osmId) && !!seen.add(b.osmId))
+        .slice(0, limit);
+      if (businesses.length > 0) return { businesses, center: { lat, lng }, radiusMeters, categories };
+    } catch {
+      // fall through: report what Nominatim said
+    }
+    if (notes.some((n) => !n.startsWith('no matches'))) {
+      throw new OSMOverpassError(`The name search is unavailable right now (${notes.join('; ')}). Try again shortly.`, 503);
+    }
+    return result;
+  }
+  const cacheKey = `${lat.toFixed(4)}:${lng.toFixed(4)}:${radiusMeters}:${categories.sort().join(',')}:${nameQuery?.toLowerCase() ?? ''}`;
   const cached = getFromCache(cacheKey);
   if (cached) {
     console.log(`[OSM Overpass] Cache hit for ${cacheKey} (${cached.businesses.length} leads)`);
     return cached;
   }
 
-  const query = buildOverpassQuery(lat, lng, radiusMeters, categories, limit);
+  const query = buildOverpassQuery(lat, lng, radiusMeters, categories, limit, nameQuery);
   const postData = `data=${encodeURIComponent(query)}`;
 
   /**
@@ -708,7 +778,7 @@ export const searchNearbyBusinessesViaNominatim = async (
   const minLat = lat - latDelta;
   const viewbox = `${minLng.toFixed(5)},${maxLat.toFixed(5)},${maxLng.toFixed(5)},${minLat.toFixed(5)}`;
 
-  const queryTerms = nominatimTermsFor(categories);
+  const queryTerms = params.nameQuery?.trim() ? [params.nameQuery.trim()] : nominatimTermsFor(categories);
   const seen = new Set<string>();
   const businesses: NormalizedBusiness[] = [];
 
@@ -787,8 +857,10 @@ export const searchNearbyBusinessesViaNominatim = async (
             osmId,
             osmType: (place.osm_type as 'node' | 'way' | 'relation') || 'node',
             name: pName,
-            category: place.category || term,
-            type: place.type || term,
+            // Same shape as Overpass results: category is the tag's value
+            // ("fast_food"), type its key ("amenity").
+            category: place.type || term,
+            type: place.category || term,
             latitude: pLat,
             longitude: pLng,
             address,
@@ -832,6 +904,7 @@ export const discoverBusinessesByLocation = async (params: {
   radiusMeters?: number;
   categories?: string[];
   limit?: number;
+  nameQuery?: string;
 }): Promise<NearbyBusinessSearchResult & { geocodedLocation: GeocodeResult }> => {
   const geocodedLocation = await geocodeLocation(params.location);
   const result = await searchNearbyBusinesses({
@@ -840,6 +913,7 @@ export const discoverBusinessesByLocation = async (params: {
     radiusMeters: params.radiusMeters,
     categories: params.categories,
     limit: params.limit,
+    nameQuery: params.nameQuery,
   });
 
   return { ...result, geocodedLocation };

@@ -25,7 +25,9 @@ const DiscoverSchema = z.object({
   categories: z
     .array(z.string().trim().min(1, 'Category must not be empty'))
     .default([]),
-  radiusMeters: z.coerce.number().min(100).max(50000).default(5000)
+  radiusMeters: z.coerce.number().min(100).max(50000).default(5000),
+  /** Search by business name instead of by category. */
+  name: z.string().trim().max(80).optional(),
 });
 
 /** OSM tag values (shop=, amenity=, …) that map onto the app's own categories. */
@@ -186,7 +188,8 @@ router.get('/:id', async (req, res) => {
 // POST /api/leads/discover
 router.post('/discover', async (req, res) => {
   try {
-    const { location, lat, lng, categories, radiusMeters } = DiscoverSchema.parse(req.body);
+    const { location, lat, lng, categories, radiusMeters, name } = DiscoverSchema.parse(req.body);
+    const nameQuery = name && name.length >= 2 ? name : undefined;
     const user = req.user!;
 
     const { data: profile } = await supabaseAdmin
@@ -208,8 +211,9 @@ router.post('/discover', async (req, res) => {
         lat,
         lng,
         radiusMeters,
-        categories,
+        categories: nameQuery ? [] : categories,
         limit: 100,
+        nameQuery,
       });
       const displayName = location || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       discovery = {
@@ -219,9 +223,10 @@ router.post('/discover', async (req, res) => {
     } else if (location) {
       discovery = await discoverBusinessesByLocation({
         location,
-        categories,
+        categories: nameQuery ? [] : categories,
         radiusMeters,
         limit: 100,
+        nameQuery,
       });
     } else {
       return res.status(400).json({ error: 'Either location or coordinates (lat, lng) are required' });
@@ -286,7 +291,7 @@ router.post('/discover', async (req, res) => {
         }
         remaining--;
       }
-      const category = inferLeadCategory(categories, business.category, business.type);
+      const category = inferLeadCategory(nameQuery ? [] : categories, business.category, business.type);
       const address = business.address || [business.area, business.city].filter(Boolean).join(', ') || discovery.geocodedLocation.displayName;
       const searchCity =
         discovery.geocodedLocation.displayName.split(',').map((part) => part.trim()).find(isLatin) || '';
