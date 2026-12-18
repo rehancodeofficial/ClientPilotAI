@@ -3,12 +3,16 @@
 import { env, reportEnvironment, hasAnyAiKey } from './lib/env';
 import { app, verifySupabaseConnection } from './app';
 import { resolveModelName } from './lib/aiConfig';
+import { repairLeads } from './services/repairLeads';
 
 reportEnvironment();
 
 app.listen(env.PORT, '0.0.0.0', async () => {
   console.log(`Server running on port ${env.PORT} (bound to 0.0.0.0) in ${env.NODE_ENV} mode`);
   await verifySupabaseConnection();
+
+  // Background, idempotent clean-up of leads saved under older rules.
+  void repairLeads();
 
   // Resolve the chat model once at boot so background lead scoring
   // (POST /api/leads/discover) uses a model this API key can actually reach.

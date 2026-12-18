@@ -87,6 +87,15 @@ function PreparationBanner({ lead }: { lead: Lead }) {
 // ============================================================
 // Tab: Overview (Clean, Modern Executive Dashboard)
 // ============================================================
+/** Address and city on one line, without repeating the city. */
+function placeLine(lead: Lead): string {
+  const address = lead.address || ''
+  const city = lead.city || ''
+  if (!address) return city
+  if (!city || address.toLowerCase().includes(city.toLowerCase())) return address
+  return `${address}, ${city}`
+}
+
 function ContactRow({
   label,
   value,
@@ -803,7 +812,7 @@ export function LeadDetailPanel() {
                       <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary) whitespace-nowrap">
                         {getCategoryLabel(lead.category)}
                       </span>
-                      <p className="text-xs text-(--text-muted)">{lead.address ? `${lead.address}, ${lead.city}` : lead.city}</p>
+                      <p className="text-xs text-(--text-muted)">{placeLine(lead)}</p>
                       {lead.opportunityAnalysis && (
                         <span
                           className="text-[10px] font-bold px-2 py-0.5 rounded-full"
