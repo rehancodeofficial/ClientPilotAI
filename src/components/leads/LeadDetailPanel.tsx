@@ -541,10 +541,9 @@ function OutreachTab({ lead }: { lead: Lead }) {
   return (
     <div className="space-y-4">
       {/* Intelligence summary badge */}
-      <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-(--primary)/10 border border-(--primary)/20 text-xs">
-        
-        <p className="text-zinc-800 dark:text-zinc-200">
-          AI Outreach tailored for <strong className="text-zinc-900 dark:text-white font-semibold">{lead.name}</strong> based on digital audit signals.
+      <div className="px-3.5 py-2.5 rounded-lg bg-(--primary-soft) text-sm">
+        <p className="text-(--text-secondary)">
+          Written for <strong className="text-(--text-primary) font-semibold">{lead.name}</strong> from what the audit found. Read it before sending.
         </p>
       </div>
 

@@ -4,6 +4,11 @@
 
 @import "tailwindcss";
 
+/* dark: follows the app's own theme switch (the .dark class on <html>), not
+   the operating system. With the default (prefers-color-scheme) a Mac in dark
+   mode painted black inputs and white text into the app's light theme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ============================================================
    TAILWIND THEME EXTENSIONS — Prescribed Brand Palette
    ============================================================ */
