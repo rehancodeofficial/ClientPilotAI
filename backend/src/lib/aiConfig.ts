@@ -186,7 +186,11 @@ export const createAiClient = (apiKey: string = getApiKey()): OpenAI => {
       'No AI provider key is configured. Set GEMINI_API_KEY (or OPENAI_API_KEY) in the backend environment.'
     );
   }
-  return new OpenAI({ apiKey, baseURL: getBaseUrl() });
+  // The SDK's defaults (10-minute timeout, 2 retries) let one stuck request
+  // hold a page open far past the hosting proxy's limit; the browser then saw
+  // a CORS error instead of an answer. Give up quickly and let the caller try
+  // the next model.
+  return new OpenAI({ apiKey, baseURL: getBaseUrl(), timeout: 30_000, maxRetries: 0 });
 };
 
 /**

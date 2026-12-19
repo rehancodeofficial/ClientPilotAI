@@ -475,17 +475,13 @@ router.post('/:id/outreach', async (req, res) => {
       instructions,
     });
 
-    if (!outreach) {
-      console.error(
-        `[Outreach:${id}] ❌ generateOutreach returned null. ` +
-        `Check [AI:Outreach] logs above for the specific provider error.`
-      );
-      return res.status(500).json({
+    if ('error' in outreach) {
+      console.error(`[Outreach:${id}] ❌ ${outreach.error}`);
+      // 503: the AI service is busy or unreachable, so trying again later can work.
+      return res.status(503).json({
         success: false,
-        error:
-          'Outreach generation returned null — common causes: ' +
-          'a missing or invalid AI provider key, an exhausted quota, an unavailable model, or a network error. ' +
-          'Check server logs for [AI:Outreach] details.',
+        error: `Could not write the email right now. ${outreach.error}`,
+        code: 'AI_UNAVAILABLE',
       });
     }
 
@@ -962,7 +958,7 @@ router.post('/:id/prepare', async (req, res) => {
           const outreach = await generateOutreach(lead.business_name, await evidenceForLead(lead), {
             senderName: await senderNameFor(user.sub),
           });
-          if (outreach) {
+          if (!('error' in outreach)) {
             updates.outreach_subject = outreach.subject;
             updates.outreach_body = outreach.body;
             updates.outreach_status = 'draft';

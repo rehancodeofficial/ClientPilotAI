@@ -184,7 +184,10 @@ async function callAiProvider<T>(
         break;
       } catch (err: unknown) {
         const { status } = describeApiError(err);
-        if (status !== 404 && status !== 503 && status !== 429) throw err;
+        // No status: timed out or the connection dropped. Try the next model
+        // while there is still time for an answer within about a minute.
+        const timedOut = status === null && Date.now() - startMs < 60_000;
+        if (status !== 404 && status !== 503 && status !== 429 && !timedOut) throw err;
         // A 404 means the id is retired, not busy: do not try it again later.
         if (status === 404) markModelRetired(candidate);
         // A 429/503 is temporary, so pause this model rather than retiring it.
@@ -300,7 +303,7 @@ export const generateOutreach = async (
   businessName: string,
   evidence: string,
   opts: { senderName?: string; instructions?: string } = {}
-): Promise<OutreachOutput | null> => {
+): Promise<OutreachOutput | { error: string }> => {
   const result = await callAiProvider(
     'Outreach',
     `You write short, honest cold emails from a freelancer or small agency to a local business owner. Output JSON only: {"subject": "...", "body": "...", "follow_up": "...", "whatsapp_body": "..."}\n${GROUNDING_RULES}`,
@@ -318,7 +321,7 @@ ${opts.instructions ? `\nExtra instructions from the sender: ${opts.instructions
 
   if (!result.success) {
     console.error(`[AI:Outreach] Failed for "${businessName}": ${result.error}`);
-    return null;
+    return { error: result.error };
   }
   return result.data;
 };

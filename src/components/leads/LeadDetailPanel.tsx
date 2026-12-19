@@ -479,6 +479,13 @@ function OutreachTab({ lead }: { lead: Lead }) {
   const [subject, setSubject] = useState(() => lead.outreachSubject ?? firstMsg?.subject ?? '')
   const [body, setBody] = useState(() => lead.outreachBody ?? firstMsg?.body ?? '')
   const [recipientEmail, setRecipientEmail] = useState(() => lead.contactEmail ?? '')
+  // The business's email often arrives after the tab opens (the background
+  // contact search or Analyse finds it). Fill it in then, unless the user has
+  // already typed an address of their own.
+  const typedEmailRef = useRef(false)
+  useEffect(() => {
+    if (lead.contactEmail && !typedEmailRef.current) setRecipientEmail(lead.contactEmail)
+  }, [lead.contactEmail])
   const [isRegenerating, setIsRegenerating] = useState(false)
   const [isSending, setIsSending] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -577,7 +584,7 @@ function OutreachTab({ lead }: { lead: Lead }) {
               <input
                 type="email"
                 value={recipientEmail}
-                onChange={(e) => setRecipientEmail(e.target.value)}
+                onChange={(e) => { typedEmailRef.current = true; setRecipientEmail(e.target.value) }}
                 placeholder="business@example.com"
                 className="flex-1 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 outline-none focus:ring-2 focus:ring-(--primary)"
               />
