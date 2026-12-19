@@ -10,7 +10,7 @@ import { cn, getCategoryLabel } from '@/lib/utils'
 import type { Lead } from '@/types'
 import { COUNTRY_PRESETS } from '@/data/countries'
 import { addBaseMap } from '@/lib/baseMap'
-import { ContactChips, contactLevel } from '@/components/leads/ContactChips'
+import { ContactChips, contactLevel, contactsOf } from '@/components/leads/ContactChips'
 import { SaveButton } from '@/components/leads/SaveButton'
 
 // Fix Leaflet default marker icons (broken in Vite builds)
@@ -348,16 +348,31 @@ async function reverseGeocode(lat: number, lng: number): Promise<{ label: string
 }
 
 // ── Main Lead Discovery Page ──────────────────────────────────
-type ResultFilter = 'all' | 'contact' | 'no_contact' | 'no_website' | 'outdated' | 'top'
-
-const RESULT_FILTERS: Array<[ResultFilter, string]> = [
-  ['all', 'All'],
+type QuickFilter = 'contact' | 'outdated' | 'top'
+const QUICK_FILTERS: Array<[QuickFilter, string]> = [
   ['contact', 'Can contact'],
-  ['no_website', 'No website'],
   ['outdated', 'Outdated site'],
   ['top', 'Score 75+'],
-  ['no_contact', 'No contact found'],
 ]
+
+type ContactField = 'phone' | 'email' | 'website'
+type FieldWant = 'any' | 'has' | 'missing'
+const CONTACT_FIELDS: Array<[ContactField, string]> = [
+  ['phone', 'Phone'],
+  ['email', 'Email'],
+  ['website', 'Website'],
+]
+const NO_CONTACT_FILTER: Record<ContactField, FieldWant> = { phone: 'any', email: 'any', website: 'any' }
+
+/**
+ * Whether a business has a phone, email or website. "missing" only once the
+ * background check has run: before that, an empty field means "not looked yet".
+ */
+function fieldState(lead: Lead, field: ContactField): 'has' | 'missing' | 'unknown' {
+  const value = contactsOf(lead)[field]
+  if (value) return 'has'
+  return lead.lastEnrichmentRunAt ? 'missing' : 'unknown'
+}
 
 const PRESET_CITIES = [
   ...new Map(
@@ -402,7 +417,8 @@ export function LeadDiscoveryPage() {
   const [searchedName, setSearchedName] = useState<string | null>(null)
 
   // Results view
-  const [resultFilter, setResultFilter] = useState<ResultFilter>('all')
+  const [quickFilters, setQuickFilters] = useState<QuickFilter[]>([])
+  const [contactFilter, setContactFilter] = useState<Record<ContactField, FieldWant>>(NO_CONTACT_FILTER)
   const [sortBy, setSortBy] = useState<'score' | 'distance' | 'name'>('score')
 
   // Search run
@@ -529,7 +545,8 @@ export function LeadDiscoveryPage() {
     setDiscoveryError(null)
     setDiscoveryResults([])
     setEnrichingLeadIds([])
-    setResultFilter('all')
+    setQuickFilters([])
+    setContactFilter(NO_CONTACT_FILTER)
     setHasSearched(true)
     setSearchedName(name || null)
 
@@ -658,36 +675,50 @@ export function LeadDiscoveryPage() {
 
   // ── Results ──
   const counts = useMemo(() => {
-    const c = { all: discoveryResults.length, contact: 0, no_contact: 0, no_website: 0, outdated: 0, top: 0 }
+    const c = {
+      contact: 0, outdated: 0, top: 0,
+      phone: { has: 0, missing: 0 }, email: { has: 0, missing: 0 }, website: { has: 0, missing: 0 },
+    }
     for (const l of discoveryResults) {
-      const level = contactLevel(l)
-      if (level === 'direct') c.contact++
-      if (level === 'none') c.no_contact++
-      if (l.lastEnrichmentRunAt && !(l.websiteUrl || l.website)) c.no_website++
+      if (contactLevel(l) === 'direct') c.contact++
       if (l.websiteStatus === 'outdated') c.outdated++
       if (l.score >= 75) c.top++
+      for (const [field] of CONTACT_FIELDS) {
+        const state = fieldState(l, field)
+        if (state !== 'unknown') c[field][state]++
+      }
     }
     return c
   }, [discoveryResults])
 
+  const filtersActive = quickFilters.length > 0 || CONTACT_FIELDS.some(([f]) => contactFilter[f] !== 'any')
+  const clearFilters = () => {
+    setQuickFilters([])
+    setContactFilter(NO_CONTACT_FILTER)
+  }
+  const toggleQuick = (value: QuickFilter) =>
+    setQuickFilters((current) => (current.includes(value) ? current.filter((v) => v !== value) : [...current, value]))
+
   const filtered = useMemo(() => {
     return discoveryResults
       .filter((l) => {
-        switch (resultFilter) {
-          case 'contact': return contactLevel(l) === 'direct'
-          case 'no_contact': return contactLevel(l) === 'none'
-          case 'no_website': return !!l.lastEnrichmentRunAt && !(l.websiteUrl || l.website)
-          case 'outdated': return l.websiteStatus === 'outdated'
-          case 'top': return l.score >= 75
-          default: return true
+        for (const q of quickFilters) {
+          if (q === 'contact' && contactLevel(l) !== 'direct') return false
+          if (q === 'outdated' && l.websiteStatus !== 'outdated') return false
+          if (q === 'top' && l.score < 75) return false
         }
+        for (const [field] of CONTACT_FIELDS) {
+          const want = contactFilter[field]
+          if (want !== 'any' && fieldState(l, field) !== want) return false
+        }
+        return true
       })
       .sort((a, b) => {
         if (sortBy === 'score') return b.score - a.score
         if (sortBy === 'distance') return (a.distance || 0) - (b.distance || 0)
         return a.name.localeCompare(b.name)
       })
-  }, [discoveryResults, resultFilter, sortBy])
+  }, [discoveryResults, quickFilters, contactFilter, sortBy])
 
   const enrichDone = enrichTotal - enrichingLeadIds.length
 
@@ -974,23 +1005,69 @@ export function LeadDiscoveryPage() {
                 </select>
               </div>
 
-              <div className="flex gap-1.5 overflow-x-auto lg:flex-wrap -mx-4 px-4 lg:mx-0 lg:px-0 pb-1 [scrollbar-width:none]">
-                {RESULT_FILTERS.map(([value, label]) => (
-                  <button
-                    key={value}
-                    onClick={() => setResultFilter(value)}
-                    disabled={value !== 'all' && counts[value] === 0}
-                    className={cn(chip(resultFilter === value), 'h-8 px-3 text-xs disabled:opacity-40 disabled:cursor-default')}
-                  >
-                    {label} <span className="tabular-nums opacity-70">{counts[value]}</span>
-                  </button>
+              {/* Filters: contact details (has / missing each) + quick toggles */}
+              <div className="rounded-lg border border-(--border-subtle) bg-(--surface) p-3 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-(--text-secondary)">Contact details</p>
+                  {filtersActive && (
+                    <button onClick={clearFilters} className="text-xs font-medium text-(--primary) hover:underline cursor-pointer">
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {CONTACT_FIELDS.map(([field, label]) => (
+                  <div key={field} className="flex items-center gap-2">
+                    <span className="w-16 shrink-0 text-xs text-(--text-secondary)">{label}</span>
+                    <div role="radiogroup" aria-label={label} className="flex flex-1 p-0.5 rounded-md bg-(--surface-raised) border border-(--border-subtle)">
+                      {(['any', 'has', 'missing'] as const).map((want) => {
+                        const on = contactFilter[field] === want
+                        const count = want === 'any' ? null : counts[field][want]
+                        return (
+                          <button
+                            key={want}
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => setContactFilter((c) => ({ ...c, [field]: want }))}
+                            className={cn(
+                              'flex-1 h-7 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
+                              on
+                                ? 'bg-(--surface) text-(--text-primary) shadow-sm border border-(--border)'
+                                : 'text-(--text-muted) hover:text-(--text-primary)'
+                            )}
+                          >
+                            {want === 'any' ? 'Any' : want === 'has' ? 'Has' : 'Missing'}
+                            {count !== null && <span className="ml-1 tabular-nums opacity-70">{count}</span>}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                 ))}
+                <div className="flex gap-1.5 flex-wrap pt-2.5 border-t border-(--border-subtle)">
+                  {QUICK_FILTERS.map(([value, label]) => (
+                    <button
+                      key={value}
+                      onClick={() => toggleQuick(value)}
+                      aria-pressed={quickFilters.includes(value)}
+                      disabled={!quickFilters.includes(value) && counts[value] === 0}
+                      className={cn(chip(quickFilters.includes(value)), 'h-7 px-3 text-xs disabled:opacity-40 disabled:cursor-default')}
+                    >
+                      {label} <span className="tabular-nums opacity-70">{counts[value]}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {filtersActive && (
+                <p className="text-xs text-(--text-secondary) px-0.5">
+                  Showing <span className="font-semibold text-(--text-primary)">{filtered.length}</span> of {discoveryResults.length}
+                </p>
+              )}
 
               {filtered.length === 0 ? (
                 <div className="p-6 text-center rounded-lg border border-dashed border-(--border)">
-                  <p className="text-sm font-medium">None match this filter.</p>
-                  <button onClick={() => setResultFilter('all')} className="text-xs text-(--primary) font-medium mt-1 cursor-pointer">Show all</button>
+                  <p className="text-sm font-medium">None match these filters.</p>
+                  <button onClick={clearFilters} className="text-xs text-(--primary) font-medium mt-1 cursor-pointer">Clear filters</button>
                 </div>
               ) : (
                 <div className="space-y-2.5">
