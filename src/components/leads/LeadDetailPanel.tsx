@@ -478,14 +478,19 @@ function OutreachTab({ lead }: { lead: Lead }) {
   const firstMsg = lead.outreachMessages?.[0]
   const [subject, setSubject] = useState(() => lead.outreachSubject ?? firstMsg?.subject ?? '')
   const [body, setBody] = useState(() => lead.outreachBody ?? firstMsg?.body ?? '')
-  const [recipientEmail, setRecipientEmail] = useState(() => lead.contactEmail ?? '')
+  // The saved-list copy and the search-result copy of a lead can differ for a
+  // while; take the business email from whichever has it (the map shows the
+  // search-result one).
+  const searchCopyEmail = useAppStore((s) => s.discoveryResults.find((l) => l.id === lead.id)?.contactEmail)
+  const businessEmail = lead.contactEmail || searchCopyEmail || ''
+  const [recipientEmail, setRecipientEmail] = useState(() => businessEmail)
   // The business's email often arrives after the tab opens (the background
   // contact search or Analyse finds it). Fill it in then, unless the user has
   // already typed an address of their own.
   const typedEmailRef = useRef(false)
   useEffect(() => {
-    if (lead.contactEmail && !typedEmailRef.current) setRecipientEmail(lead.contactEmail)
-  }, [lead.contactEmail])
+    if (businessEmail && !typedEmailRef.current) setRecipientEmail(businessEmail)
+  }, [businessEmail])
   const [isRegenerating, setIsRegenerating] = useState(false)
   const [isSending, setIsSending] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
