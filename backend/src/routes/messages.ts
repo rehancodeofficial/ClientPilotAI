@@ -50,10 +50,12 @@ router.get('/', async (req, res) => {
       return res.json({ messages: [], counts: { total: 0, draft: 0, sent: 0, approved: 0, failed: 0 } });
     }
 
+    // Joined on the lead's workspace instead of listing every lead id in the
+    // URL, which fails once a workspace has a few hundred leads.
     let query = supabaseAdmin
       .from('outreach_messages')
-      .select('*')
-      .in('lead_id', [...leadById.keys()])
+      .select('*, leads!inner(workspace_id)')
+      .eq('leads.workspace_id', workspaceId)
       .order('created_at', { ascending: false })
       .limit(limit);
 

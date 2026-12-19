@@ -64,11 +64,13 @@ router.get('/', async (req, res) => {
     let latestStageByLeadId = new Map<string, string>();
 
     if (leadIds.length > 0) {
+      // Scoped by workspace, not by listing every lead id: hundreds of ids in
+      // one URL went past the gateway's limit and the request died as
+      // "fetch failed" (a 500 on every refresh of the lead list).
       const { data: stageHistory, error: stageError } = await supabaseAdmin
         .from('pipeline_stages')
         .select('lead_id, stage, changed_at')
         .eq('workspace_id', profile.workspace_id)
-        .in('lead_id', leadIds)
         .order('changed_at', { ascending: false });
 
       if (stageError) throw stageError;

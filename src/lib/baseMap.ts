@@ -119,6 +119,13 @@ function addRasterFallback(map: L.Map, reason: string) {
 
 const isLive = (map: L.Map) => !!(map as unknown as { _container?: HTMLElement })._container?.isConnected
 
+/** The slice of the MapLibre map used to fill in missing sprite icons. */
+interface MissingImageSource {
+  on(type: 'styleimagemissing', listener: (e: { id: string }) => void): void
+  hasImage(id: string): boolean
+  addImage(id: string, image: { width: number; height: number; data: Uint8Array }): void
+}
+
 /** Adds the base map to a Leaflet map. Returns once a layer is on the map. */
 export async function addBaseMap(map: L.Map): Promise<void> {
   if (!hasWebGL2()) {
@@ -143,7 +150,14 @@ export async function addBaseMap(map: L.Map): Promise<void> {
   }
   if (!isLive(map)) return
   try {
-    plugin.maplibreGL({ style: style as never }).addTo(map)
+    const layer = plugin.maplibreGL({ style: style as never }).addTo(map)
+    // The style names a few icons its sprite sheet lacks (sports_centre,
+    // theme_park, swimming_pool…). Give each an empty image so the map
+    // draws the label without an icon instead of warning in the console.
+    const gl = (layer as unknown as { getMaplibreMap?: () => MissingImageSource }).getMaplibreMap?.()
+    gl?.on('styleimagemissing', (e: { id: string }) => {
+      if (!gl.hasImage(e.id)) gl.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) })
+    })
   } catch (err) {
     addRasterFallback(map, `the vector map could not start (${(err as Error).message}).`)
   }
