@@ -76,15 +76,38 @@ export async function apiFetch<T>(
   }
 
   const url = `${API_BASE}${endpoint}`;
+  const send = () =>
+    fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        ...options.headers,
+      },
+    });
 
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-      ...options.headers,
-    },
-  });
+  // A request that never got an answer (server restarting after a deploy,
+  // waking from sleep, or offline) reaches the browser as a bare TypeError,
+  // reported as a CORS failure because the gateway's reply has no CORS
+  // header. Reads are retried once; writes are not, since the server may
+  // have done the work.
+  let response: Response;
+  try {
+    response = await send();
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
+    const isRead = !options.method || options.method === 'GET';
+    if (isRead) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      try {
+        response = await send();
+      } catch {
+        throw networkError();
+      }
+    } else {
+      throw networkError();
+    }
+  }
 
   if (!response.ok) {
     let errorCode = 'API_ERROR';
@@ -102,6 +125,14 @@ export async function apiFetch<T>(
   }
 
   return response.json() as Promise<T>;
+}
+
+function networkError(): ApiError {
+  return new ApiError(
+    0,
+    'NETWORK',
+    'Could not reach the server. It may be restarting after an update. Wait a minute and try again.'
+  );
 }
 
 export async function apiGet<T>(endpoint: string): Promise<T> {
