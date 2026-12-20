@@ -19,6 +19,7 @@
 import axios from 'axios';
 import { isSafePublicUrl } from '../lib/security';
 import { isPlatformHost, resolveWebsite, type WebsiteSource } from './websiteResolver';
+import { safeAxiosOptions } from '../lib/safeHttp';
 
 export interface EnrichmentResult {
   email: string | null;
@@ -182,6 +183,7 @@ const fetchPage = async (url: string, timeoutMs = PAGE_TIMEOUT_MS): Promise<stri
 
   try {
     const response = await axios.get<string>(url, {
+      ...safeAxiosOptions,
       headers: {
         'User-Agent': BROWSER_UA,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',

@@ -25,6 +25,7 @@
 import dns from 'node:dns';
 import axios from 'axios';
 import { isSafePublicUrl } from '../lib/security';
+import { safeAxiosOptions } from '../lib/safeHttp';
 
 export type WebsiteSource = 'osm_tag' | 'wikidata' | 'domain_match' | 'manual';
 
@@ -432,6 +433,7 @@ const verifyCandidate = async (
 
   try {
     const response = await axios.get<string>(url, {
+      ...safeAxiosOptions,
       headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html,application/xhtml+xml' },
       timeout: PROBE_TIMEOUT_MS,
       maxRedirects: 3,

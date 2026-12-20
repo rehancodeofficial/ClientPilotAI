@@ -21,6 +21,7 @@ import axios, { AxiosResponse } from 'axios';
 import tls from 'node:tls';
 import { isSafePublicUrl } from '../lib/security';
 import { runLighthouse, type LighthouseResult } from './lighthouse';
+import { safeAxiosOptions, safeLookup } from '../lib/safeHttp';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -388,6 +389,7 @@ async function fetchDocumentOnce(
 
   try {
     const response = await axios.get<string>(url, {
+      ...safeAxiosOptions,
       timeout: timeoutMs,
       responseType: 'text',
       maxRedirects: 5,
@@ -428,6 +430,7 @@ async function fetchDocumentOnce(
 async function probeExists(url: string): Promise<boolean> {
   try {
     const resp = await axios.get(url, {
+      ...safeAxiosOptions,
       timeout: ASSET_TIMEOUT_MS,
       maxRedirects: 3,
       maxContentLength: 512 * 1024,
@@ -451,6 +454,7 @@ async function checkHttpsRedirect(origin: string): Promise<boolean | null> {
   try {
     const httpUrl = origin.replace(/^https:/i, 'http:');
     const resp = await axios.get(httpUrl, {
+      ...safeAxiosOptions,
       timeout: ASSET_TIMEOUT_MS,
       maxRedirects: 0,
       responseType: 'text',
@@ -1265,7 +1269,7 @@ function readCertificate(origin: string): Promise<CertificateInfo | null> {
     return Promise.resolve(null)
   }
   return new Promise((resolve) => {
-    const socket = tls.connect({ host, port: 443, servername: host, rejectUnauthorized: false, timeout: 6000 }, () => {
+    const socket = tls.connect({ host, port: 443, servername: host, rejectUnauthorized: false, timeout: 6000, lookup: safeLookup as never }, () => {
       const cert = socket.getPeerCertificate()
       const validTo = cert?.valid_to ? new Date(cert.valid_to) : null
       const daysLeft = validTo && !Number.isNaN(validTo.getTime()) ? Math.floor((validTo.getTime() - Date.now()) / 86_400_000) : null

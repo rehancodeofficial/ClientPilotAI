@@ -20,7 +20,8 @@ export function isSafePublicUrl(inputUrl: string): boolean {
       return false;
     }
 
-    const hostname = parsed.hostname.toLowerCase().trim();
+    // URL keeps IPv6 hosts in brackets ("[::1]"); strip them so the IP check sees the address.
+    const hostname = parsed.hostname.toLowerCase().trim().replace(/^\[|\]$/g, '');
 
     if (!hostname) {
       return false;
@@ -52,40 +53,52 @@ export function isSafePublicUrl(inputUrl: string): boolean {
   }
 }
 
+const BLOCKED = new net.BlockList();
+// IPv4
+BLOCKED.addSubnet('0.0.0.0', 8, 'ipv4'); // "this" network
+BLOCKED.addSubnet('10.0.0.0', 8, 'ipv4'); // private
+BLOCKED.addSubnet('100.64.0.0', 10, 'ipv4'); // carrier-grade NAT
+BLOCKED.addSubnet('127.0.0.0', 8, 'ipv4'); // loopback
+BLOCKED.addSubnet('169.254.0.0', 16, 'ipv4'); // link-local, cloud metadata
+BLOCKED.addSubnet('172.16.0.0', 12, 'ipv4'); // private
+BLOCKED.addSubnet('192.0.0.0', 24, 'ipv4'); // IETF protocol assignments
+BLOCKED.addSubnet('192.168.0.0', 16, 'ipv4'); // private
+BLOCKED.addSubnet('198.18.0.0', 15, 'ipv4'); // benchmarking
+BLOCKED.addSubnet('224.0.0.0', 3, 'ipv4'); // multicast + reserved + broadcast
+// IPv6
+BLOCKED.addAddress('::', 'ipv6'); // unspecified
+BLOCKED.addAddress('::1', 'ipv6'); // loopback
+BLOCKED.addSubnet('64:ff9b::', 96, 'ipv6'); // NAT64 (maps onto IPv4)
+BLOCKED.addSubnet('100::', 64, 'ipv6'); // discard
+BLOCKED.addSubnet('2001:db8::', 32, 'ipv6'); // documentation
+BLOCKED.addSubnet('fc00::', 7, 'ipv6'); // unique local
+BLOCKED.addSubnet('fe80::', 10, 'ipv6'); // link-local
+BLOCKED.addSubnet('ff00::', 8, 'ipv6'); // multicast
+
 /**
- * Checks if an IP address falls into private, loopback, or metadata ranges.
+ * True for any address a server must not be made to fetch: loopback, private,
+ * link-local / cloud metadata, CGNAT, multicast and reserved ranges, in IPv4
+ * and IPv6. Anything that is not a valid IP counts as restricted.
  */
 export function isPrivateOrRestrictedIp(ip: string): boolean {
-  if (ip === '127.0.0.1' || ip === '::1' || ip === '0.0.0.0') {
-    return true;
+  const addr = ip.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+
+  if (net.isIPv4(addr)) return BLOCKED.check(addr, 'ipv4');
+
+  if (net.isIPv6(addr)) {
+    // IPv4-mapped / -compatible forms (::ffff:127.0.0.1, ::ffff:7f00:1, ::127.0.0.1)
+    // reach the IPv4 address inside them, so judge that address.
+    const dotted = addr.match(/^::(?:ffff:(?:0{1,4}:)?)?(\d+\.\d+\.\d+\.\d+)$/);
+    if (dotted) return !net.isIPv4(dotted[1]) || BLOCKED.check(dotted[1], 'ipv4');
+    const hex = addr.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hex) {
+      const hi = parseInt(hex[1], 16);
+      const lo = parseInt(hex[2], 16);
+      return BLOCKED.check(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`, 'ipv4');
+    }
+    if (addr.startsWith('::ffff:')) return true;
+    return BLOCKED.check(addr, 'ipv6');
   }
 
-  // IPv4 checks
-  if (net.isIPv4(ip)) {
-    const parts = ip.split('.').map(Number);
-    if (parts.length !== 4 || parts.some(isNaN)) return true;
-
-    // 127.0.0.0/8 (Loopback)
-    if (parts[0] === 127) return true;
-
-    // 10.0.0.0/8 (Private)
-    if (parts[0] === 10) return true;
-
-    // 172.16.0.0/12 (Private: 172.16.0.0 – 172.31.255.255)
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-
-    // 192.168.0.0/16 (Private)
-    if (parts[0] === 192 && parts[1] === 168) return true;
-
-    // 169.254.0.0/16 (Link-local & AWS/GCP/Azure metadata 169.254.169.254)
-    if (parts[0] === 169 && parts[1] === 254) return true;
-
-    // 0.0.0.0/8
-    if (parts[0] === 0) return true;
-
-    // 224.0.0.0/4 (Multicast) and 240.0.0.0/4 (Reserved)
-    if (parts[0] >= 224) return true;
-  }
-
-  return false;
+  return true;
 }
