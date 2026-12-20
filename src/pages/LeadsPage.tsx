@@ -3,7 +3,8 @@ import { motion } from 'framer-motion'
 import { Input, Skeleton } from '@/components/ui'
 import { ContactChips, contactLevel } from '@/components/leads/ContactChips'
 import { isSaved } from '@/components/leads/SaveButton'
-import { getAllLeads } from '@/lib/apiClient'
+import { getAllLeads, updateLeadStage } from '@/lib/apiClient'
+import { setLeadSaved } from '@/api/businesses'
 import { useAppStore } from '@/store/useAppStore'
 import type { Lead, PipelineStage } from '@/types'
 import { cn, getCategoryLabel, getScoreColor, getScoreBg, getPipelineLabel, formatDate } from '@/lib/utils'
@@ -31,6 +32,55 @@ const STAGE_COLORS: Record<PipelineStage, string> = {
 
 type SortKey = 'name' | 'score' | 'city' | 'pipelineStage' | 'discoveredAt'
 
+/**
+ * Takes a business off the Saved list. A business also shows here once it has
+ * moved along the Pipeline, so removing one of those puts it back to Discovery
+ * as well (after asking), or it would stay on the list.
+ */
+function RemoveButton({ lead, onError }: { lead: Lead; onError: (message: string | null) => void }) {
+  const updateLead = useAppStore((s) => s.updateLead)
+  const updateStageInStore = useAppStore((s) => s.updateLeadStage)
+  const [busy, setBusy] = useState(false)
+
+  const remove = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (busy) return
+    const onPipeline = lead.pipelineStage !== 'discovery'
+    const question = onPipeline
+      ? `Remove ${lead.name} from Saved? It is at "${getPipelineLabel(lead.pipelineStage)}" on the Pipeline and will go back to Discovery.`
+      : `Remove ${lead.name} from Saved?`
+    if (!confirm(question)) return
+
+    setBusy(true)
+    onError(null)
+    const before = { savedAt: lead.savedAt, stage: lead.pipelineStage }
+    updateLead(lead.id, { savedAt: undefined })
+    if (onPipeline) updateStageInStore(lead.id, 'discovery')
+    try {
+      await setLeadSaved(lead.id, false)
+      if (onPipeline) await updateLeadStage(lead.id, 'discovery')
+    } catch (err: unknown) {
+      updateLead(lead.id, { savedAt: before.savedAt })
+      updateStageInStore(lead.id, before.stage)
+      onError(`${lead.name} could not be removed: ${err instanceof Error ? err.message : 'try again'}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={remove}
+      disabled={busy}
+      aria-label={`Remove ${lead.name} from Saved`}
+      className="h-7 px-2.5 rounded-md border border-(--border-subtle) text-xs font-medium text-(--text-secondary) hover:text-red-600 dark:hover:text-red-400 hover:border-red-400/50 hover:bg-red-500/5 cursor-pointer disabled:opacity-50 disabled:cursor-default transition-colors shrink-0"
+    >
+      {busy ? 'Removing…' : 'Remove'}
+    </button>
+  )
+}
+
 export function LeadsPage() {
   const leads = useAppStore((s) => s.leads)
   const setLeads = useAppStore((s) => s.setLeads)
@@ -43,6 +93,7 @@ export function LeadsPage() {
   const [contactFilter, setContactFilter] = useState<ContactFilter>('all')
   const [sortKey, setSortKey] = useState<SortKey>('score')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [removeError, setRemoveError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -188,6 +239,13 @@ export function LeadsPage() {
         </div>
       </div>
 
+      {removeError && (
+        <div role="alert" className="flex items-start justify-between gap-3 text-sm text-red-700 dark:text-red-300 bg-red-500/10 rounded-md px-3 py-2">
+          <span>{removeError}</span>
+          <button onClick={() => setRemoveError(null)} className="text-xs font-medium cursor-pointer shrink-0">Dismiss</button>
+        </div>
+      )}
+
       {/* Table */}
       {loading ? (
         <div className="space-y-2">
@@ -242,6 +300,7 @@ export function LeadsPage() {
                     {getPipelineLabel(lead.pipelineStage)}
                   </span>
                   <span className="ml-auto text-xs text-(--text-muted) tabular-nums">{formatDate(lead.discoveredAt)}</span>
+                  <RemoveButton lead={lead} onError={setRemoveError} />
                 </div>
               </div>
             </li>
@@ -258,12 +317,13 @@ export function LeadsPage() {
                   <ColHeader k="score" label="Score" />
                   <ColHeader k="pipelineStage" label="Stage" />
                   <ColHeader k="discoveredAt" label="Saved" />
+                  <th className="px-4 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-(--border-subtle)">
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="text-center py-12 text-sm text-(--text-muted)">
+                    <td colSpan={6} className="text-center py-12 text-sm text-(--text-muted)">
                       {savedLeads.length === 0 ? 'Nothing saved yet. On Find businesses, press Save on the ones worth your time.' : 'No businesses match your filters.'}
                     </td>
                   </tr>
@@ -321,6 +381,10 @@ export function LeadsPage() {
                       <span className="text-xs text-(--text-muted) font-mono">
                         {formatDate(lead.discoveredAt)}
                       </span>
+                    </td>
+
+                    <td className="px-4 py-3 text-right">
+                      <RemoveButton lead={lead} onError={setRemoveError} />
                     </td>
                   </motion.tr>
                 ))}

@@ -3,7 +3,7 @@
  * Outreach message records for the whole workspace.
  */
 
-import { apiGet } from './client';
+import { apiDelete, apiGet } from './client';
 
 export interface MessageRecord {
   id: string;
@@ -42,4 +42,9 @@ export async function getMessages(status?: string): Promise<{
 }> {
   const query = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
   return apiGet<{ messages: MessageRecord[]; counts: MessageCounts }>(`/messages${query}`);
+}
+
+/** Deletes one email from the workspace's record. */
+export async function deleteMessage(id: string): Promise<void> {
+  await apiDelete<{ deleted: boolean }>(`/messages/${encodeURIComponent(id)}`);
 }

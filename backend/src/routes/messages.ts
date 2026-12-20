@@ -12,6 +12,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
 import { respondWithError } from '../lib/errors';
+import { updateLead } from '../services/leadUpdate';
 
 const router = Router();
 
@@ -100,6 +101,50 @@ router.get('/', async (req, res) => {
       return res.status(400).json({ error: 'Invalid query', details: err.issues });
     }
     respondWithError(res, err, 'GET /api/messages');
+  }
+});
+
+// DELETE /api/messages/:id — remove one email from the workspace's record.
+// A draft is also cleared from its business, so it does not come back in the
+// business panel. A sent email keeps the business's sent date, because the
+// daily sending limit counts from it.
+router.delete('/:id', async (req, res) => {
+  try {
+    const id = z.string().uuid().safeParse(req.params.id);
+    if (!id.success) return res.status(400).json({ error: 'Invalid message id' });
+    const workspaceId = await workspaceIdFor(req.user!.sub);
+    if (!workspaceId) return res.status(403).json({ error: 'No workspace found' });
+
+    const { data: row, error: findErr } = await supabaseAdmin
+      .from('outreach_messages')
+      .select('id, lead_id, leads!inner(workspace_id)')
+      .eq('id', id.data)
+      .eq('leads.workspace_id', workspaceId)
+      .maybeSingle();
+    if (findErr) throw findErr;
+    if (!row) return res.status(404).json({ error: 'Email not found in your workspace' });
+
+    const { error: delErr } = await supabaseAdmin.from('outreach_messages').delete().eq('id', row.id);
+    if (delErr) throw delErr;
+
+    // select('*'): a column missing from the live schema must not break the delete.
+    const { data: lead } = await supabaseAdmin
+      .from('leads')
+      .select('*')
+      .eq('id', row.lead_id)
+      .eq('workspace_id', workspaceId)
+      .maybeSingle();
+    if (lead && lead.outreach_status !== 'sent') {
+      await updateLead(row.lead_id as string, workspaceId, {
+        outreach_subject: null,
+        outreach_body: null,
+        updated_at: new Date().toISOString(),
+      });
+    }
+
+    res.json({ deleted: true, id: row.id });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'DELETE /api/messages/:id');
   }
 });
 

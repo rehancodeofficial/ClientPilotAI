@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button, Input, Skeleton } from '@/components/ui'
-import { getMessages, type MessageRecord } from '@/api/messages'
+import { deleteMessage, getMessages, type MessageRecord } from '@/api/messages'
 import { useAppStore } from '@/store/useAppStore'
 import { cn, formatDate, getCategoryLabel } from '@/lib/utils'
 
@@ -42,6 +42,23 @@ export function MessagesPage() {
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const removeMessage = async (m: MessageRecord) => {
+    const what = m.status === 'sent' ? 'this sent email from your history' : 'this draft'
+    if (!confirm(`Delete ${what} for ${m.leadName}? This cannot be undone.`)) return
+    setDeletingId(m.id)
+    setActionError(null)
+    try {
+      await deleteMessage(m.id)
+      setMessages((list) => list.filter((x) => x.id !== m.id))
+    } catch (err: unknown) {
+      setActionError(`Could not delete the email: ${err instanceof Error ? err.message : 'try again'}`)
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -149,6 +166,13 @@ export function MessagesPage() {
         </div>
       )}
 
+      {actionError && (
+        <div role="alert" className="flex items-start justify-between gap-3 text-sm text-red-700 dark:text-red-300 bg-red-500/10 rounded-md px-3 py-2">
+          <span>{actionError}</span>
+          <button onClick={() => setActionError(null)} className="text-xs font-medium cursor-pointer shrink-0">Dismiss</button>
+        </div>
+      )}
+
       {loading ? (
         <div className="space-y-2">
           {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}
@@ -173,7 +197,7 @@ export function MessagesPage() {
       ) : (
         <ul className="space-y-2">
           {visible.map((m) => (
-            <li key={m.id}>
+            <li key={m.id} className="relative">
               <button
                 onClick={() => setSelectedLeadId(m.leadId)}
                 className="w-full text-left rounded-lg border border-(--border-subtle) bg-(--surface) p-4 hover:border-(--border) hover:shadow-sm transition-[border-color,box-shadow] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
@@ -199,7 +223,7 @@ export function MessagesPage() {
                     </div>
                     <p className="mt-2 text-sm font-medium text-(--text-primary) line-clamp-1">{m.subject}</p>
                     <p className="mt-0.5 text-xs text-(--text-secondary) line-clamp-2">{m.body}</p>
-                    <p className="mt-2 text-xs truncate">
+                    <p className="mt-2 pr-16 text-xs truncate">
                       {m.recipientEmail ? (
                         <span className="text-(--text-muted)">To {m.recipientEmail}</span>
                       ) : (
@@ -208,6 +232,15 @@ export function MessagesPage() {
                     </p>
                   </div>
                 </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => removeMessage(m)}
+                disabled={deletingId === m.id}
+                aria-label={`Delete email for ${m.leadName}`}
+                className="absolute bottom-3 right-3 h-7 px-2.5 rounded-md text-xs font-medium text-(--text-muted) hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 cursor-pointer disabled:opacity-50 disabled:cursor-default transition-colors"
+              >
+                {deletingId === m.id ? 'Deleting…' : 'Delete'}
               </button>
             </li>
           ))}
