@@ -8,6 +8,7 @@ import { enqueueAudits, countryCodeFor } from '../services/auditQueue';
 import { scoreLead, generateOutreach, generateProposal } from '../services/openai';
 import { getResolvedModel } from '../lib/aiConfig';
 import { enrichLeadContact } from '../services/enrichment';
+import { updateLead } from '../services/leadUpdate';
 import { normalizeUrl, isPlatformHost } from '../services/websiteResolver';
 import { isSafePublicUrl } from '../lib/security';
 import { performDigitalAudit } from '../services/audit';
@@ -1111,12 +1112,12 @@ router.post('/:id/prepare', async (req, res) => {
     // ── Step C: Persist all updates ──────────────────────────────────────
     console.log(`[Prepare:${id}] Persisting ${Object.keys(updates).length} field(s) to leads table...`);
 
-    const { data: updatedLead, error: updateErr } = await supabaseAdmin
-      .from('leads')
-      .update({ ...updates, updated_at: now })
-      .eq('id', id)
-      .select('*, lead_scores(*), outreach_messages(*)')
-      .single();
+    const { data: updatedLead, error: updateErr } = await updateLead(
+      id,
+      profile.workspace_id,
+      { ...updates, updated_at: now },
+      '*, lead_scores(*), outreach_messages(*)'
+    );
 
     if (updateErr) {
       console.error(`[Prepare:${id}] ❌ leads DB update failed: ${updateErr.message}`);

@@ -28,6 +28,7 @@
 import { supabaseAdmin } from '../lib/supabase';
 import { performDigitalAudit } from './audit';
 import { enrichLeadContact } from './enrichment';
+import { updateLead } from './leadUpdate';
 import { reverseGeocodeCountry } from './osm';
 
 interface QueuedLead {
@@ -129,11 +130,7 @@ async function enrichLead(
   enrichedTags['clientpilot:website_reachable'] = enrichment.websiteReachable;
   updates.raw_osm_tags = enrichedTags;
 
-  const { error: updateError } = await supabaseAdmin
-    .from('leads')
-    .update(updates)
-    .eq('id', leadId)
-    .eq('workspace_id', workspaceId);
+  const { error: updateError } = await updateLead(leadId, workspaceId, updates);
 
   if (updateError) {
     console.warn(`[AuditQueue] Could not save enrichment for ${leadId}: ${updateError.message}`);

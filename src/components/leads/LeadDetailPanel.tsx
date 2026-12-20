@@ -194,7 +194,9 @@ function OverviewTab({
   }
 
   const phone = lead.contactPhone || lead.phone || ''
-  const website = lead.websiteUrl || lead.website || ''
+  // The audit's address counts too: an older save could fail to store a
+  // website the audit had already found and graded.
+  const website = lead.websiteUrl || lead.website || (report?.reachable ? report.finalUrl || report.url : '') || ''
   const mapSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${lead.name} ${lead.address || ''} ${lead.city}`
   )}`
