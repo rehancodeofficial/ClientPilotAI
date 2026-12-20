@@ -287,6 +287,8 @@ export interface WebsiteAuditReport {
   url: string;
   finalUrl: string | null;
   reachable: boolean;
+  /** Bot-protection service that blocked the automated check; the site is online. */
+  blocked?: string | null;
   httpStatus: number | null;
   failureReason: string | null;
   score: number;

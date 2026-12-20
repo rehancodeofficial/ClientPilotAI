@@ -195,7 +195,9 @@ export async function performDigitalAudit(
     evidence.push({
       id: evidenceId('unreachable'),
       type: 'website_availability',
-      description: `Website ${targetUrl} could not be loaded (${report?.failureReason ?? 'request failed'}). Customers searching for this business reach a broken page.`,
+      description: report?.blocked
+        ? `Website ${targetUrl} is online, but its firewall (${report.blocked}) blocks automated checks, so it was not graded.`
+        : `Website ${targetUrl} could not be loaded (${report?.failureReason ?? 'request failed'}). Customers searching for this business reach a broken page.`,
       source: 'website_crawl',
       confidence: 95,
       timestamp,

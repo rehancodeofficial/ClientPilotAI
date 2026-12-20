@@ -176,6 +176,8 @@ export async function analyzeBusinessOpportunity(
   const reasoning: string[] = [];
   if (audit.websiteExists !== 'detected') {
     reasoning.push('No website was found in the public listing or under the business name.');
+  } else if (report && report.blocked) {
+    reasoning.push(`The website is online but protected by ${report.blocked}, so it could not be checked automatically.`);
   } else if (report && !report.reachable) {
     reasoning.push(`The website on record does not load (${report.failureReason ?? 'request failed'}).`);
   } else if (report) {

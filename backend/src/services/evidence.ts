@@ -66,7 +66,12 @@ export async function buildEvidence(leadId: string, facts: LeadFacts, osmTags?: 
 
   const report = (audit.audit_data as { websiteAudit?: WebsiteAuditReport | null } | null)?.websiteAudit;
   if (report) {
-    if (!report.reachable) {
+    if (report.blocked) {
+      lines.push(
+        `The business has a working website (${report.url}). Its firewall blocked our automated check, so nothing about its quality is known. ` +
+          'Do not say the website is down, broken, unreachable or missing.'
+      );
+    } else if (!report.reachable) {
       lines.push(`Website could not be loaded during the audit${report.failureReason ? `: ${report.failureReason}` : ''}.`);
     } else {
       lines.push(`Website health score (our audit): ${report.score}/100, grade ${report.grade}`);

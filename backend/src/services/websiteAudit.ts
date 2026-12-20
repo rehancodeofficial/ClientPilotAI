@@ -105,6 +105,12 @@ export interface WebsiteAuditReport {
   httpStatus: number | null;
   /** Why the audit could not run, when `reachable` is false. */
   failureReason: string | null;
+  /**
+   * Set when the site answered with a bot-protection challenge (Cloudflare,
+   * Sucuri…). The site is online; it only refused an automated check, so it
+   * is neither "down" nor graded.
+   */
+  blocked?: string | null;
 
   score: number;
   grade: WebsiteGrade;
@@ -134,6 +140,28 @@ export interface WebsiteAuditReport {
   checkedAt: string;
   /** How long the whole audit took, in milliseconds. */
   durationMs: number;
+}
+
+/**
+ * The bot-protection service that answered instead of the site, or null.
+ * Matches the challenge pages and headers these services send to scripts.
+ */
+export function botWall(response: AxiosResponse): string | null {
+  const headers = (response.headers || {}) as Record<string, unknown>;
+  const header = (name: string) => String(headers[name] ?? '').toLowerCase();
+  const server = header('server');
+  const body = typeof response.data === 'string' ? response.data.slice(0, 30_000).toLowerCase() : '';
+
+  if (header('cf-mitigated')) return 'Cloudflare';
+  if (![401, 403, 406, 429, 503].includes(response.status)) return null;
+
+  if (server.includes('cloudflare') && /just a moment|cf-chl|challenge-platform|attention required/.test(body)) return 'Cloudflare';
+  if (header('x-sucuri-id') || server.includes('sucuri')) return 'Sucuri';
+  if (server.includes('ddos-guard')) return 'DDoS-Guard';
+  if (server.includes('akamaighost') && body.includes('access denied')) return 'Akamai';
+  if (header('x-iinfo') || body.includes('incapsula incident')) return 'Imperva';
+  if (/captcha|are you a robot|verify you are human|bot protection/.test(body)) return 'a bot check';
+  return null;
 }
 
 // ─── Category weights ─────────────────────────────────────────────────────────
@@ -576,6 +604,21 @@ export async function auditWebsite(rawUrl: string, options: AuditOptions = {}): 
   }
 
   const status = page.response.status;
+
+  // A firewall challenge is not an outage: Kababjees Fried Chicken was
+  // reported "Down" because Cloudflare showed our server a "Just a moment…"
+  // page that every real visitor passes.
+  const wall = botWall(page.response);
+  if (wall) {
+    const report = unreachable(`the site is online, but ${wall} blocks automated checks`, status);
+    report.blocked = wall;
+    report.verdict =
+      `The site is online, but its firewall (${wall}) stops automated checks, so it could not be graded. ` +
+      'Open it in a browser to review it.';
+    report.issues = [];
+    return report;
+  }
+
   if (status >= 400) {
     const report = unreachable(`the server answered HTTP ${status}`, status);
     report.issues[0] = {

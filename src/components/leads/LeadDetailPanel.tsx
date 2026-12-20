@@ -196,7 +196,7 @@ function OverviewTab({
   const phone = lead.contactPhone || lead.phone || ''
   // The audit's address counts too: an older save could fail to store a
   // website the audit had already found and graded.
-  const website = lead.websiteUrl || lead.website || (report?.reachable ? report.finalUrl || report.url : '') || ''
+  const website = lead.websiteUrl || lead.website || (report?.reachable || report?.blocked ? report.finalUrl || report.url : '') || ''
   const mapSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${lead.name} ${lead.address || ''} ${lead.city}`
   )}`
@@ -205,6 +205,8 @@ function OverviewTab({
 
   const websiteState = report?.reachable
     ? { value: `${report.score}`, sub: `Grade ${report.grade}`, color: getScoreColor(report.score) }
+    : report?.blocked
+      ? { value: 'Protected', sub: `Online · ${report.blocked} blocks automated checks`, color: '#B45309' }
     : website && audit
       ? { value: 'Down', sub: 'Website does not load', color: '#DC2626' }
       : website
@@ -976,7 +978,7 @@ export function LeadDetailPanel() {
               </AnimatePresence>
               {lead.lastError && !lead.isPreparing && (
                 <div role="alert" className="text-sm text-amber-800 dark:text-amber-300 bg-amber-500/10 rounded-md px-3 py-2 mb-4">
-                  The analysis did not finish: {lead.lastError}
+                  {lead.lastError}
                 </div>
               )}
 

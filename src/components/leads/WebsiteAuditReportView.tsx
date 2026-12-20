@@ -135,6 +135,18 @@ export function WebsiteAuditReportView({ report }: { report: WebsiteAuditReport 
     return m
   }, [report.issues])
 
+  if (report.blocked) {
+    return (
+      <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+        <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">The website is online, but protected</p>
+        <p className="mt-1 text-sm text-(--text-secondary)">{report.verdict}</p>
+        <a href={report.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-(--primary-deep) dark:text-(--primary) hover:underline">
+          Open the website
+        </a>
+      </div>
+    )
+  }
+
   if (!report.reachable) {
     return (
       <div className="rounded-lg border border-red-500/25 bg-red-500/5 p-4">

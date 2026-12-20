@@ -1048,9 +1048,8 @@ router.post('/:id/prepare', async (req, res) => {
               console.log(`[Prepare:${id}] ✅ outreach_messages saved to Supabase`);
             }
           } else {
-            const msg =
-              'Outreach generation returned nothing. The AI provider call failed or came back empty — ' +
-              'see the [AI:Outreach] log entry for the provider\'s own error.';
+            // The audit and contacts are saved; only the email draft is missing.
+            const msg = `Everything else was saved, but the email draft could not be written: ${outreach.error} Try "Regenerate" in the Outreach tab in a minute.`;
             lastError = msg;
             console.error(`[Prepare:${id}] ❌ ${msg}`);
           }
