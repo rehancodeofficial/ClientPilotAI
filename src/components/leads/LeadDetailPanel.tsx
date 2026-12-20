@@ -12,6 +12,7 @@ import { runAudit } from '@/api/audits'
 import { SolutionsList } from './SolutionsList'
 import { PlaceMap } from '@/components/maps/PlaceMap'
 import { SaveButton } from './SaveButton'
+import { setLeadWebsite } from '@/api/businesses'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -120,13 +121,66 @@ function ContactRow({
 
 const actionLink = 'text-(--primary-deep) dark:text-(--primary) hover:underline cursor-pointer'
 
+/**
+ * Lets the user enter the business's website when no source knew it, or
+ * correct a wrong one. Saving re-runs Analyse so the audit uses it.
+ */
+function WebsiteEditor({ lead, onSaved, onCancel }: { lead: Lead; onSaved: () => void; onCancel: () => void }) {
+  const updateLeadStore = useAppStore((s) => s.updateLead)
+  const [value, setValue] = useState(lead.websiteUrl || lead.website || '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!value.trim()) return
+    setSaving(true)
+    setError(null)
+    try {
+      const url = await setLeadWebsite(lead.id, value.trim())
+      updateLeadStore(lead.id, { websiteUrl: url, website: url, websiteSource: 'manual' } as Partial<Lead>)
+      onSaved()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the website.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="py-2.5 border-b border-(--border-subtle)">
+      <label htmlFor="lead-website" className="text-xs text-(--text-muted)">Website</label>
+      <div className="mt-1 flex gap-2">
+        <input
+          id="lead-website"
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="example.com"
+          inputMode="url"
+          className="flex-1 min-w-0 h-9 px-3 text-sm rounded-md border border-(--border) bg-(--surface) text-(--text-primary) placeholder:text-(--text-muted) outline-none focus:ring-2 focus:ring-(--primary)"
+        />
+        <Button type="submit" disabled={saving || !value.trim()} className="h-9 px-3 text-xs font-semibold bg-(--primary) hover:bg-(--primary-hover) text-[#0F1A14]">
+          {saving ? 'Saving…' : 'Save & analyse'}
+        </Button>
+        <button type="button" onClick={onCancel} className="h-9 px-2 text-xs font-medium text-(--text-secondary) hover:text-(--text-primary) cursor-pointer">
+          Cancel
+        </button>
+      </div>
+      {error && <p role="alert" className="mt-1.5 text-xs text-red-600 dark:text-red-400">{error}</p>}
+    </form>
+  )
+}
+
 function OverviewTab({
   lead,
   onNavigateTab,
+  onReanalyse,
 }: {
   lead: Lead
   onNavigateTab?: (tab: TabId) => void
+  onReanalyse?: () => void
 }) {
+  const [editingWebsite, setEditingWebsite] = useState(false)
   const opp = lead.opportunityAnalysis
   const audit = lead.audit
   const report = audit?.auditData?.websiteAudit ?? null
@@ -194,19 +248,35 @@ function OverviewTab({
               ) : undefined
             }
           />
-          <ContactRow
-            label="Website"
-            value={
-              website ? (
-                <a href={website} target="_blank" rel="noopener noreferrer" className={cn(actionLink, 'font-medium')}>
-                  {website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-                </a>
-              ) : (
-                'No website found'
-              )
-            }
-            muted={!website}
-          />
+          {editingWebsite ? (
+            <WebsiteEditor
+              lead={lead}
+              onCancel={() => setEditingWebsite(false)}
+              onSaved={() => {
+                setEditingWebsite(false)
+                onReanalyse?.()
+              }}
+            />
+          ) : (
+            <ContactRow
+              label={lead.websiteSource === 'manual' ? 'Website (added by you)' : 'Website'}
+              value={
+                website ? (
+                  <a href={website} target="_blank" rel="noopener noreferrer" className={cn(actionLink, 'font-medium')}>
+                    {website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                  </a>
+                ) : (
+                  'No website found'
+                )
+              }
+              muted={!website}
+              actions={
+                <button onClick={() => setEditingWebsite(true)} className={actionLink}>
+                  {website ? 'Change' : 'Add website'}
+                </button>
+              }
+            />
+          )}
           <ContactRow
             label="Email"
             value={lead.contactEmail || 'Not found on the website or listing'}
@@ -917,7 +987,7 @@ export function LeadDetailPanel() {
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.15 }}
                 >
-                  {activeTab === 'overview' && <OverviewTab lead={lead} onNavigateTab={setActiveTab} />}
+                  {activeTab === 'overview' && <OverviewTab lead={lead} onNavigateTab={setActiveTab} onReanalyse={() => startAnalysis(lead.id, true)} />}
                   {activeTab === 'audit' && <DigitalAuditTab lead={lead} />}
                   {activeTab === 'outreach' && <OutreachTab key={lead.id} lead={lead} />}
                   {activeTab === 'activity' && <ActivityTab lead={lead} />}

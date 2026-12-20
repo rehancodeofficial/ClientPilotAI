@@ -4,10 +4,12 @@ import { supabaseAdmin } from '../lib/supabase';
 import { inferLeadCategory, isLatin, cleanPlace } from '../services/leadData';
 import { lookupGooglePlace, googleMonthTag, GOOGLE_DATA_KEY } from '../services/googlePlaces';
 import { discoverBusinessesByLocation, searchNearbyBusinesses, reverseGeocodeCountry, OSMGeocodingError, OSMOverpassError } from '../services/osm';
-import { enqueueAudits } from '../services/auditQueue';
+import { enqueueAudits, countryCodeFor } from '../services/auditQueue';
 import { scoreLead, generateOutreach, generateProposal } from '../services/openai';
 import { getResolvedModel } from '../lib/aiConfig';
 import { enrichLeadContact } from '../services/enrichment';
+import { normalizeUrl, isPlatformHost } from '../services/websiteResolver';
+import { isSafePublicUrl } from '../lib/security';
 import { performDigitalAudit } from '../services/audit';
 import { analyzeBusinessOpportunity } from '../services/opportunity';
 import { benchmarkCompetitors } from '../services/competitors';
@@ -564,6 +566,54 @@ router.post('/:id/outreach', async (req, res) => {
  * Saved list. The flag sits beside the pipeline's other `clientpilot:` keys
  * in raw_osm_tags, which discovery keeps when the same area is searched again.
  */
+/**
+ * POST /api/leads/:id/website — the user sets the business's website by hand,
+ * for a site no automatic source knew about. It is kept over any found one;
+ * the next Analyse audits it.
+ */
+router.post('/:id/website', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const raw = typeof req.body?.url === 'string' ? req.body.url.trim().slice(0, 300) : '';
+    const url = raw ? normalizeUrl(raw) : '';
+    if (!url || !isSafePublicUrl(url)) {
+      return res.status(400).json({ error: 'Enter a public website address, e.g. example.com' });
+    }
+    if (isPlatformHost(url)) {
+      return res.status(400).json({
+        error: 'That is a social media or delivery page, not the business\'s own website.',
+      });
+    }
+
+    const { data: profile } = await supabaseAdmin.from('profiles').select('workspace_id').eq('id', req.user!.sub).single();
+    if (!profile?.workspace_id) return res.status(403).json({ error: 'No workspace found' });
+
+    const { data: lead, error: readError } = await supabaseAdmin
+      .from('leads')
+      .select('id, raw_osm_tags')
+      .eq('id', id)
+      .eq('workspace_id', profile.workspace_id)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!lead) return res.status(404).json({ error: 'Business not found' });
+
+    const tags = { ...((lead.raw_osm_tags as Record<string, unknown>) || {}) };
+    tags['clientpilot:website_source'] = 'manual';
+    delete tags['clientpilot:website_reachable'];
+
+    const { error } = await supabaseAdmin
+      .from('leads')
+      .update({ website_url: url, website: url, has_website: true, raw_osm_tags: tags })
+      .eq('id', id)
+      .eq('workspace_id', profile.workspace_id);
+    if (error) throw error;
+
+    res.json({ id, websiteUrl: url });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/leads/:id/website');
+  }
+});
+
 router.post('/:id/save', async (req, res) => {
   try {
     const { id } = req.params;
@@ -728,8 +778,11 @@ router.post('/:id/prepare', async (req, res) => {
           name: lead.business_name,
           websiteUrl: lead.website_url || lead.website,
           rawOsmTags,
-          countryCode:
-            typeof rawOsmTags['addr:country'] === 'string' ? (rawOsmTags['addr:country'] as string) : null,
+          // From the business's map position when OSM has no country tag, so
+          // .com.pk / .com.kw and "…kuwait.com" domains are tried.
+          countryCode: await countryCodeFor(lead, rawOsmTags),
+          city: lead.city,
+          phone: lead.phone || lead.contact_phone,
         });
 
         const existingSource = lead.contact_source as string | null;
@@ -763,7 +816,8 @@ router.post('/:id/prepare', async (req, res) => {
             ...(Object.keys(enrichment.socialLinks).length > 0
               ? { 'clientpilot:social': enrichment.socialLinks }
               : {}),
-            ...(enrichment.websiteSource
+            // A website the user entered stays labelled as theirs.
+            ...(enrichment.websiteSource && rawOsmTags['clientpilot:website_source'] !== 'manual'
               ? { 'clientpilot:website_source': enrichment.websiteSource }
               : {}),
             'clientpilot:website_reachable': enrichment.websiteReachable,

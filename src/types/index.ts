@@ -111,7 +111,7 @@ export interface Lead {
    * name-based domain the backend fetched and verified — a strong guess rather
    * than a record, which the UI labels as such.
    */
-  websiteSource?: 'osm_tag' | 'wikidata' | 'domain_match' | 'google';
+  websiteSource?: 'osm_tag' | 'wikidata' | 'domain_match' | 'google' | 'manual';
   /** The business's Google listing, looked up on Analyse. */
   google?: GoogleListing;
   /** False when the site did not answer, so its details could not be read. */

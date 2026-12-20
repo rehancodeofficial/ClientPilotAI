@@ -191,7 +191,7 @@ function deriveWebsiteStatus(db: DbLead, audit?: DbBusinessAudit): Lead['website
  */
 function websiteSourceOf(db: DbLead): Lead['websiteSource'] {
   const value = db.raw_osm_tags?.['clientpilot:website_source'];
-  return value === 'osm_tag' || value === 'wikidata' || value === 'domain_match' || value === 'google' ? value : undefined;
+  return value === 'osm_tag' || value === 'wikidata' || value === 'domain_match' || value === 'google' || value === 'manual' ? value : undefined;
 }
 
 function googleOf(db: DbLead): Lead['google'] {
@@ -352,6 +352,12 @@ export async function discoverBusinesses(
 export async function setLeadSaved(leadId: string, saved: boolean): Promise<string | null> {
   const result = await apiPost<{ savedAt: string | null }>(`/leads/${leadId}/save`, { saved });
   return result.savedAt;
+}
+
+/** Sets the business's website by hand; returns the address as stored. */
+export async function setLeadWebsite(leadId: string, url: string): Promise<string> {
+  const result = await apiPost<{ websiteUrl: string }>(`/leads/${leadId}/website`, { url });
+  return result.websiteUrl;
 }
 
 export async function fetchLeads(): Promise<Lead[]> {

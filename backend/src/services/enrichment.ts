@@ -272,6 +272,9 @@ export interface EnrichLeadInput {
   rawOsmTags?: Record<string, unknown> | null;
   /** ISO country code, to prefer the right TLD when resolving a website. */
   countryCode?: string | null;
+  /** City and known phone: place-suffixed domains, and proof a page is local. */
+  city?: string | null;
+  phone?: string | null;
 }
 
 /**
@@ -334,6 +337,8 @@ export const enrichLeadContact = async (
     knownUrl: options.websiteUrl,
     rawTags: tags,
     countryCode: options.countryCode,
+    city: options.city,
+    phone: options.phone || phone,
   });
 
   const website = resolved?.url || null;

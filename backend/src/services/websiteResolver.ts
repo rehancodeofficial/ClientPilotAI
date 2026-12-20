@@ -22,10 +22,11 @@
  * confidence so the UI can tell an observed fact from an inference.
  */
 
+import dns from 'node:dns';
 import axios from 'axios';
 import { isSafePublicUrl } from '../lib/security';
 
-export type WebsiteSource = 'osm_tag' | 'wikidata' | 'domain_match';
+export type WebsiteSource = 'osm_tag' | 'wikidata' | 'domain_match' | 'manual';
 
 export interface ResolvedWebsite {
   url: string;
@@ -38,7 +39,7 @@ const BROWSER_UA =
   'Chrome/120.0.0.0 Safari/537.36 ClientPilotAI/1.0 (+https://clientpilotai.rehanhussain.dev)';
 
 const PROBE_TIMEOUT_MS = Number(process.env.WEBSITE_PROBE_TIMEOUT_MS || 6_000);
-const MAX_DOMAIN_PROBES = Number(process.env.WEBSITE_MAX_DOMAIN_PROBES || 10);
+const MAX_DOMAIN_PROBES = Number(process.env.WEBSITE_MAX_DOMAIN_PROBES || 48);
 // On by default (set WEBSITE_DOMAIN_GUESS=false to turn off). Most businesses
 // have no website tag in OpenStreetMap, so without this a business with a
 // perfectly good site (kababjees.com) showed as having none. A guess still
@@ -128,6 +129,19 @@ const CCTLD_BY_COUNTRY: Record<string, string[]> = {
   ke: ['co.ke'],
   eg: ['com.eg'],
   tr: ['com.tr'],
+  kw: ['com.kw', 'kw'],
+  qa: ['com.qa', 'qa'],
+  bh: ['com.bh', 'bh'],
+  om: ['com.om', 'om'],
+};
+
+/** How businesses in a country add it to their domain: bazookakuwait.com. */
+const COUNTRY_WORDS: Record<string, string[]> = {
+  pk: ['pk', 'pakistan'], in: ['india', 'in'], ae: ['uae', 'dubai'], sa: ['ksa', 'saudi'],
+  kw: ['kuwait', 'kw'], qa: ['qatar', 'qa'], bh: ['bahrain', 'bh'], om: ['oman'],
+  gb: ['uk'], uk: ['uk'], us: ['usa', 'us'], ca: ['canada'], au: ['australia', 'au'],
+  bd: ['bd', 'bangladesh'], lk: ['lk'], my: ['my', 'malaysia'], sg: ['sg'], za: ['sa'],
+  ng: ['ng', 'nigeria'], ke: ['kenya'], eg: ['egypt'], tr: ['turkey'],
 };
 
 const hostOf = (url: string): string => {
@@ -145,7 +159,7 @@ export const isPlatformHost = (url: string): boolean => {
   return NON_WEBSITE_HOSTS.some((bad) => host === bad || host.endsWith(`.${bad}`));
 };
 
-const normalizeUrl = (raw: string): string => {
+export const normalizeUrl = (raw: string): string => {
   const cleaned = raw.trim().replace(/\s+/g, '');
   if (!cleaned) return '';
   const withScheme = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
@@ -316,61 +330,78 @@ export const websiteFromWikidata = async (
 /**
  * Builds the domains worth probing for a business name, best guess first.
  *
- * Only names with two or more distinctive words are guessed at. A single-word
- * name is not enough evidence: probing "Kaiser Restaurant" lands on kaiser.com
- * and "Qadri Fast Food" on qadri.com, both of which mention the word and
- * neither of which is the business. Attaching a stranger's site to a lead is
- * worse than reporting no website — the user pitches the wrong company and the
- * audit grades the wrong pages — so recall is given up here for precision, and
- * a business whose site OSM has not recorded is simply reported as having
- * none.
+ * Many candidates are generated (plain name, name + city/country, several
+ * TLDs); DNS rules out unregistered ones in milliseconds. Precision comes from
+ * verifyCandidate, which demands the name *and* proof of the place: kaiser.com
+ * mentions "Kaiser" but not Karachi, so it is not "Kaiser Restaurant". Attaching
+ * a stranger's site to a lead is worse than reporting no website.
  *
  * Within that, several stems are tried, because a business rarely registers
  * its full signage: "Ginsoy Extreme Chinese" trades at ginsoy.com while "Al
  * Harmain Restaurant" needs both words joined.
  */
-export const candidateDomains = (name: string, countryCode?: string | null): string[] => {
+export const candidateDomains = (
+  name: string,
+  countryCode?: string | null,
+  city?: string | null
+): string[] => {
   const distinctive = distinctiveTokens(name);
-  // One distinctive word is enough only when it is long and unusual enough to
-  // be a brand ("kababjees", "chaseup"); "spicy" or "royal" is not.
   if (distinctive.length === 0) return [];
-  if (distinctive.length === 1 && distinctive[0].length < 7) return [];
 
   const joined = distinctive.join('');
   // Three characters identifies nothing; probing it would attach an unrelated
   // site to the lead, which is worse than reporting no website.
-  if (joined.length < 6) return [];
+  if (joined.length < 4) return [];
 
-  const stems = [
+  const cc = (countryCode || '').toLowerCase();
+  const placeWords = [
+    ...(COUNTRY_WORDS[cc] || []),
+    ...nameTokens(city || '').filter((w) => w.length >= 4 && !/^(division|district|city)$/.test(w)).slice(0, 1),
+  ];
+
+  const base = [
     // The whole name as written, connectives included: "Walkers of Whitehall"
     // registers walkersofwhitehall.com, which dropping "of" never reaches.
     nameTokens(name).join(''),
     joined,
     distinctive.slice(0, 2).join(''),
-    // The first word alone only when it is brand-like: spicy.com is not
-    // "Spicy Roll Point", but ginsoy.com is "Ginsoy Extreme Chinese".
-    ...(distinctive[0].length >= 6 ? [distinctive[0]] : []),
+    // The first word alone: ginsoy.com for "Ginsoy Extreme Chinese". A short
+    // or common word is only accepted with location proof (see verify).
+    distinctive[0],
     distinctive.join('-'),
-  ].filter((stem, index, all) => stem.length >= 4 && stem.length <= 40 && all.indexOf(stem) === index);
+  ];
+  // With the place added ("bazookakuwait", "xyzkarachi"): how many local
+  // businesses register when the plain name was taken.
+  const placed = placeWords.flatMap((place) => [`${joined}${place}`, `${distinctive[0]}${place}`]);
 
-  const cc = (countryCode || '').toLowerCase();
-  const ccTlds = CCTLD_BY_COUNTRY[cc] || [];
-  // `.com` goes in ahead of the secondary country TLD: it is the likelier
-  // registration almost everywhere, and the probes are capped.
-  const tlds = [...new Set([ccTlds[0], 'com', ...ccTlds.slice(1), 'net'].filter(Boolean))] as string[];
+  const stems = [...base, ...placed].filter(
+    (stem, index, all) => stem.length >= 4 && stem.length <= 40 && all.indexOf(stem) === index
+  );
 
-  // Ordered by TLD first, then by stem. Walking stem-first spent the whole
-  // probe budget putting the full signage name on four different TLDs, so a
-  // business trading on its leading word alone was never reached.
+  const ccTlds = CCTLD_BY_COUNTRY[cc] || (cc ? [cc] : []);
+  const tlds = [...new Set(['com', ...ccTlds, 'net', 'co'].filter(Boolean))] as string[];
+
+  // Stems in order of likelihood, each on every TLD. Candidates are cheap now
+  // (a DNS lookup rules most out in milliseconds), so the cap is generous.
   const domains: string[] = [];
-  for (const tld of tlds) {
-    for (const stem of stems) {
+  for (const stem of stems) {
+    for (const tld of tlds) {
       domains.push(`${stem}.${tld}`);
       if (domains.length >= MAX_DOMAIN_PROBES) return domains;
     }
   }
   return domains;
 };
+
+/** True when the domain has an address. Unregistered names fail in milliseconds. */
+const domainExists = (domain: string): Promise<boolean> =>
+  new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), 3_000);
+    dns.lookup(domain, (err) => {
+      clearTimeout(timer);
+      resolve(!err);
+    });
+  });
 
 /**
  * Fetches a candidate domain and decides whether it really is this business.
@@ -393,7 +424,8 @@ export const candidateDomains = (name: string, countryCode?: string | null): str
  */
 const verifyCandidate = async (
   domain: string,
-  distinctive: string[]
+  distinctive: string[],
+  locationEvidence: string[] = []
 ): Promise<string | null> => {
   const url = `https://${domain}`;
   if (!isSafePublicUrl(url)) return null;
@@ -447,7 +479,34 @@ const verifyCandidate = async (
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '');
 
-    if (!required.some((token) => titleText.includes(token))) return null;
+    // The page must also show it is *this* place: its phone number, city or
+    // country. Without it, spicyroll.net (an unrelated shop) passed as the
+    // site of "Spicy Roll Point", Karachi, because both words were on it.
+    const digits = haystack.replace(/\D+/g, '');
+    const phoneMatch = locationEvidence.some((clue) => /^\d+$/.test(clue) && digits.includes(clue));
+    const placeMatch = locationEvidence.some((clue) => !/^\d+$/.test(clue) && squashed.includes(clue));
+    if (locationEvidence.length > 0) {
+      if (!phoneMatch && !placeMatch) return null;
+    } else if (required.join('').length < 12) {
+      // Nothing to check the place against: only a long, specific name passes.
+      return null;
+    }
+
+    // The name in the title or site name — or, for a page titled in another
+    // script (Bazooka Kuwait is titled in Arabic), the business's own phone.
+    // A domain that is the name plus the place ("bazookakuwait") on a page
+    // about that place is proof enough, whatever script the title uses.
+    const label = domain.split('.')[0].replace(/[^a-z0-9]/g, '');
+    const domainIsNameAndPlace = required.every((t) => label.includes(t)) && label.length > required.join('').length && placeMatch;
+    if (!phoneMatch && !domainIsNameAndPlace && !required.some((token) => titleText.includes(token))) return null;
+
+    // https://site.com/ar → https://site.com/ (a language page, not another site).
+    try {
+      const parsed = new URL(finalUrl);
+      if (/^\/[a-z]{2}(-[a-z]{2})?\/?$/i.test(parsed.pathname)) return `${parsed.origin}/`;
+    } catch {
+      /* keep finalUrl */
+    }
 
     return finalUrl;
   } catch {
@@ -462,6 +521,9 @@ export interface ResolveWebsiteInput {
   knownUrl?: string | null;
   rawTags?: Record<string, unknown> | null;
   countryCode?: string | null;
+  /** Used to build place-suffixed domains and to confirm a page is local. */
+  city?: string | null;
+  phone?: string | null;
 }
 
 /**
@@ -512,12 +574,30 @@ export const resolveWebsite = async (
   const distinctive = distinctiveTokens(input.name);
   if (distinctive.length === 0) return null;
 
-  for (const domain of candidateDomains(input.name, countryCode)) {
-    const verified = await verifyCandidate(domain, distinctive);
-    if (verified) {
-      console.log(`[WebsiteResolver] "${input.name}" → ${verified} (verified candidate domain)`);
-      return { url: verified, source: 'domain_match', confidence: 0.6 };
-    }
+  const cc = (countryCode || '').toLowerCase();
+  const phoneDigits = (input.phone || '').replace(/\D+/g, '');
+  const locationEvidence = [
+    ...nameTokens(input.city || '').filter((w) => w.length >= 4 && !/^(division|district)$/.test(w)),
+    ...(COUNTRY_WORDS[cc] || []).filter((w) => w.length >= 4),
+    // The last 7 digits survive any way the number is written (+92 21… / 021…).
+    ...(phoneDigits.length >= 7 ? [phoneDigits.slice(-7)] : []),
+  ];
+
+  // Which candidates exist at all: DNS answers for all of them at once.
+  const candidates = candidateDomains(input.name, countryCode, input.city);
+  const exists = await Promise.all(candidates.map(domainExists));
+  const live = candidates.filter((_, i) => exists[i]);
+
+  // Fetch the live ones together, with one deadline for the lot, and keep
+  // the best-ranked one that proves to be this business.
+  const deadline = new Promise<null>((resolve) => setTimeout(() => resolve(null), PROBE_TIMEOUT_MS + 2_000));
+  const verified = await Promise.all(
+    live.slice(0, 12).map((domain) => Promise.race([verifyCandidate(domain, distinctive, locationEvidence), deadline]))
+  );
+  const best = verified.find((url): url is string => !!url);
+  if (best) {
+    console.log(`[WebsiteResolver] "${input.name}" → ${best} (verified candidate domain)`);
+    return { url: best, source: 'domain_match', confidence: 0.6 };
   }
 
   return null;

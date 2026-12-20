@@ -51,7 +51,7 @@ let activeWorkers = 0;
  * Leads discovered since this became part of discovery already carry it; the
  * lookup is for the ones stored before that.
  */
-async function countryCodeFor(
+export async function countryCodeFor(
   lead: Record<string, unknown>,
   rawTags: Record<string, unknown>
 ): Promise<string | null> {
@@ -88,6 +88,8 @@ async function enrichLead(
     websiteUrl: existingUrl,
     rawOsmTags: rawTags,
     countryCode,
+    city: (lead.city as string | null) || null,
+    phone: (lead.phone as string | null) || (lead.contact_phone as string | null) || null,
   });
 
   const now = new Date().toISOString();
@@ -122,7 +124,7 @@ async function enrichLead(
     enrichedTags['clientpilot:social'] = enrichment.socialLinks;
   }
   if (enrichment.websiteSource) {
-    enrichedTags['clientpilot:website_source'] = enrichment.websiteSource;
+    if (enrichedTags['clientpilot:website_source'] !== 'manual') enrichedTags['clientpilot:website_source'] = enrichment.websiteSource;
   }
   enrichedTags['clientpilot:website_reachable'] = enrichment.websiteReachable;
   updates.raw_osm_tags = enrichedTags;
