@@ -6,6 +6,7 @@ import { isSaved } from '@/components/leads/SaveButton'
 import { getAllLeads, updateLeadStage } from '@/lib/apiClient'
 import { setLeadSaved } from '@/api/businesses'
 import { useAppStore } from '@/store/useAppStore'
+import { downloadCsv } from '@/lib/exportCsv'
 import type { Lead, PipelineStage } from '@/types'
 import { cn, getCategoryLabel, getScoreColor, getScoreBg, getPipelineLabel, formatDate } from '@/lib/utils'
 
@@ -158,6 +159,25 @@ export function LeadsPage() {
     return result
   }, [savedLeads, search, stageFilter, scoreFilter, contactFilter, sortKey, sortDir])
 
+  const exportFiltered = () => {
+    const headers = ['Name', 'Category', 'Address', 'City', 'Phone', 'Email', 'Website', 'Score', 'Stage', 'Rating', 'Reviews', 'Saved on']
+    const rows = filtered.map((l) => [
+      l.name,
+      getCategoryLabel(l.category),
+      l.address,
+      englishCity(l),
+      l.contactPhone || l.phone,
+      l.contactEmail,
+      l.websiteUrl || l.website,
+      l.score,
+      getPipelineLabel(l.pipelineStage),
+      l.rating,
+      l.reviewCount,
+      l.savedAt ? l.savedAt.slice(0, 10) : '',
+    ])
+    downloadCsv(`saved-businesses-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
+  }
+
   const SortMark = ({ k }: { k: SortKey }) => {
     if (sortKey !== k) return null
     return <span className="text-[10px]">{sortDir === 'asc' ? 'asc' : 'desc'}</span>
@@ -185,9 +205,20 @@ export function LeadsPage() {
             Businesses you saved from Find, plus any you have moved along the pipeline.
           </p>
         </div>
-        <span className="shrink-0 text-xs tabular-nums bg-(--surface) border border-(--border-subtle) text-(--text-secondary) px-2 py-1 rounded-md">
-          {filtered.length} of {savedLeads.length}
-        </span>
+        <div className="shrink-0 flex items-center gap-2">
+          <span className="text-xs tabular-nums bg-(--surface) border border-(--border-subtle) text-(--text-secondary) px-2 py-1 rounded-md">
+            {filtered.length} of {savedLeads.length}
+          </span>
+          <button
+            type="button"
+            onClick={exportFiltered}
+            disabled={filtered.length === 0}
+            title="Download the businesses shown below as a CSV file"
+            className="h-9 sm:h-8 px-3 rounded-md text-xs font-medium border border-(--border-subtle) bg-(--surface) text-(--text-primary) hover:border-(--border) disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Export CSV
+          </button>
+        </div>
       </div>
 
       {/* Search and filters */}
