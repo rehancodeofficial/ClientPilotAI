@@ -710,6 +710,83 @@ router.post('/:id/prepare', async (req, res) => {
       console.warn(`[Prepare:${id}] Google lookup skipped:`, gErr instanceof Error ? gErr.message : gErr);
     }
 
+    // ── Step 0b: Website & contacts — BEFORE the audit ──────────────────
+    // The audit, the scores and the outreach all depend on whether the
+    // business has a website. Running this after the audit meant a site found
+    // here (e.g. kababjeesfriedchicken.com) still got audited as "no website".
+    // ── Contact Enrichment ────────────────────────────────────────
+    // Also re-run when no website is known yet: earlier checks ran before the
+    // name-based website search existed, and a missing site is the single
+    // fact that changes the audit and the pitch the most.
+    const needsEnrichment = force || !lead.last_enrichment_run_at || !(lead.website_url || lead.website);
+
+    if (needsEnrichment) {
+      console.log(`[Prepare:${id}] → Starting contact enrichment (website: ${lead.website_url ?? 'none'})...`);
+      try {
+        const rawOsmTags = (lead.raw_osm_tags as Record<string, unknown>) || {};
+        const enrichment = await enrichLeadContact({
+          name: lead.business_name,
+          websiteUrl: lead.website_url || lead.website,
+          rawOsmTags,
+          countryCode:
+            typeof rawOsmTags['addr:country'] === 'string' ? (rawOsmTags['addr:country'] as string) : null,
+        });
+
+        const existingSource = lead.contact_source as string | null;
+        const manuallyVerified = existingSource === 'manual';
+        if (!manuallyVerified) {
+          if (enrichment.email) {
+            updates.contact_email = enrichment.email;
+            updates.contact_source = enrichment.source;
+            updates.contact_confidence = enrichment.confidence;
+          } else if (!lead.contact_email) {
+            updates.contact_email = null;
+            updates.contact_source = 'none';
+            updates.contact_confidence = 0;
+          }
+        }
+        if (enrichment.phone) {
+          if (!lead.contact_phone) updates.contact_phone = enrichment.phone;
+          if (!lead.phone) updates.phone = enrichment.phone;
+        }
+        // Enrichment can discover a website the lead never had, via Wikidata
+        // or a verified name-based domain. Both columns and the flag are kept
+        // in step so every view agrees on whether this business has a site.
+        if (enrichment.website) {
+          updates.website = enrichment.website;
+          if (!lead.website_url) updates.website_url = enrichment.website;
+          updates.has_website = true;
+        }
+        if (Object.keys(enrichment.socialLinks).length > 0 || enrichment.websiteSource) {
+          updates.raw_osm_tags = {
+            ...rawOsmTags,
+            ...(Object.keys(enrichment.socialLinks).length > 0
+              ? { 'clientpilot:social': enrichment.socialLinks }
+              : {}),
+            ...(enrichment.websiteSource
+              ? { 'clientpilot:website_source': enrichment.websiteSource }
+              : {}),
+            'clientpilot:website_reachable': enrichment.websiteReachable,
+          };
+        }
+        updates.last_enrichment_run_at = now;
+        console.log(
+          `[Prepare:${id}] ✅ Enrichment done. Website: ${enrichment.website ?? 'none'}` +
+            `${enrichment.websiteSource ? ` (${enrichment.websiteSource})` : ''}` +
+            ` | Email: ${enrichment.email ?? 'not found'} | Source: ${enrichment.source}`
+        );
+        // Later steps read `lead`, so give them what was just found.
+        for (const key of ['website', 'website_url', 'has_website', 'phone', 'contact_phone', 'contact_email', 'raw_osm_tags'] as const) {
+          if (key in updates) (lead as Record<string, unknown>)[key] = updates[key];
+        }
+      } catch (enrichErr) {
+        lastError = enrichErr instanceof Error ? enrichErr.message : 'Enrichment failed';
+        console.error(`[Prepare:${id}] ❌ Enrichment error:`, enrichErr);
+      }
+    } else {
+      console.log(`[Prepare:${id}] Skipping enrichment — already ran at ${lead.last_enrichment_run_at}`);
+    }
+
     // ── Step 1: Run Digital Audit ─────────────────────────────────────────
     console.log(`[Prepare:${id}] → Running Digital Maturity Audit...`);
     let auditResult;
@@ -865,72 +942,6 @@ router.post('/:id/prepare', async (req, res) => {
       console.log(`[Prepare:${id}] ✅ Competitor Benchmark completed.`);
     } catch (compErr) {
       console.error(`[Prepare:${id}] ❌ Competitor benchmark error:`, compErr);
-    }
-
-    // ── Step 4: Contact Enrichment ────────────────────────────────────────
-    const needsEnrichment = force || !lead.last_enrichment_run_at;
-
-    if (needsEnrichment) {
-      console.log(`[Prepare:${id}] → Starting contact enrichment (website: ${lead.website_url ?? 'none'})...`);
-      try {
-        const rawOsmTags = (lead.raw_osm_tags as Record<string, unknown>) || {};
-        const enrichment = await enrichLeadContact({
-          name: lead.business_name,
-          websiteUrl: lead.website_url || lead.website,
-          rawOsmTags,
-          countryCode:
-            typeof rawOsmTags['addr:country'] === 'string' ? (rawOsmTags['addr:country'] as string) : null,
-        });
-
-        const existingSource = lead.contact_source as string | null;
-        const manuallyVerified = existingSource === 'manual';
-        if (!manuallyVerified) {
-          if (enrichment.email) {
-            updates.contact_email = enrichment.email;
-            updates.contact_source = enrichment.source;
-            updates.contact_confidence = enrichment.confidence;
-          } else if (!lead.contact_email) {
-            updates.contact_email = null;
-            updates.contact_source = 'none';
-            updates.contact_confidence = 0;
-          }
-        }
-        if (enrichment.phone) {
-          if (!lead.contact_phone) updates.contact_phone = enrichment.phone;
-          if (!lead.phone) updates.phone = enrichment.phone;
-        }
-        // Enrichment can discover a website the lead never had, via Wikidata
-        // or a verified name-based domain. Both columns and the flag are kept
-        // in step so every view agrees on whether this business has a site.
-        if (enrichment.website) {
-          updates.website = enrichment.website;
-          if (!lead.website_url) updates.website_url = enrichment.website;
-          updates.has_website = true;
-        }
-        if (Object.keys(enrichment.socialLinks).length > 0 || enrichment.websiteSource) {
-          updates.raw_osm_tags = {
-            ...rawOsmTags,
-            ...(Object.keys(enrichment.socialLinks).length > 0
-              ? { 'clientpilot:social': enrichment.socialLinks }
-              : {}),
-            ...(enrichment.websiteSource
-              ? { 'clientpilot:website_source': enrichment.websiteSource }
-              : {}),
-            'clientpilot:website_reachable': enrichment.websiteReachable,
-          };
-        }
-        updates.last_enrichment_run_at = now;
-        console.log(
-          `[Prepare:${id}] ✅ Enrichment done. Website: ${enrichment.website ?? 'none'}` +
-            `${enrichment.websiteSource ? ` (${enrichment.websiteSource})` : ''}` +
-            ` | Email: ${enrichment.email ?? 'not found'} | Source: ${enrichment.source}`
-        );
-      } catch (enrichErr) {
-        lastError = enrichErr instanceof Error ? enrichErr.message : 'Enrichment failed';
-        console.error(`[Prepare:${id}] ❌ Enrichment error:`, enrichErr);
-      }
-    } else {
-      console.log(`[Prepare:${id}] Skipping enrichment — already ran at ${lead.last_enrichment_run_at}`);
     }
 
     // ── Step B: AI Content Generation ───────────────────────────────────
