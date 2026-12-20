@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { User } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../lib/supabase';
 import { PLANS, isPlan, seatLimitFor, accountTypeFor } from '../lib/plans';
 import { respondWithError } from '../lib/errors';
@@ -35,6 +36,7 @@ interface AdminLead {
 interface AdminUserWorkspace {
   id: string;
   name: string;
+  plan: string;
   totalLeads: number;
   leadsByStage: {
     discovery: number;
@@ -60,8 +62,14 @@ interface AdminUserResponse {
 router.get('/users', async (req, res) => {
   try {
     // 1. Get auth users
-    const { data: { users: authUsers }, error: authError } = await supabaseAdmin.auth.admin.listUsers();
-    if (authError) throw authError;
+    // listUsers returns 50 a page by default; read every page.
+    const authUsers: User[] = [];
+    for (let page = 1; page <= 50; page++) {
+      const { data, error: authError } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (authError) throw authError;
+      authUsers.push(...data.users);
+      if (data.users.length < 1000) break;
+    }
 
     // 2. Get profiles
     const { data: profiles, error: profileError } = await supabaseAdmin
@@ -192,6 +200,7 @@ router.get('/users', async (req, res) => {
         workspace: workspace ? {
           id: workspace.id,
           name: workspace.name,
+          plan: workspace.plan || 'free',
           totalLeads: workspaceLeads.length,
           leadsByStage: stageCounts,
           totalOutreachSent,
@@ -368,6 +377,113 @@ router.patch('/workspaces/:id/plan', async (req, res) => {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`Error updating plan for workspace ${id}:`, message);
     res.status(500).json({ error: message });
+  }
+});
+
+// ── Platform-wide records ─────────────────────────────────────────────────────
+// select('*') where the live schema may lag the migrations, so a missing
+// column never empties a list. Each list is newest first, capped at 1000.
+const RECORD_LIMIT = 1000;
+
+async function workspaceNames(): Promise<Map<string, string>> {
+  const { data } = await supabaseAdmin.from('workspaces').select('id, name');
+  return new Map((data || []).map((w) => [w.id as string, (w.name as string) || 'Workspace']));
+}
+
+const tag = (tags: unknown, key: string): string | null => {
+  const v = (tags as Record<string, unknown> | null)?.[key];
+  return typeof v === 'string' && v ? v : null;
+};
+
+// GET /api/admin/leads — every business in every workspace
+router.get('/leads', async (_req, res) => {
+  try {
+    const [names, leadsRes, scoresRes] = await Promise.all([
+      workspaceNames(),
+      supabaseAdmin.from('leads').select('*').order('created_at', { ascending: false }).limit(RECORD_LIMIT),
+      supabaseAdmin.from('lead_scores').select('lead_id, overall_score'),
+    ]);
+    if (leadsRes.error) throw leadsRes.error;
+    const scoreBy = new Map((scoresRes.data || []).map((s) => [s.lead_id as string, s.overall_score as number]));
+    res.json((leadsRes.data || []).map((l) => ({
+      id: l.id,
+      name: l.business_name,
+      category: l.category,
+      city: l.city,
+      address: l.address ?? null,
+      phone: l.contact_phone || l.phone || null,
+      email: l.contact_email || null,
+      website: l.website_url || l.website || null,
+      score: scoreBy.get(l.id) ?? 0,
+      saved: !!tag(l.raw_osm_tags, 'clientpilot:saved_at'),
+      outreachStatus: l.outreach_status ?? null,
+      workspaceId: l.workspace_id,
+      workspaceName: names.get(l.workspace_id) || '—',
+      createdAt: l.created_at,
+    })));
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/admin/leads');
+  }
+});
+
+// GET /api/admin/messages — every outreach email in every workspace
+router.get('/messages', async (_req, res) => {
+  try {
+    const [names, msgRes] = await Promise.all([
+      workspaceNames(),
+      supabaseAdmin.from('outreach_messages').select('*').order('created_at', { ascending: false }).limit(RECORD_LIMIT),
+    ]);
+    if (msgRes.error) throw msgRes.error;
+    const leadIds = [...new Set((msgRes.data || []).map((m) => m.lead_id as string))];
+    const leadBy = new Map<string, Record<string, any>>();
+    for (let i = 0; i < leadIds.length; i += 150) {
+      const { data } = await supabaseAdmin.from('leads').select('*').in('id', leadIds.slice(i, i + 150));
+      (data || []).forEach((l) => leadBy.set(l.id, l));
+    }
+    res.json((msgRes.data || []).map((m) => {
+      const lead = leadBy.get(m.lead_id);
+      return {
+        id: m.id,
+        leadId: m.lead_id,
+        business: lead?.business_name ?? 'Deleted business',
+        to: lead?.contact_email ?? null,
+        subject: m.subject || '(no subject)',
+        body: m.content || '',
+        status: m.status || 'draft',
+        workspaceName: lead ? names.get(lead.workspace_id) || '—' : '—',
+        sentAt: lead?.outreach_sent_at ?? null,
+        createdAt: m.created_at,
+      };
+    }));
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/admin/messages');
+  }
+});
+
+// GET /api/admin/proposals — every proposal in every workspace
+router.get('/proposals', async (_req, res) => {
+  try {
+    const [names, propRes] = await Promise.all([
+      workspaceNames(),
+      supabaseAdmin.from('proposals').select('*, leads(business_name, city)').order('updated_at', { ascending: false }).limit(RECORD_LIMIT),
+    ]);
+    if (propRes.error) throw propRes.error;
+    res.json((propRes.data || []).map((p) => {
+      const lead = (Array.isArray(p.leads) ? p.leads[0] : p.leads) as { business_name?: string; city?: string } | null;
+      return {
+        id: p.id,
+        title: p.title,
+        content: p.content,
+        status: p.status,
+        business: lead?.business_name ?? 'Deleted business',
+        city: lead?.city ?? null,
+        workspaceName: names.get(p.workspace_id) || '—',
+        createdAt: p.created_at,
+        updatedAt: p.updated_at,
+      };
+    }));
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/admin/proposals');
   }
 });
 
