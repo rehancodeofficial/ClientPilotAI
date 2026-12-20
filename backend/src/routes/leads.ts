@@ -1298,9 +1298,13 @@ router.post('/:id/send-outreach', async (req, res) => {
       .single();
     if (error) throw error;
 
-    await supabaseAdmin
+    const { error: sentMsgErr } = await supabaseAdmin
       .from('outreach_messages')
       .upsert({ lead_id: id, subject, content: body, status: 'sent', updated_at: now }, { onConflict: 'lead_id' });
+    if (sentMsgErr) {
+      // The email went out and the lead row says so; only the mirror row is behind.
+      console.warn(`[Send:${id}] outreach_messages mirror failed: ${sentMsgErr.message}`);
+    }
 
     await supabaseAdmin.from('pipeline_stages').insert({
       lead_id: id,

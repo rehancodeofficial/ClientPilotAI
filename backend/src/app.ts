@@ -69,20 +69,33 @@ app.use(cors({
   credentials: true,
 }));
 
-// Body parser with raw body retention for webhook signature verification
-app.use(express.json({
-  limit: '10mb',
+// Body parsers. Only the Resend webhook keeps a raw copy of the body (its signature is
+// computed over the exact bytes). Profile updates may carry an avatar as a data URL, so
+// that route gets a larger limit; everything else is capped at 1 MB.
+app.use('/api/webhooks/resend', express.json({
+  limit: '1mb',
   verify: (req: any, _res, buf) => {
     req.rawBody = buf.toString('utf8');
   },
 }));
+app.use('/api/profile', express.json({ limit: '6mb' }));
+app.use(express.json({ limit: '1mb' }));
 
-// General API Rate Limiting (100 requests per 15 min per IP)
+// General API rate limiting: 300 requests per 15 min, keyed by the signed-in token when
+// there is one (so a shared office IP doesn't lock out a whole team), else by IP.
+// Public auth routes stay keyed by IP, so a made-up Authorization header can't buy a fresh
+// bucket for password guessing.
+const keyByTokenOrIp = (req: express.Request) => {
+  const auth = req.headers.authorization || '';
+  const isPublicAuth = req.originalUrl.startsWith('/api/auth/');
+  return auth && !isPublicAuth ? `tok:${auth.slice(-32)}` : ipKeyGenerator(req.ip || '');
+};
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 300,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: keyByTokenOrIp,
   skip: (req) => req.path === '/health',
   message: { error: 'Too many requests, please try again later.' },
 });
@@ -110,10 +123,7 @@ const sendLimiter = rateLimit({
   max: 40,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => {
-    const auth = req.headers.authorization || '';
-    return auth ? `tok:${auth.slice(-32)}` : ipKeyGenerator(req.ip || '');
-  },
+  keyGenerator: keyByTokenOrIp,
   message: { error: 'You are sending too fast. Wait a few minutes and try again.', code: 'SEND_RATE_LIMITED' },
 });
 app.use('/api/leads/:id/send-outreach', sendLimiter);
@@ -159,11 +169,11 @@ app.get('/health/ready', async (_req, res) => {
       .select('count', { count: 'exact', head: true });
 
     if (error) {
+      console.error('[health/ready] database check failed:', error.message);
       return res.status(503).json({
         status: 'degraded',
         service: 'client-pilot-ai-api',
         database: 'unreachable',
-        error: error.message,
       });
     }
 
@@ -173,11 +183,11 @@ app.get('/health/ready', async (_req, res) => {
       database: 'connected',
     });
   } catch (err: unknown) {
+    console.error('[health/ready] database check threw:', err instanceof Error ? err.message : err);
     res.status(503).json({
       status: 'degraded',
       service: 'client-pilot-ai-api',
       database: 'error',
-      error: err instanceof Error ? err.message : 'Unknown error',
     });
   }
 });
