@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import { isStaleBuildError, reloadForNewVersion } from './newVersion'
 
 /**
  * The background map for Leaflet. Free, no API key, commercial use allowed:
@@ -145,7 +146,10 @@ export async function addBaseMap(map: L.Map): Promise<void> {
   try {
     ;[plugin] = await Promise.all([import('@maplibre/maplibre-gl-leaflet'), import('maplibre-gl/dist/maplibre-gl.css')])
   } catch (err) {
-    if (isLive(map)) addRasterFallback(map, `the map code did not load (${(err as Error).message}). Restart the dev server and reload.`)
+    // An open tab from before a deploy asks for map files that are gone:
+    // reload into the new build instead of showing the basic map.
+    if (isStaleBuildError(err) && reloadForNewVersion()) return
+    if (isLive(map)) addRasterFallback(map, `the map code did not load (${(err as Error).message}). Reload the page.`)
     return
   }
   if (!isLive(map)) return
