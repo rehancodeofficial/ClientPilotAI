@@ -3,7 +3,7 @@
 import { env } from './lib/env';
 import express from 'express';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import leadsRouter from './routes/leads';
 import adminRouter from './routes/admin';
 import proposalsRouter from './routes/proposals';
@@ -99,6 +99,24 @@ const expensiveOpsLimiter = rateLimit({
 app.use('/api/leads/discover', expensiveOpsLimiter);
 app.use('/api/proposals/generate', expensiveOpsLimiter);
 app.use('/api/leads/:id/prepare', expensiveOpsLimiter);
+app.use('/api/leads/:id/score', expensiveOpsLimiter);
+app.use('/api/audits/website', expensiveOpsLimiter);
+app.use('/api/audits/run-all', expensiveOpsLimiter);
+
+// Sending email: at most 40 sends per 10 minutes per signed-in token (the daily plan limit is
+// enforced in the route). Keyed by the signed-in user, not the IP.
+const sendLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const auth = req.headers.authorization || '';
+    return auth ? `tok:${auth.slice(-32)}` : ipKeyGenerator(req.ip || '');
+  },
+  message: { error: 'You are sending too fast. Wait a few minutes and try again.', code: 'SEND_RATE_LIMITED' },
+});
+app.use('/api/leads/:id/send-outreach', sendLimiter);
 
 // Endpoints that cannot produce a meaningful result without an AI provider.
 // Guarded here rather than inside each handler so the list stays auditable.

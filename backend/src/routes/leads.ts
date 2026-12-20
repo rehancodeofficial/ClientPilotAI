@@ -1182,6 +1182,9 @@ const SendOutreachSchema = z.object({
   recipient_email: z.string().trim().email('Enter a valid recipient email address'),
 });
 
+/** How long after a send the same business cannot be emailed again. */
+const RESEND_COOLDOWN_MS = 10 * 60 * 1000;
+
 router.post('/:id/send-outreach', async (req, res) => {
   const user = req.user!;
   try {
@@ -1202,13 +1205,49 @@ router.post('/:id/send-outreach', async (req, res) => {
       return res.status(403).json({ error: 'No workspace found' });
     }
 
+    if (user.is_demo) {
+      return res.status(403).json({ error: 'The demo account cannot send email.', code: 'DEMO_READ_ONLY' });
+    }
+
+    // select('*') rather than named columns: the live schema can lag the
+    // migrations, and a missing column must not turn into "lead not found".
     const { data: lead } = await supabaseAdmin
       .from('leads')
-      .select('id')
+      .select('*')
       .eq('id', id)
       .eq('workspace_id', profile.workspace_id)
       .maybeSingle();
     if (!lead) return res.status(404).json({ error: 'Lead not found in your workspace' });
+
+    // A double click or a retried request must not email the business twice.
+    const lastSentMs = lead.outreach_sent_at ? Date.parse(lead.outreach_sent_at) : NaN;
+    if (lead.outreach_status === 'sent' && Date.now() - lastSentMs < RESEND_COOLDOWN_MS) {
+      return res.status(409).json({
+        error: 'This email was sent a moment ago. Wait a few minutes before sending to this business again.',
+        code: 'ALREADY_SENT',
+      });
+    }
+
+    // Daily sending limit per workspace, by plan.
+    const plan = await workspacePlan(profile.workspace_id);
+    const dailyLimit = limitsFor(plan).emailsPerDay;
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count: sentToday, error: countErr } = await supabaseAdmin
+      .from('leads')
+      .select('id', { count: 'exact', head: true })
+      .eq('workspace_id', profile.workspace_id)
+      .gte('outreach_sent_at', since);
+    if (countErr) {
+      // Fail closed: without a count the limit cannot be enforced.
+      console.error('[SendOutreach] Could not count recent sends:', countErr.message);
+      return res.status(503).json({ error: 'Sending is paused for a moment. Please try again shortly.', code: 'SEND_LIMIT_UNKNOWN' });
+    }
+    if ((sentToday ?? 0) >= dailyLimit) {
+      return res.status(429).json({
+        error: `Your ${PLAN_LABELS[plan]} plan sends up to ${dailyLimit} emails a day. Try again tomorrow or upgrade.`,
+        code: 'SEND_LIMIT_REACHED',
+      });
+    }
 
     if (!resend) {
       return res.status(503).json({

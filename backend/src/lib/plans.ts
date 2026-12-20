@@ -52,14 +52,19 @@ export interface PlanLimits {
   businessesPerMonth: number | null;
   /** AI-written outreach emails and proposals. */
   aiWriting: boolean;
+  /**
+   * Outreach emails a workspace may send in any rolling 24 hours. Keeps one
+   * account from using the shared sending domain as a bulk mailer.
+   */
+  emailsPerDay: number;
 }
 
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
-  free: { businessesPerMonth: 50, aiWriting: false },
-  starter: { businessesPerMonth: 500, aiWriting: true },
-  agency: { businessesPerMonth: 2000, aiWriting: true },
-  pro: { businessesPerMonth: 10000, aiWriting: true },
-  enterprise: { businessesPerMonth: null, aiWriting: true },
+  free: { businessesPerMonth: 50, aiWriting: false, emailsPerDay: 10 },
+  starter: { businessesPerMonth: 500, aiWriting: true, emailsPerDay: 50 },
+  agency: { businessesPerMonth: 2000, aiWriting: true, emailsPerDay: 150 },
+  pro: { businessesPerMonth: 10000, aiWriting: true, emailsPerDay: 400 },
+  enterprise: { businessesPerMonth: null, aiWriting: true, emailsPerDay: 1000 },
 };
 
 export const limitsFor = (plan: unknown): PlanLimits => PLAN_LIMITS[normalizePlan(plan)];
