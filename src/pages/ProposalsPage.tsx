@@ -1,602 +1,478 @@
-import { useEffect, useState, useMemo, useCallback } from 'react'
-import {
-  Button, Badge, Input, Textarea, Select, Separator, Sheet, Skeleton
-} from '@/components/ui'
+import { useEffect, useMemo, useState, useCallback } from 'react'
+import { Button, Input, Textarea, Select, Sheet, Skeleton } from '@/components/ui'
 import { getProposals, updateProposalStatusApi, deleteProposalApi, saveProposalApi } from '@/lib/apiClient'
 import { useAppStore } from '@/store/useAppStore'
 import type { Proposal } from '@/types'
-import { cn } from '@/lib/utils'
+import { cn, formatDate, getCategoryLabel } from '@/lib/utils'
 
-type ProposalStatus = 'draft' | 'submitted' | 'reviewed' | 'replied' | 'accepted' | 'rejected'
+type ProposalStatus = Proposal['status']
 
 const STATUSES: ProposalStatus[] = ['draft', 'submitted', 'reviewed', 'replied', 'accepted', 'rejected']
 
-const STATUS_META: Record<ProposalStatus, {
-  label: string;
-  color: string;
-  dot: string;
-  bg: string;
-  border: string;
-  badge: 'default' | 'outline' | 'secondary' | 'success' | 'warning' | 'muted';
-}> = {
-  draft: {
-    label: 'Draft',
-    color: 'text-zinc-600 dark:text-zinc-400',
-    dot: 'bg-zinc-400',
-    bg: 'bg-zinc-50 dark:bg-zinc-950/20',
-    border: 'border-zinc-200 dark:border-zinc-800',
-    badge: 'secondary'
-  },
-  submitted: {
-    label: 'Submitted',
-    color: 'text-blue-600 dark:text-blue-400',
-    dot: 'bg-blue-500',
-    bg: 'bg-blue-50/50 dark:bg-blue-950/10',
-    border: 'border-blue-100 dark:border-blue-900/50',
-    badge: 'default'
-  },
-  reviewed: {
-    label: 'Reviewed',
-    color: 'text-indigo-600 dark:text-indigo-400',
-    dot: 'bg-indigo-500',
-    bg: 'bg-indigo-50/50 dark:bg-indigo-950/10',
-    border: 'border-indigo-100 dark:border-indigo-900/50',
-    badge: 'default'
-  },
-  replied: {
-    label: 'Replied',
-    color: 'text-amber-600 dark:text-amber-400',
-    dot: 'bg-amber-500',
-    bg: 'bg-amber-50/50 dark:bg-amber-950/10',
-    border: 'border-amber-100 dark:border-amber-900/50',
-    badge: 'warning'
-  },
-  accepted: {
-    label: 'Accepted',
-    color: 'text-emerald-600 dark:text-emerald-400',
-    dot: 'bg-emerald-500',
-    bg: 'bg-emerald-50/50 dark:bg-emerald-950/10',
-    border: 'border-emerald-100 dark:border-emerald-900/50',
-    badge: 'success'
-  },
-  rejected: {
-    label: 'Rejected',
-    color: 'text-zinc-500 dark:text-zinc-500',
-    dot: 'bg-zinc-500',
-    bg: 'bg-zinc-100/50 dark:bg-zinc-950/5',
-    border: 'border-zinc-200 dark:border-zinc-900',
-    badge: 'outline'
-  }
+/** Label, one-line meaning and colour dot for each stage of a proposal. */
+const STATUS_META: Record<ProposalStatus, { label: string; hint: string; dot: string; pill: string }> = {
+  draft: { label: 'Draft', hint: 'Written, not sent', dot: 'bg-(--text-muted)', pill: 'bg-(--surface-raised) text-(--text-secondary)' },
+  submitted: { label: 'Sent', hint: 'With the client', dot: 'bg-sky-500', pill: 'bg-sky-500/10 text-sky-700 dark:text-sky-300' },
+  reviewed: { label: 'Viewed', hint: 'Client has seen it', dot: 'bg-violet-500', pill: 'bg-violet-500/10 text-violet-700 dark:text-violet-300' },
+  replied: { label: 'Replied', hint: 'In discussion', dot: 'bg-amber-500', pill: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
+  accepted: { label: 'Won', hint: 'Accepted', dot: 'bg-(--primary)', pill: 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)' },
+  rejected: { label: 'Lost', hint: 'Declined', dot: 'bg-red-500', pill: 'bg-red-500/10 text-red-700 dark:text-red-300' },
 }
 
-
-// ── Markdown Parser Helper ────────────────────────────────────
+// ── Markdown (headings, bullets, bold; enough for AI proposals) ──
 function parseBold(text: string) {
-  const parts = text.split('**')
-  return parts.map((part, i) => (i % 2 === 1 ? <strong key={i} className="font-bold text-zinc-950 dark:text-white">{part}</strong> : part))
+  return text.split('**').map((part, i) =>
+    i % 2 === 1 ? <strong key={i} className="font-semibold text-(--text-primary)">{part}</strong> : part
+  )
 }
 
 function renderMarkdown(md: string) {
-  if (!md) return null
+  if (!md) return <p className="text-sm text-(--text-muted)">This proposal is empty.</p>
   return md.split('\n').map((line, i) => {
-    if (line.startsWith('# ')) {
-      return <h1 key={i} className="text-xl font-bold text-zinc-900 dark:text-zinc-100 mt-5 mb-2.5 border-b border-zinc-150 dark:border-zinc-800 pb-1">{line.replace('# ', '')}</h1>
-    }
-    if (line.startsWith('## ')) {
-      return <h2 key={i} className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mt-4 mb-2">{line.replace('## ', '')}</h2>
-    }
-    if (line.startsWith('### ')) {
-      return <h3 key={i} className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mt-3.5 mb-1.5">{line.replace('### ', '')}</h3>
-    }
+    if (line.startsWith('# ')) return <h2 key={i} className="text-lg font-semibold text-(--text-primary) mt-5 mb-2">{line.slice(2)}</h2>
+    if (line.startsWith('## ')) return <h3 key={i} className="text-base font-semibold text-(--text-primary) mt-4 mb-1.5">{line.slice(3)}</h3>
+    if (line.startsWith('### ')) return <h4 key={i} className="text-sm font-semibold text-(--text-primary) mt-3 mb-1">{line.slice(4)}</h4>
     if (line.startsWith('- ') || line.startsWith('* ')) {
-      const cleaned = line.substring(2)
       return (
-        <ul key={i} className="list-disc pl-5 my-1 text-sm text-zinc-700 dark:text-zinc-300">
-          <li>{parseBold(cleaned)}</li>
-        </ul>
+        <div key={i} className="flex gap-2 my-1 text-sm text-(--text-secondary) leading-relaxed">
+          <span className="mt-2 h-1 w-1 rounded-full bg-(--text-muted) shrink-0" />
+          <span>{parseBold(line.slice(2))}</span>
+        </div>
       )
     }
-    if (line.trim() === '') {
-      return <div key={i} className="h-2" />
-    }
-    return <p key={i} className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed my-2">{parseBold(line)}</p>
+    if (line.trim() === '') return <div key={i} className="h-2" />
+    return <p key={i} className="text-sm text-(--text-secondary) leading-relaxed my-1.5">{parseBold(line)}</p>
   })
 }
 
-// ── Kanban Card ──────────────────────────────────────────────
-interface KanbanCardProps {
-  proposal: Proposal
-  onSelect: (p: Proposal) => void
-  onDragStart: (e: React.DragEvent<HTMLDivElement>, id: string) => void
+function previewText(md: string) {
+  return md.replace(/[#*`>-]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-function KanbanCard({ proposal, onSelect, onDragStart }: KanbanCardProps) {
-  const formattedDate = useMemo(() => {
-    try {
-      return new Date(proposal.createdAt).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-      })
-    } catch {
-      return 'Recent'
-    }
-  }, [proposal.createdAt])
-
-  const meta = STATUS_META[proposal.status]
-  const leadName = proposal.leads?.business_name || 'Unknown Business'
-
+// ── Card ─────────────────────────────────────────────────────
+function ProposalCard({
+  proposal,
+  onSelect,
+  onDragStart,
+}: {
+  proposal: Proposal
+  onSelect: (p: Proposal) => void
+  onDragStart: (id: string) => void
+}) {
+  const lead = proposal.leads
   return (
     <div
+      role="button"
+      tabIndex={0}
       draggable
-      onDragStart={(e) => onDragStart(e, proposal.id)}
-      className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 shadow-sm hover:shadow-md hover:border-indigo-400 dark:hover:border-indigo-700 transition-all duration-150 group cursor-grab active:cursor-grabbing"
+      onDragStart={() => onDragStart(proposal.id)}
       onClick={() => onSelect(proposal)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(proposal) } }}
+      className="rounded-lg border border-(--border-subtle) bg-(--surface) p-3 cursor-pointer hover:border-(--border) hover:shadow-sm transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
     >
-      <div className="flex flex-col gap-2">
-        <div className="flex justify-between items-start gap-2">
-          <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-            {proposal.title}
-          </span>
-          
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-          
-          <span className="font-medium text-zinc-700 dark:text-zinc-300 truncate">{leadName}</span>
-        </div>
-
-        <div className="flex items-center justify-between mt-1 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
-          <div className="flex items-center gap-1 text-[10px] text-zinc-400">
-            
-            <span>{formattedDate}</span>
-          </div>
-
-          <Badge variant={meta.badge} className="text-[9px] px-1.5 py-0 capitalize">
-            {proposal.status}
-          </Badge>
-        </div>
-      </div>
+      <p className="text-sm font-semibold text-(--text-primary) leading-snug line-clamp-1">
+        {lead?.business_name || 'Unknown business'}
+      </p>
+      <p className="mt-0.5 text-xs text-(--text-muted) truncate">
+        {[lead?.category ? getCategoryLabel(lead.category) : null, lead?.city].filter(Boolean).join(' · ') || proposal.title}
+      </p>
+      <p className="mt-2 text-xs text-(--text-secondary) line-clamp-2">{previewText(proposal.content) || proposal.title}</p>
+      <p className="mt-2.5 pt-2 border-t border-(--border-subtle) text-[11px] text-(--text-muted) tabular-nums">
+        Updated {formatDate(proposal.updatedAt || proposal.createdAt)}
+      </p>
     </div>
   )
 }
 
-// ── Kanban Column ────────────────────────────────────────────
-interface KanbanColumnProps {
-  status: ProposalStatus
-  proposals: Proposal[]
-  onSelect: (p: Proposal) => void
-  onDragStart: (e: React.DragEvent<HTMLDivElement>, id: string) => void
-  onDragOver: (e: React.DragEvent<HTMLDivElement>) => void
-  onDrop: (e: React.DragEvent<HTMLDivElement>, status: ProposalStatus) => void
-  isDraggedOver: boolean
-}
-
-function KanbanColumn({
+// ── Column ───────────────────────────────────────────────────
+function ProposalColumn({
   status,
   proposals,
   onSelect,
   onDragStart,
   onDragOver,
   onDrop,
-  isDraggedOver
-}: KanbanColumnProps) {
+  isOver,
+}: {
+  status: ProposalStatus
+  proposals: Proposal[]
+  onSelect: (p: Proposal) => void
+  onDragStart: (id: string) => void
+  onDragOver: (e: React.DragEvent<HTMLElement>) => void
+  onDrop: (e: React.DragEvent<HTMLElement>) => void
+  isOver: boolean
+}) {
   const meta = STATUS_META[status]
-
   return (
-    <div
+    <section
+      aria-label={meta.label}
       onDragOver={onDragOver}
-      onDrop={(e) => onDrop(e, status)}
+      onDrop={onDrop}
       className={cn(
-        "flex flex-col min-w-[82vw] max-w-[82vw] sm:min-w-65 sm:max-w-70 flex-1 snap-start rounded-xl p-2 transition-colors duration-150",
-        isDraggedOver ? "bg-zinc-100/80 dark:bg-zinc-800/40" : "bg-transparent"
+        'flex flex-col min-w-[78vw] max-w-[78vw] sm:min-w-64 sm:max-w-64 snap-start rounded-xl border bg-(--surface-raised) transition-colors',
+        isOver ? 'border-(--primary) bg-(--primary-soft)' : 'border-(--border-subtle)'
       )}
     >
-      {/* Column Header */}
-      <div className={cn('rounded-lg px-3.5 py-2 mb-3 flex items-center justify-between border', meta.bg, meta.border)}>
-        <div className="flex items-center gap-2">
-          <div className={cn('h-2 w-2 rounded-full', meta.dot)} />
-          <span className={cn('text-xs font-semibold', meta.color)}>
-            {meta.label}
+      <header className="px-3 pt-3 pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className={cn('h-2 w-2 rounded-full', meta.dot)} />
+            <h3 className="text-sm font-semibold text-(--text-primary)">{meta.label}</h3>
+          </div>
+          <span className="text-xs tabular-nums text-(--text-secondary) bg-(--surface) border border-(--border-subtle) px-1.5 py-0.5 rounded">
+            {proposals.length}
           </span>
         </div>
-        <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-white/70 dark:bg-zinc-900/60 text-zinc-600 dark:text-zinc-400">
-          {proposals.length}
-        </span>
-      </div>
-
-      {/* Cards List */}
-      <div className="flex-1 space-y-2.5 min-h-87.5 overflow-y-auto pb-4">
+        <p className="mt-0.5 text-[11px] text-(--text-muted)">{meta.hint}</p>
+      </header>
+      <div className="flex-1 space-y-2 p-2 pt-1 min-h-40">
         {proposals.length === 0 ? (
-          <div className="h-20 rounded-lg border border-dashed border-zinc-200 dark:border-zinc-800/80 flex items-center justify-center p-3 text-center">
-            <p className="text-[10px] text-zinc-400 dark:text-zinc-500">
-              No proposals in {meta.label}
-            </p>
+          <div className="h-20 rounded-lg border border-dashed border-(--border) flex items-center justify-center">
+            <p className="text-xs text-(--text-muted)">Drag a proposal here</p>
           </div>
         ) : (
-          <div className="space-y-2.5">
-            {proposals.map((proposal) => (
-              <KanbanCard
-                key={proposal.id}
-                proposal={proposal}
-                onSelect={onSelect}
-                onDragStart={onDragStart}
-              />
-            ))}
-          </div>
+          proposals.map((p) => <ProposalCard key={p.id} proposal={p} onSelect={onSelect} onDragStart={onDragStart} />)
         )}
       </div>
-    </div>
+    </section>
   )
 }
 
-// ── Main Page Component ───────────────────────────────────────
+// ── Page ─────────────────────────────────────────────────────
 export function ProposalsPage() {
   const proposals = useAppStore((s) => s.proposals)
   const setProposals = useAppStore((s) => s.setProposals)
   const updateProposalStatus = useAppStore((s) => s.updateProposalStatus)
   const deleteProposal = useAppStore((s) => s.deleteProposal)
   const addProposal = useAppStore((s) => s.addProposal)
+  const setSelectedLeadId = useAppStore((s) => s.setSelectedLeadId)
 
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [draggedId, setDraggedId] = useState<string | null>(null)
-  const [draggedOverCol, setDraggedOverCol] = useState<ProposalStatus | null>(null)
-  const [selectedProposal, setSelectedProposal] = useState<Proposal | null>(null)
+  const [overCol, setOverCol] = useState<ProposalStatus | null>(null)
+  const [search, setSearch] = useState('')
 
-  // Details sheet states
+  const [selected, setSelected] = useState<Proposal | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [editContent, setEditContent] = useState('')
-  const [editStatus, setEditStatus] = useState<ProposalStatus>('draft')
-  const [isSaving, setIsSaving] = useState(false)
-  const [saveSuccess, setSaveSuccess] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
   const [tab, setTab] = useState<'preview' | 'edit'>('preview')
+  const [isSaving, setIsSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [copied, setCopied] = useState(false)
 
-  const handleRefresh = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true)
+    setLoadError(null)
     try {
-      const data = await getProposals()
-      setProposals(data)
-    } catch (e) {
-      console.error('Failed to load proposals:', e)
+      setProposals(await getProposals())
+    } catch (e: unknown) {
+      setLoadError(e instanceof Error ? e.message : 'Proposals could not be loaded.')
     } finally {
       setLoading(false)
     }
   }, [setProposals])
 
   useEffect(() => {
-    let active = true
-    const load = async () => {
-      try {
-        const data = await getProposals()
-        if (active) {
-          setProposals(data)
-        }
-      } catch (e) {
-        console.error('Failed to load proposals:', e)
-      } finally {
-        if (active) {
-          setLoading(false)
-        }
-      }
-    }
-    load()
-    return () => {
-      active = false
-    }
-  }, [setProposals])
+    void load()
+  }, [load])
 
-  // Click handler to select proposal and initialize state
-  const handleSelectProposal = (p: Proposal) => {
-    setSelectedProposal(p)
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return proposals
+    return proposals.filter((p) =>
+      `${p.title} ${p.leads?.business_name ?? ''} ${p.leads?.city ?? ''}`.toLowerCase().includes(q)
+    )
+  }, [proposals, search])
+
+  const byStatus = useMemo(() => {
+    const map = Object.fromEntries(STATUSES.map((s) => [s, [] as Proposal[]])) as Record<ProposalStatus, Proposal[]>
+    for (const p of visible) (map[p.status] ?? map.draft).push(p)
+    return map
+  }, [visible])
+
+  const stats = useMemo(() => {
+    const open = proposals.filter((p) => ['submitted', 'reviewed', 'replied'].includes(p.status)).length
+    const won = proposals.filter((p) => p.status === 'accepted').length
+    const decided = won + proposals.filter((p) => p.status === 'rejected').length
+    return { open, won, winRate: decided ? Math.round((won / decided) * 100) : null }
+  }, [proposals])
+
+  const openProposal = (p: Proposal) => {
+    setSelected(p)
     setEditTitle(p.title)
     setEditContent(p.content)
-    setEditStatus(p.status)
     setTab('preview')
+    setActionError(null)
   }
 
-  // Drag handlers
-  const handleDragStart = (_e: React.DragEvent<HTMLDivElement>, id: string) => {
-    setDraggedId(id)
-  }
-
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>, status: ProposalStatus) => {
-    e.preventDefault()
-    if (draggedOverCol !== status) {
-      setDraggedOverCol(status)
-    }
-  }
-
-  const handleDrop = async (e: React.DragEvent<HTMLDivElement>, status: ProposalStatus) => {
-    e.preventDefault()
-    setDraggedOverCol(null)
-    if (!draggedId) return
-
-    const proposal = proposals.find((p) => p.id === draggedId)
-    if (!proposal || proposal.status === status) return
-
-    // Optimistic UI update
-    updateProposalStatus(draggedId, status)
-    setDraggedId(null)
-
+  const changeStatus = async (p: Proposal, status: ProposalStatus) => {
+    if (p.status === status) return
+    setActionError(null)
+    updateProposalStatus(p.id, status)
+    if (selected?.id === p.id) setSelected({ ...p, status })
     try {
-      await updateProposalStatusApi(draggedId, status)
-    } catch (err) {
-      console.error('Failed to update proposal status on server:', err)
-      // Rollback on failure
-      updateProposalStatus(draggedId, proposal.status)
+      await updateProposalStatusApi(p.id, status)
+    } catch (err: unknown) {
+      updateProposalStatus(p.id, p.status)
+      if (selected?.id === p.id) setSelected(p)
+      setActionError(`Could not move the proposal: ${err instanceof Error ? err.message : 'try again'}`)
     }
   }
 
-  // Handle Save edits
-  const handleSaveEdits = async () => {
-    if (!selectedProposal) return
+  const handleDrop = (e: React.DragEvent<HTMLElement>, status: ProposalStatus) => {
+    e.preventDefault()
+    setOverCol(null)
+    const p = proposals.find((x) => x.id === draggedId)
+    setDraggedId(null)
+    if (p) void changeStatus(p, status)
+  }
+
+  const handleSave = async () => {
+    if (!selected) return
     setIsSaving(true)
+    setActionError(null)
     try {
       const updated = await saveProposalApi({
-        leadId: selectedProposal.leadId,
+        leadId: selected.leadId,
         title: editTitle,
         content: editContent,
-        status: editStatus
+        status: selected.status,
       })
-
-      // Add to store
       addProposal(updated)
-      
-      // Update selected proposal reference
-      setSelectedProposal(updated)
-      setSaveSuccess(true)
-      setTimeout(() => setSaveSuccess(false), 2000)
+      setSelected(updated)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
       setTab('preview')
-    } catch (err) {
-      console.error('Failed to save edits:', err)
+    } catch (err: unknown) {
+      setActionError(`Could not save: ${err instanceof Error ? err.message : 'try again'}`)
     } finally {
       setIsSaving(false)
     }
   }
 
-  // Handle delete
-  const handleDeleteProposal = async () => {
-    if (!selectedProposal) return
-    if (!confirm('Are you sure you want to delete this proposal?')) return
-    
+  const handleDelete = async () => {
+    if (!selected) return
+    if (!confirm(`Delete the proposal for ${selected.leads?.business_name || 'this business'}? This cannot be undone.`)) return
     setIsDeleting(true)
     try {
-      await deleteProposalApi(selectedProposal.id)
-      deleteProposal(selectedProposal.id)
-      setSelectedProposal(null)
-    } catch (err) {
-      console.error('Failed to delete proposal:', err)
+      await deleteProposalApi(selected.id)
+      deleteProposal(selected.id)
+      setSelected(null)
+    } catch (err: unknown) {
+      setActionError(`Could not delete: ${err instanceof Error ? err.message : 'try again'}`)
     } finally {
       setIsDeleting(false)
     }
   }
 
-  const getProposalsByStatus = (status: ProposalStatus) =>
-    proposals.filter((p) => p.status === status)
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${editTitle}\n\n${editContent}`)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      setActionError('Copy is blocked in this browser. Select the text and copy it by hand.')
+    }
+  }
 
-  if (loading) {
-    return (
-      <div className="p-6 space-y-6">
-        <div className="flex justify-between items-center">
-          <div className="space-y-2">
-            <Skeleton className="h-6 w-36" />
-            <Skeleton className="h-4 w-48" />
-          </div>
-          <Skeleton className="h-9 w-24" />
+  const dirty = !!selected && (editTitle !== selected.title || editContent !== selected.content)
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 w-full max-w-7xl mx-auto">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-semibold text-(--text-primary)">Proposals</h2>
+          <p className="text-sm text-(--text-secondary) mt-0.5">
+            Proposals written for your businesses. Drag a card as the deal moves, or open it to edit and copy.
+          </p>
         </div>
-        <div className="flex gap-4 overflow-x-auto pb-4">
-          {STATUSES.map((s) => (
-            <div key={s} className="min-w-[82vw] sm:min-w-65 space-y-3 flex-1">
-              <Skeleton className="h-10 w-full rounded-lg" />
+        <Button size="sm" variant="outline" onClick={() => load()} disabled={loading} className="shrink-0">
+          {loading ? 'Loading…' : 'Refresh'}
+        </Button>
+      </div>
+
+      {!loading && !loadError && proposals.length > 0 && (
+        <>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 sm:max-w-xl">
+            {([
+              ['Open', String(stats.open)],
+              ['Won', String(stats.won)],
+              ['Win rate', stats.winRate === null ? '—' : `${stats.winRate}%`],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-(--border-subtle) bg-(--surface) px-3 py-2.5 sm:px-4 sm:py-3">
+                <p className="text-[11px] sm:text-xs text-(--text-muted)">{label}</p>
+                <p className="mt-0.5 text-xl sm:text-2xl font-semibold tabular-nums text-(--text-primary)">{value}</p>
+              </div>
+            ))}
+          </div>
+          <Input
+            placeholder="Search by business or title"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-11 sm:h-10 text-sm sm:max-w-sm"
+          />
+        </>
+      )}
+
+      {actionError && !selected && (
+        <div role="alert" className="flex items-start justify-between gap-3 text-sm text-red-700 dark:text-red-300 bg-red-500/10 rounded-md px-3 py-2">
+          <span>{actionError}</span>
+          <button onClick={() => setActionError(null)} className="text-xs font-medium cursor-pointer shrink-0">Dismiss</button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex gap-3 overflow-x-auto">
+          {STATUSES.slice(0, 4).map((s) => (
+            <div key={s} className="min-w-[78vw] sm:min-w-64 space-y-2">
+              <Skeleton className="h-14 w-full rounded-lg" />
               {[...Array(2)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-lg" />)}
             </div>
           ))}
         </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="p-6 h-full flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6 shrink-0">
-        <div>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            
-            Proposals Board
-          </h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-            {proposals.length} proposals total · Drag and drop cards to change statuses
+      ) : loadError ? (
+        <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/5 p-6 text-center">
+          <p className="text-sm font-medium text-red-700 dark:text-red-300">Proposals could not be loaded</p>
+          <p className="mt-1 text-xs text-(--text-secondary)">{loadError}</p>
+        </div>
+      ) : proposals.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-(--border) p-10 text-center">
+          <p className="text-sm font-medium text-(--text-primary)">No proposals yet</p>
+          <p className="mt-1 text-sm text-(--text-secondary)">
+            Open a business and press Analyse. Its proposal is written for you and lands here as a draft.
           </p>
         </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          className="gap-1.5 h-8 text-xs"
-        >
-          
-          Refresh
-        </Button>
-      </div>
-
-      {/* Board */}
-      <div className="flex-1 overflow-x-auto pb-6">
-        <div className="flex gap-3 sm:gap-4 items-start min-h-125 snap-x snap-mandatory sm:snap-none">
+      ) : (
+        <div className="flex gap-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-3 items-start snap-x snap-mandatory sm:snap-none">
           {STATUSES.map((status) => (
-            <KanbanColumn
+            <ProposalColumn
               key={status}
               status={status}
-              proposals={getProposalsByStatus(status)}
-              onSelect={handleSelectProposal}
-              onDragStart={handleDragStart}
-              onDragOver={(e) => handleDragOver(e, status)}
-              onDrop={handleDrop}
-              isDraggedOver={draggedOverCol === status}
+              proposals={byStatus[status]}
+              onSelect={openProposal}
+              onDragStart={setDraggedId}
+              onDragOver={(e) => { e.preventDefault(); if (overCol !== status) setOverCol(status) }}
+              onDrop={(e) => handleDrop(e, status)}
+              isOver={overCol === status}
             />
           ))}
         </div>
-      </div>
+      )}
 
-      {/* Slide-out Sheet for Proposal Details */}
-      <Sheet open={!!selectedProposal} onClose={() => setSelectedProposal(null)} width="w-[600px]">
-        {selectedProposal && (
-          <div className="h-full flex flex-col bg-white dark:bg-zinc-900">
-            {/* Sheet Header */}
-            <div className="sticky top-0 z-10 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-5 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2.5 min-w-0">
+      <Sheet open={!!selected} onClose={() => setSelected(null)} width="w-full sm:w-[600px]">
+        {selected && (
+          <div className="h-full flex flex-col bg-(--surface)">
+            <div className="sticky top-0 z-10 bg-(--surface) border-b border-(--border-subtle) px-5 py-4">
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                    {selectedProposal.title}
+                  <p className="text-xs text-(--text-muted)">Proposal for</p>
+                  <h2 className="text-base font-semibold text-(--text-primary) truncate">
+                    {selected.leads?.business_name || 'Unknown business'}
                   </h2>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Lead: {selectedProposal.leads?.business_name || 'Unknown Business'}
+                  <p className="text-xs text-(--text-muted) truncate">
+                    {[selected.leads?.address, selected.leads?.city].filter(Boolean).join(', ')}
                   </p>
                 </div>
-              </div>
-              
-              <div className="flex items-center gap-1.5 ml-4">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="hover:text-red-500"
-                  onClick={handleDeleteProposal}
-                  isLoading={isDeleting}
-                >
-                  Delete
-                </Button>
                 <button
-                  onClick={() => setSelectedProposal(null)}
-                  className="h-8 px-3 flex items-center justify-center rounded-md text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 transition-colors shrink-0"
+                  onClick={() => setSelected(null)}
+                  className="h-8 px-3 rounded-md text-xs font-medium text-(--text-secondary) hover:bg-(--surface-raised) cursor-pointer shrink-0"
                 >
                   Close
                 </button>
               </div>
-            </div>
 
-            {/* Sheet Sub-header (Actions & Tabs) */}
-            <div className="bg-zinc-50 dark:bg-zinc-950 px-5 py-3 border-b border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between shrink-0">
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setTab('preview')}
-                  className={cn(
-                    "px-3 py-1 text-xs font-semibold rounded-md border transition-colors",
-                    tab === 'preview'
-                      ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white border-zinc-200 dark:border-zinc-700 shadow-sm"
-                      : "text-zinc-500 dark:text-zinc-400 border-transparent hover:text-zinc-700 dark:hover:text-zinc-300"
-                  )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Select
+                  aria-label="Proposal stage"
+                  value={selected.status}
+                  onChange={(e) => void changeStatus(selected, e.target.value as ProposalStatus)}
+                  className="h-8 text-xs w-auto"
                 >
-                  
-                  Preview
-                </button>
-                <button
-                  onClick={() => setTab('edit')}
-                  className={cn(
-                    "px-3 py-1 text-xs font-semibold rounded-md border transition-colors",
-                    tab === 'edit'
-                      ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white border-zinc-200 dark:border-zinc-700 shadow-sm"
-                      : "text-zinc-500 dark:text-zinc-400 border-transparent hover:text-zinc-700 dark:hover:text-zinc-300"
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>{STATUS_META[s].label}</option>
+                  ))}
+                </Select>
+                <div className="flex rounded-md border border-(--border-subtle) p-0.5 bg-(--surface-raised)">
+                  {(['preview', 'edit'] as const).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setTab(t)}
+                      aria-pressed={tab === t}
+                      className={cn(
+                        'h-7 px-3 rounded text-xs font-medium cursor-pointer transition-colors',
+                        tab === t ? 'bg-(--surface) text-(--text-primary) shadow-sm' : 'text-(--text-secondary) hover:text-(--text-primary)'
+                      )}
+                    >
+                      {t === 'preview' ? 'Read' : 'Edit'}
+                    </button>
+                  ))}
+                </div>
+                <div className="ml-auto flex items-center gap-1.5">
+                  {saved && <span className="text-xs text-(--primary-deep) dark:text-(--primary)">Saved</span>}
+                  <Button size="sm" variant="outline" onClick={handleCopy} className="h-8 text-xs">
+                    {copied ? 'Copied' : 'Copy'}
+                  </Button>
+                  {tab === 'edit' && (
+                    <Button size="sm" onClick={handleSave} isLoading={isSaving} disabled={!dirty} className="h-8 text-xs">
+                      Save
+                    </Button>
                   )}
-                >
-                  
-                  Edit Markdown
-                </button>
+                </div>
               </div>
-
-              {tab === 'edit' && (
-                <Button
-                  onClick={handleSaveEdits}
-                  isLoading={isSaving}
-                  size="sm"
-                  className="h-7 text-[11px] gap-1 px-3 bg-indigo-600 hover:bg-indigo-700 text-white"
-                >
-                  
-                  Save Edits
-                </Button>
-              )}
-
-              {saveSuccess && (
-                <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 animate-pulse">
-                   Saved!
-                </span>
+              {actionError && (
+                <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">{actionError}</p>
               )}
             </div>
 
-            {/* Sheet Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              {/* Proposal Metadata Form */}
-              <div className="grid grid-cols-2 gap-3.5 bg-zinc-50 dark:bg-zinc-900/50 p-3.5 rounded-lg border border-zinc-150 dark:border-zinc-800">
-                <div>
-                  <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">Status Stage</label>
-                  <Select
-                    value={editStatus}
-                    onChange={(e) => {
-                      const newStatus = e.target.value as ProposalStatus
-                      setEditStatus(newStatus)
-                      if (tab === 'preview') {
-                        // Optimistically update and save if in preview mode
-                        setSelectedProposal(prev => prev ? { ...prev, status: newStatus } : null)
-                        updateProposalStatus(selectedProposal.id, newStatus)
-                        updateProposalStatusApi(selectedProposal.id, newStatus).catch(() => {
-                          updateProposalStatus(selectedProposal.id, selectedProposal.status)
-                        })
-                      }
-                    }}
-                    className="h-8 text-xs mt-1"
-                  >
-                    {STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {STATUS_META[status].label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div>
-                  <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">Business Address</label>
-                  <p className="text-xs text-zinc-700 dark:text-zinc-300 mt-2 flex items-center gap-1 truncate">
-                    
-                    <span>{selectedProposal.leads?.address || 'N/A'}, {selectedProposal.leads?.city || ''}</span>
-                  </p>
-                </div>
-              </div>
-
-              {/* View Modes */}
+            <div className="flex-1 overflow-y-auto p-5">
               {tab === 'edit' ? (
                 <div className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Proposal Title</label>
-                    <Input
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      className="text-sm font-semibold"
-                    />
-                  </div>
-                  
-                  <div className="space-y-1 flex-1 flex flex-col">
-                    <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Proposal Body (Markdown)</label>
+                  <label className="block space-y-1">
+                    <span className="text-xs font-medium text-(--text-secondary)">Title</span>
+                    <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="text-sm" />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs font-medium text-(--text-secondary)">
+                      Proposal text <span className="text-(--text-muted) font-normal"># heading, - bullet, **bold**</span>
+                    </span>
                     <Textarea
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
-                      rows={18}
-                      className="text-xs font-mono flex-1 leading-relaxed"
+                      rows={20}
+                      className="text-sm font-mono leading-relaxed"
                     />
-                  </div>
+                  </label>
                 </div>
               ) : (
-                <div className="prose dark:prose-invert max-w-none bg-zinc-50/30 dark:bg-zinc-950/20 border border-zinc-200 dark:border-zinc-800 rounded-lg p-5">
-                  <div className="mb-4">
-                    <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Proposal Document</h3>
-                    <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 mt-1">{editTitle}</h1>
-                  </div>
-                  <Separator className="my-3" />
-                  <div className="space-y-1 text-sm text-zinc-800 dark:text-zinc-200">
-                    {renderMarkdown(editContent)}
-                  </div>
-                </div>
+                <article>
+                  <h1 className="text-xl font-semibold text-(--text-primary)">{editTitle}</h1>
+                  <p className="mt-1 text-xs text-(--text-muted)">
+                    {STATUS_META[selected.status].label} · Updated {formatDate(selected.updatedAt || selected.createdAt)}
+                  </p>
+                  <div className="mt-4 pt-4 border-t border-(--border-subtle)">{renderMarkdown(editContent)}</div>
+                </article>
               )}
+            </div>
+
+            <div className="border-t border-(--border-subtle) px-5 py-3 flex items-center justify-between gap-2">
+              <button
+                onClick={() => { setSelectedLeadId(selected.leadId); setSelected(null) }}
+                className="text-xs font-medium text-(--primary-deep) dark:text-(--primary) cursor-pointer hover:underline"
+              >
+                Open business
+              </button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleDelete}
+                isLoading={isDeleting}
+                className="h-8 text-xs text-red-600 dark:text-red-400 hover:bg-red-500/10"
+              >
+                Delete
+              </Button>
             </div>
           </div>
         )}

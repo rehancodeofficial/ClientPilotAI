@@ -1,229 +1,217 @@
-import { useCallback, useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
-import { Badge, Button, Skeleton } from '@/components/ui'
-import { getMessages, type MessageCounts, type MessageRecord } from '@/api/messages'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Button, Input, Skeleton } from '@/components/ui'
+import { getMessages, type MessageRecord } from '@/api/messages'
 import { useAppStore } from '@/store/useAppStore'
-import { cn, formatDate } from '@/lib/utils'
+import { cn, formatDate, getCategoryLabel } from '@/lib/utils'
 
-const FILTERS: { id: string; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'draft', label: 'Drafts' },
-  { id: 'approved', label: 'Approved' },
-  { id: 'sent', label: 'Sent' },
-]
+type StatusFilter = 'all' | 'draft' | 'sent' | 'failed' | 'approved'
 
-const EMPTY_COUNTS: MessageCounts = { total: 0, draft: 0, approved: 0, sent: 0, failed: 0 }
+const CHIP_BASE = 'shrink-0 whitespace-nowrap h-9 sm:h-8 px-3 rounded-full text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default'
+const chipClass = (on: boolean) =>
+  cn(CHIP_BASE, on
+    ? 'bg-(--text-primary) text-(--surface) border-(--text-primary)'
+    : 'bg-(--surface) text-(--text-secondary) border-(--border-subtle) hover:border-(--border) hover:text-(--text-primary)')
+
+const STATUS_STYLE: Record<string, { label: string; className: string }> = {
+  draft: { label: 'Draft', className: 'bg-(--surface-raised) text-(--text-secondary) border-(--border-subtle)' },
+  approved: { label: 'Approved', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20' },
+  sent: { label: 'Sent', className: 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary) border-transparent' },
+  failed: { label: 'Failed', className: 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20' },
+}
+
+function StatusPill({ status }: { status: string }) {
+  const style = STATUS_STYLE[status] ?? STATUS_STYLE.draft
+  return (
+    <span className={cn('inline-flex items-center h-6 px-2 rounded-full border text-[11px] font-medium', style.className)}>
+      {style.label}
+    </span>
+  )
+}
 
 /**
- * Message Records — the full outreach history for the workspace.
+ * Outreach — every email drafted or sent from this workspace.
  *
- * Loads from `GET /api/messages` rather than deriving rows from whatever leads
- * the store happened to hold, so the page is correct when opened directly and
- * does not sit on a skeleton forever when the workspace has no messages.
+ * Loads everything once and filters on the page, so the counts on the chips
+ * always add up and switching filters is instant.
  */
 export function MessagesPage() {
   const setSelectedLeadId = useAppStore((s) => s.setSelectedLeadId)
 
   const [messages, setMessages] = useState<MessageRecord[]>([])
-  const [counts, setCounts] = useState<MessageCounts>(EMPTY_COUNTS)
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState<StatusFilter>('all')
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async (status: string) => {
+  const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const data = await getMessages(status)
+      const data = await getMessages('all')
       setMessages(data.messages)
-      setCounts(data.counts ?? EMPTY_COUNTS)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Message records could not be loaded.')
-      setMessages([])
-      setCounts(EMPTY_COUNTS)
+      setError(err instanceof Error ? err.message : 'Emails could not be loaded.')
     } finally {
       setLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    void load(filter)
-  }, [filter, load])
+    void load()
+  }, [load])
 
-  const statusBadge = (status: string) => {
-    if (status === 'sent') {
-      return (
-        <Badge variant="success" className="capitalize">
-           sent
-        </Badge>
-      )
+  const counts = useMemo(() => {
+    const c: Record<StatusFilter, number> = { all: messages.length, draft: 0, sent: 0, failed: 0, approved: 0 }
+    for (const m of messages) {
+      if (m.status in c) c[m.status as StatusFilter]++
     }
-    if (status === 'failed') {
-      return (
-        <Badge variant="warning" className="capitalize">
-           failed
-        </Badge>
-      )
-    }
-    if (status === 'approved') {
-      return (
-        <Badge variant="secondary" className="capitalize">
-           approved
-        </Badge>
-      )
-    }
-    return (
-      <Badge variant="muted" className="capitalize">
-         {status}
-      </Badge>
-    )
-  }
+    return c
+  }, [messages])
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return messages.filter((m) => {
+      if (filter !== 'all' && m.status !== filter) return false
+      if (!q) return true
+      return `${m.leadName} ${m.subject} ${m.recipientEmail ?? ''} ${m.leadCity ?? ''}`.toLowerCase().includes(q)
+    })
+  }, [messages, filter, search])
+
+  const filters: Array<[StatusFilter, string]> = [
+    ['all', 'All'],
+    ['draft', 'Drafts'],
+    ['sent', 'Sent'],
+    ['failed', 'Failed'],
+    ...(counts.approved > 0 ? [['approved', 'Approved'] as [StatusFilter, string]] : []),
+  ]
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-5 p-4 sm:p-6 lg:p-8">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 w-full max-w-5xl mx-auto">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-xl sm:text-2xl font-semibold text-(--text-primary)">Outreach</h2>
-          <p className="mt-0.5 text-sm text-(--text-muted)">
-            Every email drafted or sent from this workspace.
+          <p className="text-sm text-(--text-secondary) mt-0.5">
+            Every email written or sent from this workspace. Open one to edit, regenerate or send it.
           </p>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="flex-1 sm:flex-none rounded-md border border-(--border-subtle) bg-(--surface) px-2 py-1.5 tabular-nums text-xs text-(--text-secondary)">
-            {counts.total} total · {counts.sent} sent · {counts.draft} draft
-          </span>
-          <Button size="sm" variant="outline" onClick={() => load(filter)} disabled={loading}>
-             Refresh
-          </Button>
-        </div>
+        <Button size="sm" variant="outline" onClick={() => load()} disabled={loading} className="shrink-0">
+          {loading ? 'Loading…' : 'Refresh'}
+        </Button>
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
-        {FILTERS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setFilter(id)}
-            className={cn(
-              'shrink-0 rounded-md px-3.5 h-10 sm:h-8 text-sm sm:text-xs font-medium transition-colors cursor-pointer',
-              filter === id
-                ? 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)'
-                : 'text-(--text-secondary) hover:bg-(--surface-raised) hover:text-(--text-primary)'
-            )}
-          >
-            {label}
-          </button>
-        ))}
+      {!loading && !error && messages.length > 0 && (
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {([
+            ['Drafts to review', counts.draft, 'text-(--text-primary)'],
+            ['Sent', counts.sent, 'text-(--primary-deep) dark:text-(--primary)'],
+            ['Failed', counts.failed, counts.failed ? 'text-red-600 dark:text-red-400' : 'text-(--text-primary)'],
+          ] as const).map(([label, value, tone]) => (
+            <div key={label} className="rounded-lg border border-(--border-subtle) bg-(--surface) px-3 py-2.5 sm:px-4 sm:py-3">
+              <p className="text-[11px] sm:text-xs text-(--text-muted)">{label}</p>
+              <p className={cn('mt-0.5 text-xl sm:text-2xl font-semibold tabular-nums', tone)}>{value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <Input
+          placeholder="Search by business, subject or email"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-11 sm:h-10 text-sm sm:max-w-sm"
+        />
+        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none]">
+          {filters.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+              disabled={value !== 'all' && counts[value] === 0}
+              className={chipClass(filter === value)}
+            >
+              {label} <span className="tabular-nums opacity-70">{counts[value]}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 dark:border-red-900/50 dark:bg-red-950/30">
-          
+        <div role="alert" className="flex items-start justify-between gap-3 rounded-lg bg-red-500/10 px-3 py-2.5">
           <div>
-            <p className="text-sm font-medium text-red-700 dark:text-red-300">
-              Message records could not be loaded
-            </p>
-            <p className="mt-0.5 text-xs text-red-600/90 dark:text-red-300/80">{error}</p>
+            <p className="text-sm font-medium text-red-700 dark:text-red-300">Emails could not be loaded</p>
+            <p className="mt-0.5 text-xs text-red-700/80 dark:text-red-300/80">{error}</p>
           </div>
+          <button onClick={() => load()} className="text-xs font-medium text-red-700 dark:text-red-300 cursor-pointer shrink-0">
+            Try again
+          </button>
         </div>
       )}
 
       {loading ? (
-        <div className="mt-6 space-y-2">
-          {[...Array(5)].map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full rounded-lg" />
-          ))}
+        <div className="space-y-2">
+          {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}
+        </div>
+      ) : messages.length === 0 && !error ? (
+        <div className="rounded-lg border border-dashed border-(--border) p-10 text-center">
+          <p className="text-sm font-medium text-(--text-primary)">No emails yet</p>
+          <p className="mt-1 text-sm text-(--text-secondary)">
+            Open a business, press Analyse, and its email draft appears here.
+          </p>
+        </div>
+      ) : visible.length === 0 && !error ? (
+        <div className="rounded-lg border border-dashed border-(--border) p-8 text-center">
+          <p className="text-sm font-medium text-(--text-primary)">Nothing matches</p>
+          <button
+            onClick={() => { setFilter('all'); setSearch('') }}
+            className="mt-1 text-xs font-medium text-(--primary-deep) dark:text-(--primary) cursor-pointer"
+          >
+            Clear search and filters
+          </button>
         </div>
       ) : (
-        <>
-        {/* Phones: one card per email */}
-        <ul className="md:hidden space-y-2.5">
-          {messages.length === 0 && !error && (
-            <li className="py-12 text-center text-sm text-(--text-muted) bg-(--surface) border border-(--border-subtle) rounded-lg">
-              No emails yet. Open a saved business to write one.
-            </li>
-          )}
-          {messages.map((message) => (
-            <li key={message.id}>
+        <ul className="space-y-2">
+          {visible.map((m) => (
+            <li key={m.id}>
               <button
-                onClick={() => setSelectedLeadId(message.leadId)}
-                className="w-full text-left bg-(--surface) border border-(--border-subtle) rounded-lg p-4 active:bg-(--surface-raised) transition-colors"
+                onClick={() => setSelectedLeadId(m.leadId)}
+                className="w-full text-left rounded-lg border border-(--border-subtle) bg-(--surface) p-4 hover:border-(--border) hover:shadow-sm transition-[border-color,box-shadow] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--primary)"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-medium text-(--text-primary) truncate">{message.leadName}</p>
-                  <span className="shrink-0">{statusBadge(message.status)}</span>
+                <div className="flex items-start gap-3">
+                  <span className="hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-(--primary-soft) text-sm font-semibold text-(--primary-deep) dark:text-(--primary)">
+                    {(m.leadName || '?').charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-(--text-primary) truncate">{m.leadName}</p>
+                        <p className="text-xs text-(--text-muted) truncate">
+                          {[m.leadCategory ? getCategoryLabel(m.leadCategory) : null, m.leadCity].filter(Boolean).join(' · ')}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <StatusPill status={m.status} />
+                        <span className="text-[11px] text-(--text-muted) tabular-nums">
+                          {formatDate(m.sentAt || m.updatedAt || m.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-sm font-medium text-(--text-primary) line-clamp-1">{m.subject}</p>
+                    <p className="mt-0.5 text-xs text-(--text-secondary) line-clamp-2">{m.body}</p>
+                    <p className="mt-2 text-xs truncate">
+                      {m.recipientEmail ? (
+                        <span className="text-(--text-muted)">To {m.recipientEmail}</span>
+                      ) : (
+                        <span className="text-amber-700 dark:text-amber-300">No email address for this business yet</span>
+                      )}
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-1.5 text-sm text-(--text-primary) line-clamp-1">{message.subject}</p>
-                <p className="mt-0.5 text-xs text-(--text-muted) line-clamp-2">{message.body}</p>
-                <p className="mt-2 text-xs text-(--text-muted) tabular-nums truncate">
-                  {formatDate(message.createdAt)}{message.recipientEmail ? ` · ${message.recipientEmail}` : ''}
-                </p>
               </button>
             </li>
           ))}
         </ul>
-
-        <div className="hidden md:block overflow-hidden rounded-lg border border-(--border-subtle) bg-(--surface)">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-(--border-subtle) bg-(--surface-raised)">
-                <tr>
-                  {['Date', 'Business', 'Subject', 'Status'].map((heading) => (
-                    <th
-                      key={heading}
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-(--text-muted)"
-                    >
-                      {heading}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--border-subtle)">
-                {messages.length === 0 && !error && (
-                  <tr>
-                    <td colSpan={4} className="py-12 text-center text-sm text-(--text-muted)">
-                      No emails yet. Open a saved business to write one.
-                    </td>
-                  </tr>
-                )}
-                {messages.map((message, index) => (
-                  <motion.tr
-                    key={message.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: Math.min(index * 0.02, 0.4) }}
-                    onClick={() => setSelectedLeadId(message.leadId)}
-                    className="cursor-pointer transition-colors hover:bg-(--surface-raised)"
-                  >
-                    <td className="whitespace-nowrap px-4 py-4 align-top">
-                      <span className="font-mono text-xs text-(--text-muted)">
-                        {formatDate(message.createdAt)}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 align-top">
-                      <span className="text-sm font-medium text-(--text-primary)">
-                        {message.leadName}
-                      </span>
-                      {message.recipientEmail && (
-                        <span className="mt-0.5 block text-[11px] text-(--text-muted)">{message.recipientEmail}</span>
-                      )}
-                    </td>
-                    <td className="w-full max-w-md px-4 py-4">
-                      <p className="flex items-center gap-1.5 font-medium text-(--text-primary)">
-                         {message.subject}
-                      </p>
-                      <p className="mt-1 line-clamp-1 text-xs text-(--text-muted)">{message.body}</p>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 align-top">{statusBadge(message.status)}</td>
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        </>
       )}
     </div>
   )
