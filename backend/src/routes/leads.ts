@@ -404,9 +404,22 @@ async function scoreLeadAsync(leadId: string, name: string, category: string, ad
 router.post('/:id/score', async (req, res) => {
   try {
     const { id } = req.params;
-    
-    const { data: lead } = await supabaseAdmin.from('leads').select('*').eq('id', id).single();
-    if (!lead) return res.status(404).json({ error: 'Lead not found' });
+    const user = req.user!;
+
+    const { data: profile } = await supabaseAdmin.from('profiles').select('workspace_id').eq('id', user.sub).single();
+    if (!profile?.workspace_id) return res.status(403).json({ error: 'No workspace found' });
+    if (!limitsFor(await workspacePlan(profile.workspace_id)).aiWriting) {
+      return res.status(403).json({ error: AI_WRITING_LOCKED_MESSAGE, code: 'PLAN_AI_WRITING' });
+    }
+
+    // Scoped to the caller's workspace: a lead id alone must never reach another tenant's data.
+    const { data: lead } = await supabaseAdmin
+      .from('leads')
+      .select('*')
+      .eq('id', id)
+      .eq('workspace_id', profile.workspace_id)
+      .maybeSingle();
+    if (!lead) return res.status(404).json({ error: 'Lead not found in your workspace' });
 
     const score = await scoreLead(lead.business_name, lead.category, lead.address || '', lead.has_website);
     if (!score) return res.status(500).json({ error: 'Scoring failed — check server logs for [AI:ScoreLead] errors' });
@@ -653,13 +666,25 @@ router.post('/:id/save', async (req, res) => {
 router.patch('/:id/stage', async (req, res) => {
   try {
     const { id } = req.params;
-    const { stage } = req.body;
     const user = req.user!;
+    const parsedStage = z.enum(['discovery', 'qualified', 'contacted', 'client']).safeParse(req.body?.stage);
+    if (!parsedStage.success) {
+      return res.status(400).json({ error: 'Stage must be discovery, qualified, contacted or client.', code: 'VALIDATION_FAILED' });
+    }
+    const stage = parsedStage.data;
 
     const { data: profile } = await supabaseAdmin.from('profiles').select('workspace_id').eq('id', user.sub).single();
     if (!profile?.workspace_id) {
       return res.status(403).json({ error: 'No workspace found' });
     }
+
+    const { data: owned } = await supabaseAdmin
+      .from('leads')
+      .select('id')
+      .eq('id', id)
+      .eq('workspace_id', profile.workspace_id)
+      .maybeSingle();
+    if (!owned) return res.status(404).json({ error: 'Lead not found in your workspace' });
 
     const { data: history, error } = await supabaseAdmin.from('pipeline_stages').insert({
       lead_id: id,
