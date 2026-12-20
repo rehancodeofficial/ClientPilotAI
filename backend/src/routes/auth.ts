@@ -400,6 +400,9 @@ router.post('/change-password', authMiddleware, async (req, res) => {
   }
 
   const user = req.user!;
+  if (user.is_demo) {
+    return res.status(403).json({ error: 'The demo account cannot change its password.', code: 'DEMO_READ_ONLY' });
+  }
   try {
     const result = await changeUserPassword(user.sub, parsed.data.newPassword);
     res.status(200).json(result);
@@ -413,7 +416,10 @@ router.post('/change-password', authMiddleware, async (req, res) => {
 export const DEMO_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 const DEMO_TOKEN_TTL_SECONDS = 4 * 60 * 60; // 4 hours
 
+// Demo sign-in hands out a token with no credential at all, so it is never
+// allowed in production, whatever ENABLE_DEMO_AUTH says on the host.
 const isDemoAuthEnabled = (): boolean =>
+  !env.isProduction &&
   (process.env.ENABLE_DEMO_AUTH || '').trim().toLowerCase() === 'true';
 
 router.post('/demo', async (_req, res) => {

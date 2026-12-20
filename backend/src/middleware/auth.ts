@@ -36,6 +36,12 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
     try {
       const decoded = jwt.verify(token, jwtSecret) as Record<string, unknown>;
 
+      // Demo tokens carry no credential. Production refuses them, including
+      // any issued before demo sign-in was switched off there.
+      if (decoded.is_demo === true && env.isProduction) {
+        return res.status(401).json({ error: 'Demo sessions are not accepted on this server.', code: 'DEMO_AUTH_DISABLED' });
+      }
+
       // Check if this is a valid token (either custom auth or demo)
       if (decoded.sub) {
         req.user = {
