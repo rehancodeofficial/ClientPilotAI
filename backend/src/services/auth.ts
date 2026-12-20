@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../lib/supabase';
 import { env } from '../lib/env';
 import { defaultPlanFor } from '../lib/plans';
@@ -544,6 +545,26 @@ async function adminEmailForUsername(username: string): Promise<string | null> {
 }
 
 /**
+ * Accounts made in the Supabase dashboard (Authentication → Add user) have a
+ * Supabase password and no ClientPilot password hash. Check that password
+ * with Supabase itself; a throwaway client so no session is kept.
+ */
+async function supabasePasswordMatches(email: string | undefined, password: string): Promise<boolean> {
+  if (!email) return false;
+  const client = createClient(env.supabaseUrl, env.supabaseAnonKey || env.supabaseServiceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  try {
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error || !data.user) return false;
+    await client.auth.signOut().catch(() => undefined);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Direct Administrator Authentication (No signup required)
  */
 export async function loginAdmin({
@@ -562,10 +583,12 @@ export async function loginAdmin({
     const { user, profile } = lookupEmail ? await findUserByEmail(lookupEmail) : { user: null, profile: null };
     if (user) {
       const customAuth = user.user_metadata?.custom_auth as CustomAuthMetadata | undefined;
-      if (customAuth?.password_hash) {
-        const valid = await comparePassword(password, customAuth.password_hash);
+      {
+        const valid = customAuth?.password_hash
+          ? await comparePassword(password, customAuth.password_hash)
+          : await supabasePasswordMatches(user.email, password);
         if (valid) {
-          if (profile?.role !== 'admin' && customAuth.role !== 'admin') {
+          if (profile?.role !== 'admin' && customAuth?.role !== 'admin') {
             const err = new Error('Access denied. This portal is exclusively for System Administrators. Standard accounts must use the regular sign-in page.');
             (err as any).code = 'NOT_ADMIN';
             throw err;
@@ -574,7 +597,7 @@ export async function loginAdmin({
             id: user.id,
             email: normalized,
             role: 'admin',
-            fullName: profile?.full_name || customAuth.full_name || 'System Administrator',
+            fullName: profile?.full_name || customAuth?.full_name || 'System Administrator',
             workspaceId: profile?.workspace_id,
           });
           return {
@@ -583,7 +606,7 @@ export async function loginAdmin({
             user: {
               id: user.id,
               email: normalized,
-              fullName: profile?.full_name || customAuth.full_name || 'System Administrator',
+              fullName: profile?.full_name || customAuth?.full_name || 'System Administrator',
               role: 'admin',
               workspaceId: profile?.workspace_id,
             },
@@ -666,9 +689,25 @@ export async function loginWithPassword({
 
   const customAuth = user.user_metadata?.custom_auth as CustomAuthMetadata | undefined;
   if (!customAuth || !customAuth.password_hash) {
-    const err = new Error('Invalid email or password.');
-    (err as any).code = 'INVALID_CREDENTIALS';
-    throw err;
+    // Made in the Supabase dashboard: Supabase holds the password.
+    if (!(await supabasePasswordMatches(user.email, password))) {
+      const err = new Error('Invalid email or password.');
+      (err as any).code = 'INVALID_CREDENTIALS';
+      throw err;
+    }
+    const fullName = profile?.full_name || (user.user_metadata?.full_name as string | undefined) || normalizedEmail.split('@')[0];
+    const session = createAuthSessionToken({
+      id: user.id,
+      email: normalizedEmail,
+      role: profile?.role || 'user',
+      fullName,
+      workspaceId: profile?.workspace_id,
+    });
+    return {
+      token: session.token,
+      expiresIn: session.expiresIn,
+      user: { id: user.id, email: normalizedEmail, fullName, role: profile?.role || 'user', workspaceId: profile?.workspace_id },
+    };
   }
 
   const validPassword = await comparePassword(password, customAuth.password_hash);
