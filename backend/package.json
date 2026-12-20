@@ -14,7 +14,8 @@
     "check:discovery": "ts-node src/scripts/check-discovery.ts",
     "check:enrichment": "ts-node src/scripts/check-enrichment.ts",
     "check:website-resolver": "ts-node src/scripts/check-website-resolver.ts",
-    "check:contact-extraction": "ts-node src/scripts/check-contact-extraction.ts"
+    "check:contact-extraction": "ts-node src/scripts/check-contact-extraction.ts",
+    "admin:create": "ts-node src/scripts/create-admin.ts"
   },
   "keywords": [],
   "author": "",

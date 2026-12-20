@@ -524,6 +524,26 @@ function matchesEnvAdmin(email: string, password: string): boolean {
 }
 
 /**
+ * The email of the administrator whose username (user_metadata.username) is
+ * this, or null. Usernames are only for administrators; see
+ * scripts/create-admin.ts, which sets them.
+ */
+async function adminEmailForUsername(username: string): Promise<string | null> {
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) return null;
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || !data?.users?.length) return null;
+    const match = data.users.find((u) => {
+      const meta = u.user_metadata ?? {};
+      return String(meta.username ?? '').toLowerCase() === username && (meta.custom_auth as CustomAuthMetadata | undefined)?.role === 'admin';
+    });
+    if (match?.email) return match.email.toLowerCase();
+    if (data.users.length < 1000) return null;
+  }
+  return null;
+}
+
+/**
  * Direct Administrator Authentication (No signup required)
  */
 export async function loginAdmin({
@@ -536,8 +556,10 @@ export async function loginAdmin({
   const normalized = email.trim().toLowerCase();
 
   if (!matchesEnvAdmin(normalized, password)) {
-    // If not matching preconfigured admin credentials, try looking up admin user in db
-    const { user, profile } = await findUserByEmail(normalized);
+    // If not matching preconfigured admin credentials, try looking up admin user in db.
+    // Administrators may sign in with a username (e.g. "Admin") instead of an email.
+    const lookupEmail = normalized.includes('@') ? normalized : await adminEmailForUsername(normalized);
+    const { user, profile } = lookupEmail ? await findUserByEmail(lookupEmail) : { user: null, profile: null };
     if (user) {
       const customAuth = user.user_metadata?.custom_auth as CustomAuthMetadata | undefined;
       if (customAuth?.password_hash) {
