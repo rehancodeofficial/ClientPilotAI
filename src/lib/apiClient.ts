@@ -78,6 +78,11 @@ export async function sendOutreach(leadId: string, message: any, recipientEmail:
   });
 }
 
+/** Throws away the business's unsent email draft. */
+export async function discardDraft(leadId: string) {
+  return apiDelete<{ discarded: boolean }>(`/leads/${leadId}/outreach-draft`);
+}
+
 export async function saveDraft(leadId: string, draft: any) {
   return apiPost<any>(`/leads/${leadId}/save-draft`, {
     subject: draft.subject,

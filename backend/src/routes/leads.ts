@@ -1315,6 +1315,39 @@ router.post('/:id/send-outreach', async (req, res) => {
   }
 });
 
+// DELETE /api/leads/:id/outreach-draft — throw away the unsent email draft.
+// A sent email is history and is left alone.
+router.delete('/:id/outreach-draft', async (req, res) => {
+  const user = req.user!;
+  try {
+    const { id } = req.params;
+    const { data: profile } = await supabaseAdmin.from('profiles').select('workspace_id').eq('id', user.sub).single();
+    if (!profile?.workspace_id) return res.status(403).json({ error: 'No workspace found' });
+
+    const { data: lead } = await supabaseAdmin
+      .from('leads')
+      .select('*')
+      .eq('id', id)
+      .eq('workspace_id', profile.workspace_id)
+      .maybeSingle();
+    if (!lead) return res.status(404).json({ error: 'Lead not found in your workspace' });
+    if (lead.outreach_status === 'sent') {
+      return res.status(409).json({ error: 'This email was already sent, so there is no draft to discard.', code: 'ALREADY_SENT' });
+    }
+
+    const { error: delErr } = await supabaseAdmin.from('outreach_messages').delete().eq('lead_id', id).neq('status', 'sent');
+    if (delErr) throw delErr;
+    await updateLead(id, profile.workspace_id, {
+      outreach_subject: null,
+      outreach_body: null,
+      updated_at: new Date().toISOString(),
+    });
+    res.json({ discarded: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'DELETE /api/leads/:id/outreach-draft');
+  }
+});
+
 // POST /api/leads/:id/save-draft — save edited outreach subject/body as a draft
 router.post('/:id/save-draft', async (req, res) => {
   const user = req.user!;

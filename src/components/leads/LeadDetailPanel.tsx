@@ -6,7 +6,7 @@ import {
   Button, Skeleton, Textarea,
 } from '@/components/ui'
 import {
-  prepareLead, generateOutreach, sendOutreach, saveDraft,
+  prepareLead, generateOutreach, sendOutreach, saveDraft, discardDraft,
 } from '@/lib/apiClient'
 import { runAudit } from '@/api/audits'
 import { SolutionsList } from './SolutionsList'
@@ -631,6 +631,19 @@ function OutreachTab({ lead }: { lead: Lead }) {
     finally { setIsSaving(false) }
   }
 
+  const [isDiscarding, setIsDiscarding] = useState(false)
+  const handleDiscard = async () => {
+    if (!confirm(`Discard this draft for ${lead.name}? You can generate or write a new one afterwards.`)) return
+    setIsDiscarding(true); setError(null)
+    try {
+      await discardDraft(lead.id)
+      setSubject(''); setBody(''); setWritingByHand(false)
+      lastSyncedOutreachRef.current = null
+      updateLeadStore(lead.id, { outreachSubject: '', outreachBody: '', outreachStatus: undefined, outreachMessages: [] })
+    } catch (e) { setError(e instanceof Error ? e.message : 'The draft could not be discarded') }
+    finally { setIsDiscarding(false) }
+  }
+
   const hasContent = !!(body.trim())
 
   return (
@@ -702,6 +715,17 @@ function OutreachTab({ lead }: { lead: Lead }) {
             <Button onClick={handleSaveDraft} isLoading={isSaving} variant="outline" size="sm" className="gap-1.5">
               {savedSuccess ? <>Saved</> : <>Save Draft</>}
             </Button>
+            {lead.outreachStatus !== 'sent' && (
+              <Button
+                onClick={handleDiscard}
+                isLoading={isDiscarding}
+                variant="ghost"
+                size="sm"
+                className="ml-auto text-red-600 dark:text-red-400 hover:bg-red-500/10"
+              >
+                Discard draft
+              </Button>
+            )}
           </div>
         </div>
       ) : (
