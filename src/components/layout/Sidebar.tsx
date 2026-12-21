@@ -27,7 +27,10 @@ export function navSections(isAdmin: boolean): NavSection[] {
       label: 'Overview',
       items: isAdmin
         ? [{ to: '/app/admin', label: 'Admin portal', icon: 'shield' }]
-        : [{ to: '/app', label: 'Dashboard', icon: 'dashboard', end: true }],
+        : [
+            { to: '/app', label: 'Dashboard', icon: 'dashboard', end: true },
+            { to: '/app/results', label: 'Results', icon: 'chart' },
+          ],
     },
     {
       label: 'Find',
