@@ -4,7 +4,7 @@
  */
 
 import { apiPost, apiGet } from './client';
-import type { DetectionStatus, DigitalAudit, Lead } from '@/types';
+import type { ClientProject, DetectionStatus, DigitalAudit, Lead, LeadNote } from '@/types';
 
 export interface DiscoverParams {
   location?: string;
@@ -202,6 +202,12 @@ function googleOf(db: DbLead): Lead['google'] {
     : undefined;
 }
 
+/** A `clientpilot:` array tag, or undefined when absent or empty. */
+function tagArray<T>(db: DbLead, key: string): T[] | undefined {
+  const value = db.raw_osm_tags?.[key]
+  return Array.isArray(value) && value.length > 0 ? (value as T[]) : undefined
+}
+
 /** A `clientpilot:` object tag, when it has the string field that defines it. */
 function tagObject<T>(db: DbLead, key: string, field: string): T | undefined {
   const value = db.raw_osm_tags?.[key] as Record<string, unknown> | undefined
@@ -310,6 +316,8 @@ export function mapDbLeadToLead(db: DbLead): Lead {
     socialLinks: socialLinksOf(db),
     google: googleOf(db),
     reportShare: reportShareOf(db),
+    projects: tagArray<ClientProject>(db, 'clientpilot:projects'),
+    notes: tagArray<LeadNote>(db, 'clientpilot:notes'),
     followUp: tagObject<NonNullable<Lead['followUp']>>(db, 'clientpilot:followup', 'dueAt'),
     outcome: tagObject<NonNullable<Lead['outcome']>>(db, 'clientpilot:outcome', 'type'),
     savedAt: typeof db.raw_osm_tags?.['clientpilot:saved_at'] === 'string'

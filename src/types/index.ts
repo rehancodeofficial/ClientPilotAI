@@ -4,6 +4,24 @@
 
 export type PipelineStage = 'discovery' | 'qualified' | 'contacted' | 'client';
 
+/** A project for a client (backend/src/routes/projects.ts). */
+export interface ClientProject {
+  id: string;
+  name: string;
+  status: 'planned' | 'in_progress' | 'delivered' | 'cancelled';
+  value: number;
+  paid: number;
+  /** Monthly retainer, 0 if none. */
+  monthly: number;
+  currency: string;
+  dueDate: string | null;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeadNote { id: string; text: string; at: string; by: string | null }
+
 /** What happened after contact (backend/src/routes/followups.ts). */
 export type OutcomeType = 'replied' | 'meeting_booked' | 'proposal_sent' | 'won' | 'lost';
 
@@ -95,6 +113,10 @@ export interface Lead {
   pipelineStage: PipelineStage;
   /** When the user saved it to their list; discovered-only businesses have none. */
   savedAt?: string;
+  /** Work sold to this business once it became a client. */
+  projects?: ClientProject[];
+  /** Notes the team wrote about this business, newest first. */
+  notes?: LeadNote[];
   /** Reminder to follow up, when one is set. */
   followUp?: { dueAt: string; note?: string; setAt?: string };
   /** The latest outcome recorded after contact. */

@@ -42,6 +42,7 @@ export function navSections(isAdmin: boolean): NavSection[] {
         { to: '/app/messages', label: 'Outreach', icon: 'send' },
         { to: '/app/proposals', label: 'Proposals', icon: 'file' },
         { to: '/app/pipeline', label: 'Pipeline', icon: 'pipeline' },
+        { to: '/app/clients', label: 'Clients', icon: 'briefcase' },
       ],
     },
     {
@@ -177,6 +178,7 @@ export function BottomNav() {
     { to: '/app/messages', label: 'Outreach', icon: 'send' },
     { to: '/app/proposals', label: 'Proposals', icon: 'file' },
     { to: '/app/pipeline', label: 'Pipeline', icon: 'pipeline' },
+    { to: '/app/clients', label: 'Clients', icon: 'briefcase' },
   ]
 
   return (
@@ -184,7 +186,7 @@ export function BottomNav() {
       aria-label="Main"
       className="lg:hidden shrink-0 relative z-20 bg-(--surface)/95 backdrop-blur-md border-t border-(--border-subtle) shadow-[0_-4px_16px_-8px_rgba(15,26,20,0.12)] pb-[env(safe-area-inset-bottom)]"
     >
-      <ul className="grid grid-cols-6 h-17 min-[360px]:px-1">
+      <ul className="grid grid-cols-7 h-17 min-[360px]:px-1">
         {tabs.map((item) => {
           const active = item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)
           return (
@@ -201,7 +203,7 @@ export function BottomNav() {
               >
                 <span
                   className={cn(
-                    'flex items-center justify-center h-8 w-12 sm:w-14 rounded-full transition-all duration-200 ease-out',
+                    'flex items-center justify-center h-8 w-10 min-[400px]:w-12 sm:w-14 rounded-full transition-all duration-200 ease-out',
                     active
                       ? 'bg-(--primary-soft) scale-100'
                       : 'group-hover:bg-(--surface-raised) group-active:scale-90'

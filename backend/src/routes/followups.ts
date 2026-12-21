@@ -9,6 +9,7 @@
  * already carries them). Each outcome is also written to `outcome_events`, which the
  * Activity feed reads, so the history is kept.
  */
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
@@ -137,5 +138,51 @@ followUpsRouter.post('/:id/outcome', async (req, res) => {
     res.json({ outcome: tags[OUTCOME_KEY], followUp: tags[FOLLOWUP_KEY] ?? null, stage });
   } catch (err: unknown) {
     respondWithError(res, err, 'POST /api/leads/:id/outcome');
+  }
+});
+
+// ─── Notes ────────────────────────────────────────────────────────────────────
+//   POST   /api/leads/:id/notes        { text }   add a note (newest first, max 100)
+//   DELETE /api/leads/:id/notes/:nid             remove one
+// Kept in raw_osm_tags under `clientpilot:notes`.
+const NOTES_KEY = 'clientpilot:notes';
+const noteSchema = z.object({ text: z.string().trim().min(1).max(2000) });
+
+followUpsRouter.post('/:id/notes', async (req, res) => {
+  try {
+    const parsed = noteSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: 'Write a note of up to 2,000 characters.', code: 'INVALID_NOTE' });
+    const workspaceId = await workspaceOf(req.user!.sub);
+    if (!workspaceId) return res.status(403).json({ error: 'No workspace found' });
+    const { data: author } = await supabaseAdmin.from('profiles').select('full_name').eq('id', req.user!.sub).maybeSingle();
+    const note = {
+      id: crypto.randomUUID(),
+      text: parsed.data.text,
+      at: new Date().toISOString(),
+      by: author?.full_name || null,
+    };
+    const tags = await updateTags(req.params.id, workspaceId, (t) => {
+      const list = Array.isArray(t[NOTES_KEY]) ? (t[NOTES_KEY] as unknown[]) : [];
+      t[NOTES_KEY] = [note, ...list].slice(0, 100);
+    });
+    if (!tags) return res.status(404).json({ error: 'Business not found' });
+    res.status(201).json({ notes: tags[NOTES_KEY] });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/leads/:id/notes');
+  }
+});
+
+followUpsRouter.delete('/:id/notes/:nid', async (req, res) => {
+  try {
+    const workspaceId = await workspaceOf(req.user!.sub);
+    if (!workspaceId) return res.status(403).json({ error: 'No workspace found' });
+    const tags = await updateTags(req.params.id, workspaceId, (t) => {
+      const list = Array.isArray(t[NOTES_KEY]) ? (t[NOTES_KEY] as { id: string }[]) : [];
+      t[NOTES_KEY] = list.filter((n) => n.id !== req.params.nid);
+    });
+    if (!tags) return res.status(404).json({ error: 'Business not found' });
+    res.json({ notes: tags[NOTES_KEY] });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'DELETE /api/leads/:id/notes/:nid');
   }
 });

@@ -17,6 +17,7 @@ import { IndustrySolutions } from './IndustrySolutions'
 import { WhatsAppOutreach } from './WhatsAppOutreach'
 import { ReportLink } from './ReportLink'
 import { FollowUpBox } from './FollowUpBox'
+import { NotesBox } from './NotesBox'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -418,6 +419,8 @@ function OverviewTab({
       )}
 
       {(lead.pipelineStage !== 'discovery' || lead.outreachStatus === 'sent' || lead.followUp || lead.outcome) && <FollowUpBox lead={lead} />}
+
+      <NotesBox lead={lead} />
 
       {/* Pipeline */}
       <section className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">

@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { PublicReportPage } from './pages/PublicReportPage'
 import { UnsubscribePage } from './pages/UnsubscribePage'
+import { ClientsPage } from './pages/ClientsPage'
 import { useEffect } from 'react'
 import { CookieBanner } from '@/components/ui/CookieBanner'
 
@@ -104,6 +105,7 @@ function App() {
             <Route path="/app" element={<DashboardPage />} />
             <Route path="/app/discover" element={<LeadDiscoveryPage />} />
             <Route path="/app/pipeline" element={<PipelinePage />} />
+            <Route path="/app/clients" element={<ClientsPage />} />
             <Route path="/app/leads" element={<LeadsPage />} />
             <Route path="/app/messages" element={<MessagesPage />} />
             <Route path="/app/proposals" element={<ProposalsPage />} />

@@ -17,6 +17,7 @@ import { benchmarkCompetitors } from '../services/competitors';
 import { respondWithError, normalizeError } from '../lib/errors';
 import { shareRouter } from './reports';
 import { followUpsRouter, scheduleFollowUpIfNone } from './followups';
+import { projectsRouter } from './projects';
 import { isDoNotContact, unsubscribeUrl } from '../services/doNotContact';
 import { evidenceForLead, senderNameFor } from '../services/evidence';
 import { resend, sendEmail, getOutreachAddress, getOutreachEmailHtml } from '../services/email';
@@ -43,6 +44,8 @@ const DiscoverSchema = z.object({
 router.use(shareRouter);
 // Follow-up reminders and outcomes: POST /api/leads/:id/follow-up, /:id/outcome.
 router.use(followUpsRouter);
+// Client projects: /api/leads/:id/projects.
+router.use(projectsRouter);
 
 // GET /api/leads
 //
