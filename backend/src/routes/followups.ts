@@ -10,6 +10,7 @@
  * Activity feed reads, so the history is kept.
  */
 import crypto from 'node:crypto';
+import { SEQUENCE_KEY, type Sequence } from '../services/sequences';
 import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
@@ -114,6 +115,9 @@ followUpsRouter.post('/:id/outcome', async (req, res) => {
       t[OUTCOME_KEY] = { type, at };
       // A decided deal needs no reminder; replies and meetings keep whatever the user set.
       if (type === 'won' || type === 'lost') delete t[FOLLOWUP_KEY];
+      // Any answer from the business ends the automatic follow-up emails.
+      const seq = t[SEQUENCE_KEY] as Sequence | undefined;
+      if (seq?.status === 'active') t[SEQUENCE_KEY] = { ...seq, status: 'stopped', stopReason: type, nextAt: null };
     });
     if (!tags) return res.status(404).json({ error: 'Business not found' });
 
@@ -184,5 +188,51 @@ followUpsRouter.delete('/:id/notes/:nid', async (req, res) => {
     res.json({ notes: tags[NOTES_KEY] });
   } catch (err: unknown) {
     respondWithError(res, err, 'DELETE /api/leads/:id/notes/:nid');
+  }
+});
+
+// ─── Automatic follow-up emails ───────────────────────────────────────────────
+//   POST  /api/leads/:id/sequence/stop          stop the remaining follow-ups
+//   PATCH /api/leads/:id/sequence  { steps }    edit the text of steps not sent yet
+const editSequenceSchema = z.object({
+  steps: z.array(z.object({ body: z.string().trim().min(10).max(5000) })).min(1).max(3),
+});
+
+followUpsRouter.post('/:id/sequence/stop', async (req, res) => {
+  try {
+    const workspaceId = await workspaceOf(req.user!.sub);
+    if (!workspaceId) return res.status(403).json({ error: 'No workspace found' });
+    let found = true;
+    const tags = await updateTags(req.params.id, workspaceId, (t) => {
+      const seq = t[SEQUENCE_KEY] as Sequence | undefined;
+      if (!seq) { found = false; return; }
+      if (seq.status === 'active') t[SEQUENCE_KEY] = { ...seq, status: 'stopped', stopReason: 'stopped_by_user', nextAt: null };
+    });
+    if (!tags) return res.status(404).json({ error: 'Business not found' });
+    if (!found) return res.status(404).json({ error: 'No follow-ups are scheduled for this business.' });
+    res.json({ sequence: tags[SEQUENCE_KEY] });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/leads/:id/sequence/stop');
+  }
+});
+
+followUpsRouter.patch('/:id/sequence', async (req, res) => {
+  try {
+    const parsed = editSequenceSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: 'Each follow-up needs at least 10 characters.', code: 'INVALID_SEQUENCE' });
+    const workspaceId = await workspaceOf(req.user!.sub);
+    if (!workspaceId) return res.status(403).json({ error: 'No workspace found' });
+    let problem: string | null = null;
+    const tags = await updateTags(req.params.id, workspaceId, (t) => {
+      const seq = t[SEQUENCE_KEY] as Sequence | undefined;
+      if (!seq || seq.status !== 'active') { problem = 'There are no follow-ups waiting to be sent.'; return; }
+      if (parsed.data.steps.length !== seq.steps.length) { problem = 'The number of follow-ups does not match.'; return; }
+      t[SEQUENCE_KEY] = { ...seq, steps: seq.steps.map((s, i) => (s.sentAt ? s : { ...s, body: parsed.data.steps[i].body })) };
+    });
+    if (!tags) return res.status(404).json({ error: 'Business not found' });
+    if (problem) return res.status(409).json({ error: problem });
+    res.json({ sequence: tags[SEQUENCE_KEY] });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PATCH /api/leads/:id/sequence');
   }
 });

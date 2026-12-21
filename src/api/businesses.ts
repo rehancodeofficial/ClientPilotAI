@@ -318,6 +318,7 @@ export function mapDbLeadToLead(db: DbLead): Lead {
     reportShare: reportShareOf(db),
     projects: tagArray<ClientProject>(db, 'clientpilot:projects'),
     notes: tagArray<LeadNote>(db, 'clientpilot:notes'),
+    sequence: tagObject<NonNullable<Lead['sequence']>>(db, 'clientpilot:sequence', 'status'),
     followUp: tagObject<NonNullable<Lead['followUp']>>(db, 'clientpilot:followup', 'dueAt'),
     outcome: tagObject<NonNullable<Lead['outcome']>>(db, 'clientpilot:outcome', 'type'),
     savedAt: typeof db.raw_osm_tags?.['clientpilot:saved_at'] === 'string'

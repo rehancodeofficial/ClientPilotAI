@@ -70,11 +70,13 @@ export async function generateOutreach(leadId: string, customPrompt?: string, pi
 }
 
 /** Sends the outreach email for real (through Resend) and marks the lead contacted. */
-export async function sendOutreach(leadId: string, message: any, recipientEmail: string) {
+export async function sendOutreach(leadId: string, message: any, recipientEmail: string, followUps?: { afterDays: number; body: string }[]) {
   return apiPost<any>(`/leads/${leadId}/send-outreach`, {
     subject: message.subject,
     body: message.body,
     recipient_email: recipientEmail,
+    // undefined = workspace default; [] = no automatic follow-ups
+    ...(followUps ? { follow_ups: followUps } : {}),
   });
 }
 

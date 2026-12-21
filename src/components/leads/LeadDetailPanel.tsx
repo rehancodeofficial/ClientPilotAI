@@ -22,6 +22,7 @@ import { NotesBox } from './NotesBox'
 import { explainScore, type ScoreLine } from '@/lib/leadScore'
 import { useScoring } from '@/api/scoring'
 import { CallScript } from './CallScript'
+import { FollowUpPlanner, FollowUpStatus, type FollowUpPlan } from './FollowUpEmails'
 import { OUTREACH_LANGUAGES, useOutreachLanguage, type OutreachLanguage } from '@/lib/outreachLanguage'
 import { clearPicks, togglePick, usePitchPicks, type PitchPick } from '@/lib/pitchPicks'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
@@ -635,6 +636,7 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
   const [writingByHand, setWritingByHand] = useState(false)
   const picks = usePitchPicks(lead.id)
   const [language, setLanguage] = useOutreachLanguage()
+  const [followPlan, setFollowPlan] = useState<FollowUpPlan | null>(null)
   const pickedForDraftRef = useRef<string | null>(null)
   const picksChanged = pickedForDraftRef.current !== null && pickedForDraftRef.current !== pickSig(picks)
 
@@ -643,6 +645,7 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
     try {
       const generated = await generateOutreach(lead.id, undefined, picks.map(({ service, problem }) => ({ service, problem })), language)
       pickedForDraftRef.current = pickSig(picks)
+      setFollowPlan(null)
       const nextSubject = generated.subject ?? ''; const nextBody = generated.body ?? ''
       const generatedAt = generated.generatedAt ?? new Date().toISOString()
       if (!nextBody.trim()) throw new Error('AI did not return an outreach message.')
@@ -656,11 +659,15 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
   const handleSend = async () => {
     if (!body.trim()) return
     if (!recipientEmail.trim()) { setError('Add the recipient email address before sending.'); return }
+    if (followPlan?.enabled && followPlan.steps.some((s) => s.body.trim().length < 10)) {
+      setError('Each follow-up needs at least 10 characters, or turn automatic follow-ups off.'); return
+    }
     setIsSending(true); setError(null)
     try {
-      await sendOutreach(lead.id, { subject, body, status: 'sent' }, recipientEmail)
+      const result = await sendOutreach(lead.id, { subject, body, status: 'sent' }, recipientEmail,
+        followPlan ? (followPlan.enabled ? followPlan.steps : []) : undefined)
       setSentSuccess(true)
-      updateLeadStore(lead.id, { outreachStatus: 'sent', outreachSentAt: new Date().toISOString() })
+      updateLeadStore(lead.id, { outreachStatus: 'sent', outreachSentAt: new Date().toISOString(), sequence: result?.sequence ?? undefined })
       setTimeout(() => setSentSuccess(false), 3000)
     } catch (e) { setError(e instanceof Error ? e.message : 'Send failed') }
     finally { setIsSending(false) }
@@ -706,6 +713,8 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
           {error}
         </div>
       )}
+
+      <FollowUpStatus lead={lead} />
 
       <PicksBar picks={picks} leadId={lead.id} changed={picksChanged && aiAllowed} onOverview={onNavigateOverview} />
 
@@ -754,6 +763,9 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
             value={body} onChange={(e) => setBody(e.target.value)}
             className="text-sm min-h-40" placeholder="Outreach message body…"
           />
+          {lead.outreachStatus !== 'sent' && (
+            <FollowUpPlanner lead={lead} aiFollowUp={firstMsg?.followUp} plan={followPlan} onChange={setFollowPlan} />
+          )}
           {/* Actions */}
           <div className="flex items-center gap-2 flex-wrap">
             {aiAllowed && (

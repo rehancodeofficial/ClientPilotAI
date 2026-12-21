@@ -19,6 +19,7 @@
 
 import { Router } from 'express';
 import { z } from 'zod';
+import { loadSequenceSettings } from '../services/sequences';
 import { supabaseAdmin } from '../lib/supabase';
 import crypto from 'crypto';
 import { respondWithError } from '../lib/errors';
@@ -352,6 +353,48 @@ workspaceRouter.put('/saved-searches', async (req, res) => {
     res.json({ searches: parsed.data });
   } catch (err: unknown) {
     respondWithError(res, err, 'PUT /api/workspace/saved-searches');
+  }
+});
+
+// ─── Automatic follow-up defaults ────────────────────────────────────────────
+//   GET /api/workspace/follow-up-sequence   any member
+//   PUT /api/workspace/follow-up-sequence   owner only
+workspaceRouter.get('/follow-up-sequence', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    res.json({ sequence: await loadSequenceSettings(workspace.id), canEdit: workspace.owner_id === req.user!.sub });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/workspace/follow-up-sequence');
+  }
+});
+
+const sequenceSettingsSchema = z.object({
+  enabled: z.boolean(),
+  days: z.array(z.number().int().min(1).max(60)).min(1).max(3)
+    .refine((d) => d.every((x, i) => i === 0 || x > d[i - 1]), 'Each follow-up must come after the one before'),
+});
+
+workspaceRouter.put('/follow-up-sequence', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    if (workspace.owner_id !== req.user!.sub) {
+      return res.status(403).json({ error: 'Only the workspace owner can change follow-up settings.', code: 'NOT_OWNER' });
+    }
+    const parsed = sequenceSettingsSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      return res.status(400).json({ error: `${first.path.join('.') || 'settings'}: ${first.message}`, code: 'INVALID_SEQUENCE_SETTINGS' });
+    }
+    const { data: row, error: readError } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspace.id).maybeSingle();
+    if (readError) throw readError;
+    const settings = { ...((row?.settings as Record<string, unknown>) || {}), followUpSequence: parsed.data };
+    const { error } = await supabaseAdmin.from('workspaces').update({ settings }).eq('id', workspace.id);
+    if (error) throw error;
+    res.json({ sequence: parsed.data, canEdit: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PUT /api/workspace/follow-up-sequence');
   }
 });
 

@@ -18,6 +18,7 @@ import { respondWithError, normalizeError } from '../lib/errors';
 import { shareRouter } from './reports';
 import { followUpsRouter, scheduleFollowUpIfNone } from './followups';
 import { projectsRouter } from './projects';
+import { buildSequence, defaultFollowUpBody, loadSequenceSettings, SEQUENCE_KEY, type Sequence } from '../services/sequences';
 
 /** Languages the outreach writer accepts (must match src/lib/outreachLanguage.ts). */
 const OUTREACH_LANGUAGES = ['English', 'Roman Urdu', 'Urdu', 'Hindi', 'Arabic', 'Spanish', 'French', 'German', 'Portuguese', 'Turkish', 'Indonesian'];
@@ -1249,6 +1250,11 @@ const SendOutreachSchema = z.object({
   subject: z.string().trim().min(1, 'Subject is required').max(200),
   body: z.string().trim().min(20, 'The message is too short to send').max(10000),
   recipient_email: z.string().trim().email('Enter a valid recipient email address'),
+  // Automatic follow-ups: omitted = the workspace default; [] = none.
+  follow_ups: z.array(z.object({
+    afterDays: z.number().int().min(1).max(60),
+    body: z.string().trim().min(10, 'A follow-up is too short').max(5000),
+  })).max(3).optional(),
 });
 
 /** How long after a send the same business cannot be emailed again. */
@@ -1262,7 +1268,7 @@ router.post('/:id/send-outreach', async (req, res) => {
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid message', code: 'VALIDATION_FAILED' });
     }
-    const { subject, body, recipient_email } = parsed.data;
+    const { subject, body, recipient_email, follow_ups } = parsed.data;
 
     const { data: profile } = await supabaseAdmin
       .from('profiles')
@@ -1395,9 +1401,29 @@ router.post('/:id/send-outreach', async (req, res) => {
       stage: 'contacted',
       changed_by: user.sub,
     });
-    await scheduleFollowUpIfNone(id, profile.workspace_id, 3, 'email');
+    // Automatic follow-ups replace any earlier sequence for this business.
+    let sequence: Sequence | null = null;
+    try {
+      const steps = follow_ups ?? await (async () => {
+        const settings = await loadSequenceSettings(profile.workspace_id);
+        return settings.enabled
+          ? settings.days.map((d, i) => ({ afterDays: d, body: defaultFollowUpBody(i, lead.business_name, senderName || undefined) }))
+          : [];
+      })();
+      sequence = buildSequence({ recipient: recipient_email, subject, firstBody: body, firstSentAt: now, senderUserId: user.sub, steps });
+      const { data: fresh } = await supabaseAdmin.from('leads').select('raw_osm_tags').eq('id', id).maybeSingle();
+      const tags = { ...((fresh?.raw_osm_tags as Record<string, unknown>) || {}) };
+      if (sequence) tags[SEQUENCE_KEY] = sequence;
+      else if ((tags[SEQUENCE_KEY] as Sequence | undefined)?.status === 'active') tags[SEQUENCE_KEY] = { ...(tags[SEQUENCE_KEY] as Sequence), status: 'stopped', stopReason: 'replaced', nextAt: null };
+      await supabaseAdmin.from('leads').update({ raw_osm_tags: tags }).eq('id', id);
+    } catch (seqErr) {
+      console.warn(`[Send:${id}] follow-ups not scheduled: ${seqErr instanceof Error ? seqErr.message : seqErr}`);
+      sequence = null;
+    }
+    // With automatic follow-ups the reminder comes after the last one instead.
+    if (!sequence) await scheduleFollowUpIfNone(id, profile.workspace_id, 3, 'email');
 
-    res.json({ lead: updatedLead, sent_to: recipient_email, sent_at: now, provider_id: providerId ?? null, reply_to: senderEmail ?? null });
+    res.json({ lead: updatedLead, sent_to: recipient_email, sent_at: now, provider_id: providerId ?? null, reply_to: senderEmail ?? null, sequence });
   } catch (err: unknown) {
     respondWithError(res, err, 'POST /api/leads/:id/send-outreach');
   }

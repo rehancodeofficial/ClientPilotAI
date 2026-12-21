@@ -20,6 +20,16 @@ export interface ClientProject {
   updatedAt: string;
 }
 
+export interface EmailSequence {
+  status: 'active' | 'finished' | 'stopped';
+  stopReason?: 'replied' | 'meeting_booked' | 'proposal_sent' | 'won' | 'lost' | 'client' | 'do_not_contact' | 'stopped_by_user' | 'replaced' | 'failed' | null;
+  recipient: string;
+  subject: string;
+  firstSentAt: string;
+  steps: { afterDays: number; body: string; sentAt?: string | null; error?: string | null }[];
+  nextAt: string | null;
+}
+
 export interface LeadNote { id: string; text: string; at: string; by: string | null }
 
 /** What happened after contact (backend/src/routes/followups.ts). */
@@ -115,6 +125,8 @@ export interface Lead {
   savedAt?: string;
   /** Work sold to this business once it became a client. */
   projects?: ClientProject[];
+  /** Automatic follow-up emails after the first one (backend/src/services/sequences.ts). */
+  sequence?: EmailSequence;
   /** Notes the team wrote about this business, newest first. */
   notes?: LeadNote[];
   /** Reminder to follow up, when one is set. */

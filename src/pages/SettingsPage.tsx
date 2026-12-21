@@ -12,6 +12,7 @@ import {
 import { AgencyProfileCard } from '@/components/settings/AgencyProfileCard'
 import { DoNotContactCard } from '@/components/settings/DoNotContactCard'
 import { ScoringCard } from '@/components/settings/ScoringCard'
+import { FollowUpSettingsCard } from '@/components/settings/FollowUpSettingsCard'
 
 /**
  * Workspace & team.
@@ -143,6 +144,7 @@ export function SettingsPage() {
         <div className="lg:col-span-2 space-y-6">
           <AgencyProfileCard />
           <DoNotContactCard />
+          <FollowUpSettingsCard />
           <ScoringCard />
           <Card>
             <CardHeader className="pb-2">
