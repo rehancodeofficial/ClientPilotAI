@@ -10,7 +10,9 @@
     "build": "npm install --include=dev && npm --prefix backend install --include=dev && npm --prefix backend run build && tsc -b && vite build",
     "start": "npm --prefix backend start",
     "preview": "vite preview",
-    "verify:migrations": "bash scripts/validate-migrations.sh"
+    "verify:migrations": "bash scripts/validate-migrations.sh",
+    "test": "vitest run",
+    "typecheck": "tsc -b && cd backend && tsc --noEmit -p ."
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -41,6 +43,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "concurrently": "^10.0.5",
     "typescript": "~6.0.2",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "vitest": "^3.2.7"
   }
 }

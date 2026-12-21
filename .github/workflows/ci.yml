@@ -1,0 +1,41 @@
+# Runs on every push and pull request: type checks, unit tests and both builds.
+# Needs no secrets; nothing here talks to Supabase, Resend or the AI provider.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+      - name: Install
+        run: |
+          npm ci
+          npm --prefix backend ci
+      - name: Type check (app and backend)
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build backend
+        run: npm --prefix backend run build
+      - name: Build app
+        run: npx vite build
