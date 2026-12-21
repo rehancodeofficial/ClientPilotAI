@@ -121,6 +121,13 @@ export async function apiFetch<T>(
       // Body was not JSON — use status text
     }
 
+    // A suspended account is signed out everywhere at once.
+    if (response.status === 403 && errorCode === 'ACCOUNT_SUSPENDED' && typeof window !== 'undefined') {
+      useAppStore.getState().clearAuth();
+      sessionStorage.setItem('cp_suspended', errorMessage);
+      if (!window.location.pathname.startsWith('/login')) window.location.assign('/login');
+    }
+
     throw new ApiError(response.status, errorCode, errorMessage);
   }
 

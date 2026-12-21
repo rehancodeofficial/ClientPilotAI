@@ -184,6 +184,15 @@ export async function signInWithProvider({
     }
   }
 
+  const bannedUntil = user.banned_until ? Date.parse(user.banned_until) : NaN;
+  if (Number.isFinite(bannedUntil) && bannedUntil > Date.now()) {
+    const reason = (user.app_metadata?.ban_reason as string) || null;
+    const err = new Error(reason ? `This account has been suspended: ${reason}` : 'This account has been suspended. Contact support if you think this is a mistake.');
+    (err as any).code = 'ACCOUNT_SUSPENDED';
+    (err as any).status = 403;
+    throw err;
+  }
+
   const role = profile?.role || 'user';
   const session = createAuthSessionToken({
     id: user.id,

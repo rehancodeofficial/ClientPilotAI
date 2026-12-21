@@ -5,6 +5,7 @@ import { app, verifySupabaseConnection } from './app';
 import { resolveModelName, warmUpModel } from './lib/aiConfig';
 import { repairLeads } from './services/repairLeads';
 import { startSequenceLoop } from './services/sequences';
+import { startBillingLoop } from './services/billing';
 
 reportEnvironment();
 
@@ -17,6 +18,7 @@ app.listen(env.PORT, '0.0.0.0', async () => {
 
   // Automatic follow-up emails: checks every 5 minutes for ones that are due.
   startSequenceLoop();
+  startBillingLoop();
 
   // Resolve the chat model once at boot so background lead scoring
   // (POST /api/leads/discover) uses a model this API key can actually reach.

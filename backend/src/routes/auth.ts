@@ -240,7 +240,7 @@ router.post('/login', authLimiter, async (req, res) => {
   } catch (err: unknown) {
     const message = friendlyError(err);
     const code = (err as any)?.code || 'LOGIN_FAILED';
-    const status = code === 'EMAIL_NOT_VERIFIED' ? 403 : code === 'INVALID_CREDENTIALS' ? 401 : 500;
+    const status = code === 'EMAIL_NOT_VERIFIED' || code === 'ACCOUNT_SUSPENDED' ? 403 : code === 'INVALID_CREDENTIALS' ? 401 : 500;
     res.status(status).json({
       error: message,
       code,

@@ -16,6 +16,7 @@ import profileRouter, { workspaceRouter } from './routes/profile';
 import dashboardRouter from './routes/dashboard';
 import webhooksRouter from './routes/webhooks';
 import activityRouter from './routes/activity';
+import { billingRouter, announcementsRouter } from './routes/billing';
 import { authMiddleware, adminMiddleware } from './middleware/auth';
 import { requireAi } from './middleware/requireAi';
 import { supabaseAdmin } from './lib/supabase';
@@ -218,6 +219,8 @@ app.use('/api/leads', authMiddleware, leadsRouter);
 app.use('/api/proposals', authMiddleware, proposalsRouter);
 app.use('/api/messages', authMiddleware, messagesRouter);
 app.use('/api/audits', authMiddleware, auditsRouter);
+app.use('/api/billing', authMiddleware, billingRouter);
+app.use('/api/announcements', authMiddleware, announcementsRouter);
 app.use('/api/admin', authMiddleware, adminMiddleware, adminRouter);
 
 // ─── Centralized Error Handling Middleware ────────────────────────────────────

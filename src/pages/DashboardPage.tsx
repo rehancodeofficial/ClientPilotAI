@@ -302,9 +302,15 @@ function PlanCard({ plan }: { plan: PlanStatus | null }) {
           <p className="text-xs text-(--text-muted)">Your plan</p>
           <h3 className="font-heading font-bold">{plan.name}</h3>
         </div>
-        <Link to="/pricing" className="text-xs font-medium text-(--primary) hover:underline">Compare plans</Link>
+        <Link to="/app/billing" className="text-xs font-medium text-(--primary) hover:underline">{plan.plan === 'free' ? 'Upgrade' : 'Billing'}</Link>
       </div>
 
+      {plan.renewal?.expiresAt && (
+        <p className={cn('-mt-2 mb-4 text-xs', (plan.renewal.daysLeft ?? 99) <= 7 ? 'text-amber-700 dark:text-amber-300' : 'text-(--text-muted)')}>
+          {(plan.renewal.daysLeft ?? 99) <= 7 ? 'Ends on' : 'Active until'} {new Date(plan.renewal.expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+          {' · '}<Link to="/app/billing" className="font-medium underline underline-offset-2">Renew</Link>
+        </p>
+      )}
       <div className="mb-4">
         <div className="flex items-baseline justify-between text-sm mb-1.5">
           <span>New businesses this month</span>

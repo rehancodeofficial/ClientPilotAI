@@ -53,7 +53,13 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const [fullName, setFullName] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Set by the API client when the server says the account is suspended.
+  const [error, setError] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null
+    const msg = sessionStorage.getItem('cp_suspended')
+    if (msg) sessionStorage.removeItem('cp_suspended')
+    return msg
+  })
   const [accountType, setAccountType] = useState<'agency' | 'freelancer'>('agency')
 
   const [otpStep, setOtpStep] = useState(false)

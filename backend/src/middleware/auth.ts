@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { supabaseAdmin } from '../lib/supabase';
 import { env } from '../lib/env';
+import { banInfo, SUSPENDED } from '../services/accountBans';
 
 export interface UserPayload {
   sub: string;
@@ -51,6 +52,11 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
           is_demo: decoded.is_demo === true,
           demo_workspace_id: decoded.demo_workspace_id as string | undefined,
         };
+        // A suspended account's existing sessions stop working at once.
+        if (!req.user.is_demo) {
+          const ban = await banInfo(req.user.sub);
+          if (ban.banned) return res.status(403).json(SUSPENDED(ban.reason));
+        }
         return next();
       }
     } catch {

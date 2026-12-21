@@ -140,6 +140,7 @@ export function AccountMenu({ showName = false, showTheme = false }: { showName?
             <>
               <Item icon="user" label="My profile" onClick={() => go('/app/profile')} />
               <Item icon="users" label="Workspace & team" onClick={() => go('/app/settings')} />
+              <Item icon="card" label="Billing" onClick={() => go('/app/billing')} />
             </>
           )}
           {showTheme && (

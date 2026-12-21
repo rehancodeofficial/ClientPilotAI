@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sidebar, BottomNav } from './Sidebar'
 import { TopBar } from './TopBar'
+import { AppBanners } from '../billing/AppBanners'
 import { LeadDetailPanel } from '../leads/LeadDetailPanel'
 import { useAppStore } from '@/store/useAppStore'
 import { getProposals, getAllLeads } from '@/lib/apiClient'
@@ -36,6 +37,7 @@ export function AppShell() {
       <Sidebar />
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <TopBar />
+        <AppBanners />
         <main className="flex-1 overflow-y-auto overflow-x-hidden">
           <Outlet />
         </main>

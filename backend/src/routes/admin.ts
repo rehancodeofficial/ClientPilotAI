@@ -3,6 +3,14 @@ import type { User } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../lib/supabase';
 import { PLANS, PLAN_LABELS, isPlan, seatLimitFor, accountTypeFor, limitsFor, normalizePlan } from '../lib/plans';
 import { monthStartUtc } from '../services/planUsage';
+import { z } from 'zod';
+import { PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, type BillingPeriod } from '../lib/plans';
+import {
+  MIGRATION_REQUIRED, billingOf, extendPlan, isMissingTable, readWorkspaceSettings, sendBillingNotice, setExpiry, workspaceOwner,
+} from '../services/billing';
+import { setBan } from '../services/accountBans';
+import { logAdminAction } from '../services/adminAudit';
+import { paymentInstructions } from './billing';
 import { respondWithError } from '../lib/errors';
 
 const router = Router();
@@ -38,6 +46,8 @@ interface AdminUserWorkspace {
   id: string;
   name: string;
   plan: string;
+  expiresAt: string | null;
+  isOwner: boolean;
   totalLeads: number;
   leadsByStage: {
     discovery: number;
@@ -52,6 +62,8 @@ interface AdminUserWorkspace {
 interface AdminUserResponse {
   id: string;
   email: string | undefined;
+  banned: boolean;
+  banReason: string | null;
   fullName: string;
   role: string;
   createdAt: string;
@@ -191,9 +203,13 @@ router.get('/users', async (req, res) => {
         return acc + leadItem.outreachMessages.filter((m) => m.status === 'sent').length;
       }, 0);
 
+      const bannedUntil = u.banned_until ? Date.parse(u.banned_until) : NaN;
+      const banned = Number.isFinite(bannedUntil) && bannedUntil > Date.now();
       return {
         id: u.id,
         email: u.email,
+        banned,
+        banReason: banned ? ((u.app_metadata?.ban_reason as string) || null) : null,
         fullName: profile?.full_name || u.user_metadata?.full_name || 'Unnamed User',
         role: profile?.role || 'user',
         createdAt: u.created_at,
@@ -202,6 +218,8 @@ router.get('/users', async (req, res) => {
           id: workspace.id,
           name: workspace.name,
           plan: workspace.plan || 'free',
+          expiresAt: billingOf(workspace.settings).expiresAt ?? null,
+          isOwner: workspace.owner_id === u.id,
           totalLeads: workspaceLeads.length,
           leadsByStage: stageCounts,
           totalOutreachSent,
@@ -328,6 +346,7 @@ router.patch('/users/:id/role', async (req, res) => {
       .single();
 
     if (error) throw error;
+    void logAdminAction(req, role === 'admin' ? 'user.make_admin' : 'user.remove_admin', { type: 'user', id, label: data?.email ?? null });
     res.json(data);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
@@ -364,15 +383,24 @@ router.patch('/workspaces/:id/plan', async (req, res) => {
       }
     }
 
+    // An end date already in the past would make the new plan count as expired
+    // at once, so it is cleared; a future one is kept.
+    const settings = await readWorkspaceSettings(id);
+    const billing = billingOf(settings);
+    const stale = !billing.expiresAt || Date.parse(billing.expiresAt) <= Date.now() || plan === 'free';
+    const nextSettings = stale ? { ...settings, billing: { ...billing, expiresAt: null, expiredFrom: null, expiredAt: null, reminders: {} } } : settings;
+    const { data: before } = await supabaseAdmin.from('workspaces').select('plan').eq('id', id).maybeSingle();
+
     const { data, error } = await supabaseAdmin
       .from('workspaces')
-      .update({ plan })
+      .update({ plan, settings: nextSettings })
       .eq('id', id)
       .select('id, name, owner_id, plan, created_at')
       .maybeSingle();
 
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Workspace not found' });
+    void logAdminAction(req, 'workspace.change_plan', { type: 'workspace', id, label: data.name, details: { from: before?.plan ?? null, to: plan } });
     res.json({ workspace: { ...data, seatLimit: limit, accountType: accountTypeFor(plan) } });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
@@ -402,7 +430,7 @@ router.get('/usage', async (_req, res) => {
     const monthStart = monthStartUtc();
     const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
     const [workspaces, profiles, leads, sentRows, aiRows, proposals] = await Promise.all([
-      allRows<{ id: string; name: string; plan: string | null; owner_id: string; created_at: string }>('workspaces', 'id, name, plan, owner_id, created_at'),
+      allRows<{ id: string; name: string; plan: string | null; owner_id: string; created_at: string; settings: Record<string, unknown> | null }>('workspaces', 'id, name, plan, owner_id, created_at, settings'),
       allRows<{ id: string; workspace_id: string | null }>('profiles', 'id, workspace_id'),
       allRows<{ id: string; workspace_id: string; created_at: string }>('leads', 'id, workspace_id, created_at'),
       allRows<{ workspace_id: string; outreach_sent_at: string }>('leads', 'workspace_id, outreach_sent_at', (q) => q.gte('outreach_sent_at', monthStart)),
@@ -436,6 +464,7 @@ router.get('/usage', async (_req, res) => {
         name: w.name || 'Workspace',
         ownerEmail: emailOf.get(w.owner_id) || null,
         plan,
+        expiresAt: plan === 'free' ? null : billingOf(w.settings).expiresAt ?? null,
         createdAt: w.created_at,
         lastActiveAt: lastActive.get(w.id) || null,
         seats: { used: members.get(w.id) || 0, limit: seatLimitFor(plan) },
@@ -449,6 +478,332 @@ router.get('/usage', async (_req, res) => {
     res.json({ monthStart, workspaces: rows, plans });
   } catch (err: unknown) {
     respondWithError(res, err, 'GET /api/admin/usage');
+  }
+});
+
+
+// ── Accounts: suspend and delete ──────────────────────────────────────────
+
+async function targetUser(id: string) {
+  const { data } = await supabaseAdmin.auth.admin.getUserById(id);
+  const { data: profile } = await supabaseAdmin.from('profiles').select('role, workspace_id').eq('id', id).maybeSingle();
+  return { user: data?.user ?? null, role: (profile?.role as string) || 'user', workspaceId: (profile?.workspace_id as string) || null };
+}
+
+// POST /api/admin/users/:id/ban { reason? }
+router.post('/users/:id/ban', async (req, res) => {
+  const { id } = req.params;
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '';
+  if (id === req.user!.sub) return res.status(403).json({ error: 'You cannot suspend your own account.', code: 'SELF_ACTION_FORBIDDEN' });
+  try {
+    const t = await targetUser(id);
+    if (!t.user) return res.status(404).json({ error: 'Account not found' });
+    if (t.role === 'admin') return res.status(403).json({ error: 'Remove administrator rights before suspending this account.', code: 'TARGET_IS_ADMIN' });
+    await setBan(id, true, reason || null);
+    void logAdminAction(req, 'user.suspend', { type: 'user', id, label: t.user.email ?? null, details: { reason: reason || null } });
+    res.json({ ok: true, banned: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/admin/users/:id/ban');
+  }
+});
+
+// POST /api/admin/users/:id/unban
+router.post('/users/:id/unban', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const t = await targetUser(id);
+    if (!t.user) return res.status(404).json({ error: 'Account not found' });
+    await setBan(id, false);
+    void logAdminAction(req, 'user.unsuspend', { type: 'user', id, label: t.user.email ?? null });
+    res.json({ ok: true, banned: false });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/admin/users/:id/unban');
+  }
+});
+
+// DELETE /api/admin/users/:id { confirmEmail } — removes the account. An
+// account that owns a workspace takes the workspace and its data with it, so
+// it is refused while other people still belong to that workspace.
+router.delete('/users/:id', async (req, res) => {
+  const { id } = req.params;
+  const confirmEmail = String(req.body?.confirmEmail || '').trim().toLowerCase();
+  if (id === req.user!.sub) return res.status(403).json({ error: 'You cannot delete your own account here.', code: 'SELF_ACTION_FORBIDDEN' });
+  try {
+    const t = await targetUser(id);
+    if (!t.user) return res.status(404).json({ error: 'Account not found' });
+    if (t.role === 'admin') return res.status(403).json({ error: 'Remove administrator rights before deleting this account.', code: 'TARGET_IS_ADMIN' });
+    if (!confirmEmail || confirmEmail !== (t.user.email || '').toLowerCase()) {
+      return res.status(400).json({ error: 'Type the account’s email to confirm.', code: 'CONFIRMATION_MISMATCH' });
+    }
+    const { data: owned } = await supabaseAdmin.from('workspaces').select('id, name').eq('owner_id', id);
+    for (const w of owned || []) {
+      const { count } = await supabaseAdmin.from('profiles').select('id', { count: 'exact', head: true }).eq('workspace_id', w.id).neq('id', id);
+      if ((count ?? 0) > 0) {
+        return res.status(409).json({ error: `${w.name} still has ${count} other member${count === 1 ? '' : 's'}. Remove them first.`, code: 'WORKSPACE_HAS_MEMBERS' });
+      }
+    }
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
+    if (error) throw new Error(error.message);
+    void logAdminAction(req, 'user.delete', { type: 'user', id, label: t.user.email ?? null, details: { workspaces: (owned || []).map((w) => w.name) } });
+    res.json({ ok: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'DELETE /api/admin/users/:id');
+  }
+});
+
+// ── Billing ───────────────────────────────────────────────────────────────
+
+const PeriodSchema = z.enum(['monthly', 'annual']);
+
+// GET /api/admin/billing — requests, payments, paid workspaces, instructions
+router.get('/billing', async (_req, res) => {
+  try {
+    const [reqs, pays, wss, instructions] = await Promise.all([
+      supabaseAdmin.from('billing_requests').select('*').order('created_at', { ascending: false }).limit(300),
+      supabaseAdmin.from('payments').select('*').order('created_at', { ascending: false }).limit(500),
+      allRows<{ id: string; name: string; plan: string | null; owner_id: string; settings: Record<string, unknown> | null }>('workspaces', 'id, name, plan, owner_id, settings'),
+      paymentInstructions(),
+    ]);
+    const ready = !isMissingTable(reqs.error) && !isMissingTable(pays.error);
+    const { data: users } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const emailOf = new Map((users?.users || []).map((u) => [u.id, u.email ?? '']));
+    const nameOf = new Map(wss.map((w) => [w.id, w.name || 'Workspace']));
+    const monthStart = monthStartUtc();
+    const payments = (pays.data || []).map((p: any) => ({
+      id: p.id, workspaceId: p.workspace_id, workspaceName: nameOf.get(p.workspace_id) || 'Deleted workspace',
+      plan: p.plan, period: p.period, amount: Number(p.amount), currency: p.currency, method: p.method, reference: p.reference,
+      periodStart: p.period_start, periodEnd: p.period_end, createdAt: p.created_at,
+    }));
+    res.json({
+      ready,
+      instructions,
+      prices: RENEWABLE_PLANS.map((p) => ({ plan: p, name: PLAN_LABELS[p], monthly: PLAN_PRICES[p].monthly, annual: priceFor(p, 'annual') })),
+      requests: (reqs.data || []).map((r: any) => ({
+        id: r.id, workspaceId: r.workspace_id, workspaceName: nameOf.get(r.workspace_id) || 'Deleted workspace',
+        requesterEmail: r.requested_by ? emailOf.get(r.requested_by) || null : null,
+        plan: r.plan, period: r.period, amount: Number(r.amount), currency: r.currency, method: r.method, reference: r.reference,
+        note: r.note, status: r.status, adminNote: r.admin_note, createdAt: r.created_at, reviewedAt: r.reviewed_at,
+      })),
+      payments,
+      subscriptions: wss
+        .map((w) => ({ w, b: billingOf(w.settings) }))
+        .filter(({ w, b }) => (w.plan && w.plan !== 'free') || b.expiredFrom)
+        .map(({ w, b }) => ({
+          workspaceId: w.id, workspaceName: w.name || 'Workspace', ownerEmail: emailOf.get(w.owner_id) || null,
+          plan: normalizePlan(w.plan), period: b.period ?? null,
+          expiresAt: normalizePlan(w.plan) === 'free' ? null : b.expiresAt ?? null,
+          expiredFrom: normalizePlan(w.plan) === 'free' ? b.expiredFrom ?? null : null, expiredAt: b.expiredAt ?? null,
+        })),
+      totals: {
+        thisMonth: payments.filter((p) => p.createdAt >= monthStart).reduce((a, p) => a + p.amount, 0),
+        allTime: payments.reduce((a, p) => a + p.amount, 0),
+        pending: (reqs.data || []).filter((r: any) => r.status === 'pending').length,
+      },
+    });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/admin/billing');
+  }
+});
+
+async function recordPayment(req: import('express').Request, workspaceId: string, p: {
+  plan: string; period: BillingPeriod; amount: number; method: string; reference: string | null; requestId?: string;
+}) {
+  const plan = normalizePlan(p.plan);
+  const { start, end } = await extendPlan(workspaceId, plan, p.period);
+  const { error } = await supabaseAdmin.from('payments').insert({
+    workspace_id: workspaceId, request_id: p.requestId ?? null, plan, period: p.period, amount: p.amount, currency: 'USD',
+    method: p.method, reference: p.reference, period_start: start.toISOString(), period_end: end.toISOString(), recorded_by: req.user!.sub,
+  });
+  if (error) throw new Error(`Plan extended, but the payment was not recorded: ${error.message}`);
+  return { start, end };
+}
+
+// POST /api/admin/billing/requests/:id/approve { note? }
+router.post('/billing/requests/:id/approve', async (req, res) => {
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+  try {
+    const { data: r, error } = await supabaseAdmin.from('billing_requests').select('*').eq('id', req.params.id).maybeSingle();
+    if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
+    if (!r) return res.status(404).json({ error: 'Request not found' });
+    if (r.status !== 'pending') return res.status(409).json({ error: `This request is already ${r.status}.`, code: 'NOT_PENDING' });
+    // Claim it first, so two admins cannot approve it twice.
+    const { data: claimed } = await supabaseAdmin.from('billing_requests')
+      .update({ status: 'approved', reviewed_by: req.user!.sub, reviewed_at: new Date().toISOString(), admin_note: note || null })
+      .eq('id', r.id).eq('status', 'pending').select('id').maybeSingle();
+    if (!claimed) return res.status(409).json({ error: 'Someone else already reviewed this request.', code: 'NOT_PENDING' });
+    const { end } = await recordPayment(req, r.workspace_id, { plan: r.plan, period: r.period, amount: Number(r.amount), method: r.method, reference: r.reference, requestId: r.id });
+    const owner = await workspaceOwner(r.workspace_id);
+    void sendBillingNotice(r.workspace_id, 'approved', { plan: normalizePlan(r.plan), expiresAt: end.toISOString(), adminNote: note || null });
+    void logAdminAction(req, 'billing.approve', { type: 'workspace', id: r.workspace_id, label: owner.workspaceName, details: { plan: r.plan, period: r.period, amount: Number(r.amount), reference: r.reference, until: end.toISOString() } });
+    res.json({ ok: true, expiresAt: end.toISOString() });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/admin/billing/requests/:id/approve');
+  }
+});
+
+// POST /api/admin/billing/requests/:id/reject { note }
+router.post('/billing/requests/:id/reject', async (req, res) => {
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+  if (!note) return res.status(400).json({ error: 'Say why, so the user knows what to fix.', code: 'VALIDATION_FAILED' });
+  try {
+    const { data, error } = await supabaseAdmin.from('billing_requests')
+      .update({ status: 'rejected', reviewed_by: req.user!.sub, reviewed_at: new Date().toISOString(), admin_note: note })
+      .eq('id', req.params.id).eq('status', 'pending').select('workspace_id, plan, reference').maybeSingle();
+    if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
+    if (!data) return res.status(409).json({ error: 'This request is not pending any more.', code: 'NOT_PENDING' });
+    void sendBillingNotice(data.workspace_id, 'rejected', { adminNote: note });
+    const owner = await workspaceOwner(data.workspace_id);
+    void logAdminAction(req, 'billing.reject', { type: 'workspace', id: data.workspace_id, label: owner.workspaceName, details: { plan: data.plan, reference: data.reference, note } });
+    res.json({ ok: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/admin/billing/requests/:id/reject');
+  }
+});
+
+const PaymentSchema = z.object({
+  workspaceId: z.string().uuid(),
+  plan: z.string().refine(isRenewablePlan, 'Pick a paid plan.'),
+  period: PeriodSchema,
+  amount: z.coerce.number().min(0).max(100000).optional(),
+  method: z.string().trim().min(2).max(60),
+  reference: z.string().trim().max(120).optional(),
+});
+
+// POST /api/admin/billing/payments — record a payment received outside a request
+router.post('/billing/payments', async (req, res) => {
+  const parsed = PaymentSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Check the form.', code: 'VALIDATION_FAILED' });
+  try {
+    const d = parsed.data;
+    const plan = d.plan as (typeof RENEWABLE_PLANS)[number];
+    const amount = d.amount ?? priceFor(plan, d.period);
+    const { end } = await recordPayment(req, d.workspaceId, { plan, period: d.period, amount, method: d.method, reference: d.reference || null });
+    const owner = await workspaceOwner(d.workspaceId);
+    void sendBillingNotice(d.workspaceId, 'approved', { plan, expiresAt: end.toISOString() });
+    void logAdminAction(req, 'billing.record_payment', { type: 'workspace', id: d.workspaceId, label: owner.workspaceName, details: { plan, period: d.period, amount, method: d.method, until: end.toISOString() } });
+    res.status(201).json({ ok: true, expiresAt: end.toISOString() });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/admin/billing/payments');
+  }
+});
+
+// PATCH /api/admin/workspaces/:id/expiry { expiresAt: ISO | null }
+router.patch('/workspaces/:id/expiry', async (req, res) => {
+  const raw = req.body?.expiresAt;
+  const expiresAt = raw === null ? null : typeof raw === 'string' && Number.isFinite(Date.parse(raw)) ? new Date(raw).toISOString() : undefined;
+  if (expiresAt === undefined) return res.status(400).json({ error: 'Give a date, or null for no end date.', code: 'VALIDATION_FAILED' });
+  try {
+    await setExpiry(req.params.id, expiresAt);
+    const owner = await workspaceOwner(req.params.id);
+    void logAdminAction(req, 'workspace.set_end_date', { type: 'workspace', id: req.params.id, label: owner.workspaceName, details: { expiresAt } });
+    res.json({ ok: true, expiresAt });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PATCH /api/admin/workspaces/:id/expiry');
+  }
+});
+
+const InstructionsSchema = z.object({
+  text: z.string().trim().max(3000),
+  methods: z.array(z.string().trim().min(2).max(60)).max(10),
+});
+
+// PUT /api/admin/billing/instructions { text, methods }
+router.put('/billing/instructions', async (req, res) => {
+  const parsed = InstructionsSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Check the form.', code: 'VALIDATION_FAILED' });
+  try {
+    const { error } = await supabaseAdmin.from('platform_settings').upsert({
+      key: 'billing_instructions', value: parsed.data, updated_by: req.user!.sub, updated_at: new Date().toISOString(),
+    });
+    if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
+    void logAdminAction(req, 'billing.update_instructions', { type: 'platform', details: { methods: parsed.data.methods } });
+    res.json({ ok: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PUT /api/admin/billing/instructions');
+  }
+});
+
+// ── Audit log ─────────────────────────────────────────────────────────────
+
+// GET /api/admin/audit
+router.get('/audit', async (_req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin.from('admin_audit_log').select('*').order('created_at', { ascending: false }).limit(500);
+    if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
+    res.json((data || []).map((e: any) => ({
+      id: e.id, adminEmail: e.admin_email, action: e.action, targetType: e.target_type, targetId: e.target_id,
+      targetLabel: e.target_label, details: e.details || {}, createdAt: e.created_at,
+    })));
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/admin/audit');
+  }
+});
+
+// ── Announcements ─────────────────────────────────────────────────────────
+
+const AnnouncementSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  body: z.string().trim().max(1000).default(''),
+  level: z.enum(['info', 'success', 'warning']).default('info'),
+  audience: z.enum(['all', 'free', 'paid']).default('all'),
+  endsAt: z.string().refine((v) => Number.isFinite(Date.parse(v)), 'Invalid end date').nullable().optional(),
+  active: z.boolean().optional(),
+});
+const toAnnouncement = (a: any) => ({
+  id: a.id, title: a.title, body: a.body, level: a.level, audience: a.audience, active: a.active,
+  startsAt: a.starts_at, endsAt: a.ends_at, createdAt: a.created_at,
+});
+
+router.get('/announcements', async (_req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin.from('announcements').select('*').order('created_at', { ascending: false }).limit(100);
+    if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
+    res.json((data || []).map(toAnnouncement));
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/admin/announcements');
+  }
+});
+
+router.post('/announcements', async (req, res) => {
+  const parsed = AnnouncementSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Check the form.', code: 'VALIDATION_FAILED' });
+  try {
+    const d = parsed.data;
+    const { data, error } = await supabaseAdmin.from('announcements').insert({
+      title: d.title, body: d.body, level: d.level, audience: d.audience, active: d.active ?? true,
+      ends_at: d.endsAt ? new Date(d.endsAt).toISOString() : null, created_by: req.user!.sub,
+    }).select('*').single();
+    if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
+    void logAdminAction(req, 'announcement.create', { type: 'announcement', id: data.id, label: d.title, details: { audience: d.audience, level: d.level } });
+    res.status(201).json(toAnnouncement(data));
+  } catch (err: unknown) {
+    respondWithError(res, err, 'POST /api/admin/announcements');
+  }
+});
+
+router.patch('/announcements/:id', async (req, res) => {
+  const active = req.body?.active;
+  if (typeof active !== 'boolean') return res.status(400).json({ error: 'Send active: true or false.', code: 'VALIDATION_FAILED' });
+  try {
+    const { data, error } = await supabaseAdmin.from('announcements').update({ active }).eq('id', req.params.id).select('*').maybeSingle();
+    if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
+    if (!data) return res.status(404).json({ error: 'Announcement not found' });
+    void logAdminAction(req, active ? 'announcement.show' : 'announcement.hide', { type: 'announcement', id: data.id, label: data.title });
+    res.json(toAnnouncement(data));
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PATCH /api/admin/announcements/:id');
+  }
+});
+
+router.delete('/announcements/:id', async (req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin.from('announcements').delete().eq('id', req.params.id).select('id, title').maybeSingle();
+    if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
+    if (!data) return res.status(404).json({ error: 'Announcement not found' });
+    void logAdminAction(req, 'announcement.delete', { type: 'announcement', id: data.id, label: data.title });
+    res.json({ ok: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'DELETE /api/admin/announcements/:id');
   }
 });
 

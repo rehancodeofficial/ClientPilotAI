@@ -8,6 +8,8 @@ export interface PlanStatus {
   accountType: 'freelancer' | 'agency'
   seats: { limit: number | null; used: number }
   businesses: { limit: number | null; used: number; remaining: number | null; resetsAt: string }
+  /** Missing on an older server. */
+  renewal?: { expiresAt: string | null; daysLeft: number | null; expiredFrom: PlanStatus['plan'] | null }
   features: {
     aiWriting: boolean; team: boolean
     // Missing on an older server: treated as available (the server still enforces).

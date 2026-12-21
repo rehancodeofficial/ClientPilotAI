@@ -6,6 +6,10 @@ import { useAppStore } from '@/store/useAppStore'
 import { cn, formatDate } from '@/lib/utils'
 import { AdminOverview } from '@/components/admin/AdminOverview'
 import { AdminUsage, type UsageData, type UsageFilter } from '@/components/admin/AdminUsage'
+import { AdminBilling } from '@/components/admin/AdminBilling'
+import { AdminAudit } from '@/components/admin/AdminAudit'
+import { AdminAnnouncements } from '@/components/admin/AdminAnnouncements'
+import { apiFetch } from '@/api/client'
 
 // ── Types (shapes of /api/admin/*) ───────────────────────────
 interface Overview {
@@ -20,20 +24,27 @@ interface AdminUser {
   role: string
   createdAt: string
   lastSignInAt?: string
+  banned?: boolean
+  banReason?: string | null
   workspace: {
     id: string
     name: string
     plan?: string
+    expiresAt?: string | null
+    isOwner?: boolean
     totalLeads: number
     totalOutreachSent: number
     leadsByStage: { discovery: number; qualified: number; contacted: number; client: number }
   } | null
 }
-type Tab = 'overview' | 'users' | 'usage'
+type Tab = 'overview' | 'users' | 'usage' | 'billing' | 'audit' | 'announcements'
 const TITLES: Record<Tab, [string, string]> = {
   overview: ['Platform overview', 'Accounts, plans and activity across every workspace.'],
   users: ['Users & plans', 'Every account: change a plan or administrator rights.'],
   usage: ['Plan usage', 'How much of its plan each workspace uses this month, and who is near a limit.'],
+  billing: ['Billing', 'Renewal requests, paid workspaces and their end dates, payments and payment details.'],
+  audit: ['Audit log', 'Every change an administrator made, and who made it.'],
+  announcements: ['Announcements', 'Messages shown at the top of every user’s app.'],
 }
 const PLANS = ['free', 'starter', 'agency', 'pro', 'enterprise'] as const
 const PLAN_LABEL: Record<string, string> = { free: 'Freelancer', starter: 'Freelancer Pro', agency: 'Agency', pro: 'Agency Pro', enterprise: 'Enterprise' }
@@ -47,6 +58,7 @@ const PILL: Record<string, string> = {
   sent: 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)',
   accepted: 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)',
   failed: 'bg-red-500/10 text-red-700 dark:text-red-300',
+  suspended: 'bg-red-500/10 text-red-700 dark:text-red-300',
   rejected: 'bg-red-500/10 text-red-700 dark:text-red-300',
   submitted: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
   reviewed: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
@@ -70,7 +82,7 @@ export function AdminDashboardPage() {
   const currentEmail = useAppStore((s) => s.userEmail)
   const { section } = useParams()
   const navigate = useNavigate()
-  const tab: Tab = (['users', 'usage'] as const).find((t) => t === section) ?? 'overview'
+  const tab: Tab = (['users', 'usage', 'billing', 'audit', 'announcements'] as const).find((t) => t === section) ?? 'overview'
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -81,7 +93,7 @@ export function AdminDashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [openUser, setOpenUser] = useState<string | null>(null)
-  const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'user'>('all')
+  const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'user' | 'suspended'>('all')
   const [usageFilter, setUsageFilter] = useState<UsageFilter>('all')
   const [usage, setUsage] = useState<UsageData | null>(null)
 
@@ -134,6 +146,48 @@ export function AdminDashboardPage() {
     }
   }
 
+  const toggleBan = async (u: AdminUser) => {
+    let reason = ''
+    if (!u.banned) {
+      const r = prompt(`Suspend ${u.email}? They are signed out at once and cannot sign in until you lift it.\n\nReason (shown to them):`, '')
+      if (r === null) return
+      reason = r.trim()
+    } else if (!confirm(`Lift the suspension on ${u.email}?`)) return
+    setBusyId(u.id)
+    setNotice(null)
+    try {
+      await apiFetch(`/admin/users/${u.id}/${u.banned ? 'unban' : 'ban'}`, { method: 'POST', body: JSON.stringify({ reason }) })
+      setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, banned: !u.banned, banReason: u.banned ? null : reason || null } : x)))
+      setNotice({ ok: true, text: u.banned ? `${u.email} can sign in again.` : `${u.email} is suspended.` })
+    } catch (err: unknown) {
+      setNotice({ ok: false, text: err instanceof Error ? err.message : 'That did not work.' })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const deleteUser = async (u: AdminUser) => {
+    const owns = u.workspace?.isOwner
+    const typed = prompt(
+      `Delete ${u.email} permanently?${owns ? `\n\nThis also deletes their workspace “${u.workspace!.name}” with all its businesses, emails and proposals.` : ''}\n\nThis cannot be undone. Type the email to confirm:`,
+      '',
+    )
+    if (typed === null) return
+    if (typed.trim().toLowerCase() !== (u.email || '').toLowerCase()) { setNotice({ ok: false, text: 'The email did not match, so nothing was deleted.' }); return }
+    setBusyId(u.id)
+    setNotice(null)
+    try {
+      await apiFetch(`/admin/users/${u.id}`, { method: 'DELETE', body: JSON.stringify({ confirmEmail: typed.trim() }) })
+      setUsers((list) => list.filter((x) => x.id !== u.id))
+      setNotice({ ok: true, text: `${u.email} was deleted.` })
+      void loadCore()
+    } catch (err: unknown) {
+      setNotice({ ok: false, text: err instanceof Error ? err.message : 'The account could not be deleted.' })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const changeWorkspacePlan = async (busyKey: string, workspaceId: string, name: string, plan: string) => {
     setBusyId(busyKey)
     setNotice(null)
@@ -155,7 +209,7 @@ export function AdminDashboardPage() {
 
   const visibleUsers = useMemo(
     () => users
-      .filter((u) => roleFilter === 'all' || (u.role || 'user') === roleFilter)
+      .filter((u) => roleFilter === 'all' || (roleFilter === 'suspended' ? !!u.banned : (u.role || 'user') === roleFilter))
       .filter((u) => has(u.email, u.fullName, u.workspace?.name))
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,18 +243,18 @@ export function AdminDashboardPage() {
       )}
 
       {/* Search + filters (lists only) */}
-      {tab !== 'overview' && (
+      {tab !== 'overview' && tab !== 'announcements' && (
         <div className="space-y-3">
           <Input
-            placeholder={tab === 'users' ? 'Search name, email or workspace' : 'Search workspace, owner or plan'}
+            placeholder={tab === 'users' ? 'Search name, email or workspace' : tab === 'audit' ? 'Search action, account or admin' : tab === 'billing' ? 'Search workspace, email or reference' : 'Search workspace, owner or plan'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-11 sm:h-10 text-sm sm:max-w-sm"
           />
           <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none]">
-            {tab === 'users' && (['all', 'admin', 'user'] as const).map((r) => (
+            {tab === 'users' && (['all', 'admin', 'user', 'suspended'] as const).map((r) => (
               <button key={r} onClick={() => setRoleFilter(r)} className={chip(roleFilter === r)}>
-                {r === 'all' ? 'Everyone' : r === 'admin' ? 'Administrators' : 'Users'}
+                {r === 'all' ? 'Everyone' : r === 'admin' ? 'Administrators' : r === 'user' ? 'Users' : `Suspended (${users.filter((x) => x.banned).length})`}
               </button>
             ))}
             {tab === 'usage' && ([['all', 'All workspaces'], ['attention', 'Near a limit'], ['over', 'Over a limit'], ['idle', 'Idle 14+ days']] as const).map(([v, l]) => (
@@ -242,6 +296,7 @@ export function AdminDashboardPage() {
                         <span className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-(--text-primary) truncate">{u.fullName}</span>
                           {u.role === 'admin' && <Pill value="admin" />}
+                          {u.banned && <Pill value="suspended" />}
                           {isMe && <span className="text-[11px] text-(--text-muted)">you</span>}
                         </span>
                         <span className="block text-xs text-(--text-muted) truncate">{u.email}</span>
@@ -260,9 +315,19 @@ export function AdminDashboardPage() {
                           {PLANS.map((p) => <option key={p} value={p}>{PLAN_LABEL[p]}</option>)}
                         </select>
                       )}
-                      {!isMe && (
+                      {!isMe && !u.banned && (
                         <Button size="sm" variant="outline" disabled={busyId === u.id} onClick={() => changeRole(u, u.role === 'admin' ? 'user' : 'admin')} className="h-8 text-xs">
                           {u.role === 'admin' ? 'Remove admin' : 'Make admin'}
+                        </Button>
+                      )}
+                      {!isMe && u.role !== 'admin' && (
+                        <Button size="sm" variant="outline" disabled={busyId === u.id} onClick={() => toggleBan(u)} className={cn('h-8 text-xs', !u.banned && 'text-amber-700 dark:text-amber-300')}>
+                          {u.banned ? 'Lift suspension' : 'Suspend'}
+                        </Button>
+                      )}
+                      {!isMe && u.role !== 'admin' && (
+                        <Button size="sm" variant="outline" disabled={busyId === u.id} onClick={() => deleteUser(u)} className="h-8 text-xs text-red-700 dark:text-red-300">
+                          Delete
                         </Button>
                       )}
                     </div>
@@ -270,6 +335,8 @@ export function AdminDashboardPage() {
                   {open && (
                     <div className="border-t border-(--border-subtle) px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                       <div><p className="text-(--text-muted)">Workspace</p><p className="text-(--text-primary)">{ws?.name ?? '—'}</p></div>
+                      <div><p className="text-(--text-muted)">Plan ends</p><p className="text-(--text-primary)">{ws?.plan && ws.plan !== 'free' ? (ws.expiresAt ? formatDate(ws.expiresAt) : 'No end date') : '—'}</p></div>
+                      {u.banned && <div className="col-span-2"><p className="text-(--text-muted)">Suspended</p><p className="text-(--text-primary)">{u.banReason || 'No reason given'}</p></div>}
                       <div><p className="text-(--text-muted)">Joined</p><p className="text-(--text-primary)">{formatDate(u.createdAt)}</p></div>
                       <div><p className="text-(--text-muted)">Last sign-in</p><p className="text-(--text-primary)">{u.lastSignInAt ? formatDate(u.lastSignInAt) : 'Never (Supabase)'}</p></div>
                       <div><p className="text-(--text-muted)">Pipeline</p><p className="text-(--text-primary) tabular-nums">
@@ -294,6 +361,15 @@ export function AdminDashboardPage() {
           <AdminUsage data={usage} search={search} filter={usageFilter} busyId={busyId} onChangePlan={(id, name, plan) => changeWorkspacePlan(id, id, name, plan)} />
         )
       )}
+      {tab === 'billing' && (
+        <AdminBilling
+          search={search}
+          workspaces={[...new Map(users.filter((u) => u.workspace).map((u) => [u.workspace!.id, { id: u.workspace!.id, name: u.workspace!.name }])).values()]}
+          onNotice={setNotice}
+        />
+      )}
+      {tab === 'audit' && <AdminAudit search={search} />}
+      {tab === 'announcements' && <AdminAnnouncements onNotice={setNotice} />}
     </div>
   )
 }

@@ -29,6 +29,7 @@ import { LeadsPage } from '@/pages/LeadsPage'
 import { MessagesPage } from '@/pages/MessagesPage'
 import { ProposalsPage } from '@/pages/ProposalsPage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { BillingPage } from '@/pages/BillingPage'
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { FeaturesPage } from '@/pages/FeaturesPage'
@@ -131,6 +132,7 @@ function App() {
             <Route path="/app/evaluation" element={<Navigate to="/app" replace />} />
             <Route path="/app/admin" element={<Navigate to="/admin" replace />} />
             <Route path="/app/settings" element={<SettingsPage />} />
+            <Route path="/app/billing" element={<BillingPage />} />
           </Route>
         </Route>
 

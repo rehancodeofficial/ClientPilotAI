@@ -52,6 +52,7 @@ export function navSections(isAdmin: boolean): NavSection[] {
       label: 'Account',
       items: [
         { to: '/app/settings', label: 'Workspace & team', icon: 'users' },
+        { to: '/app/billing', label: 'Billing', icon: 'card' },
         { to: '/app/profile', label: 'Profile', icon: 'user' },
       ],
     },

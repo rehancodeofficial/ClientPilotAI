@@ -81,3 +81,24 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
 };
 
 export const limitsFor = (plan: unknown): PlanLimits => PLAN_LIMITS[normalizePlan(plan)];
+
+// ── Prices (USD) ─────────────────────────────────────────────────────────
+// Same numbers as the pricing page. Annual is billed as 12 months at the
+// annual monthly rate. Freelancer is free and Enterprise is quoted, so
+// neither can be renewed through the app.
+export const RENEWABLE_PLANS = ['starter', 'agency', 'pro'] as const;
+export type RenewablePlan = (typeof RENEWABLE_PLANS)[number];
+export type BillingPeriod = 'monthly' | 'annual';
+
+export const PLAN_PRICES: Record<RenewablePlan, { monthly: number; annualPerMonth: number }> = {
+  starter: { monthly: 19, annualPerMonth: 16 },
+  agency: { monthly: 49, annualPerMonth: 41 },
+  pro: { monthly: 99, annualPerMonth: 83 },
+};
+
+export const isRenewablePlan = (value: unknown): value is RenewablePlan =>
+  typeof value === 'string' && (RENEWABLE_PLANS as readonly string[]).includes(value);
+
+/** What one period of a plan costs, in USD. */
+export const priceFor = (plan: RenewablePlan, period: BillingPeriod): number =>
+  period === 'monthly' ? PLAN_PRICES[plan].monthly : PLAN_PRICES[plan].annualPerMonth * 12;
