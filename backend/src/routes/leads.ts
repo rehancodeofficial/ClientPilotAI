@@ -265,7 +265,7 @@ router.post('/discover', async (req, res) => {
     }
     const osmBusinesses = osmResult.ok ? osmResult.r.businesses : [];
     const discovery = {
-      businesses: mergeBusinesses(osmBusinesses, googleResult.businesses, 150),
+      businesses: mergeBusinesses(osmBusinesses, googleResult.businesses, 400),
       center: { lat: geocodedLocation.lat, lng: geocodedLocation.lng },
       radiusMeters: osmResult.ok ? osmResult.r.radiusMeters : radiusMeters,
       categories: osmResult.ok ? osmResult.r.categories : searchCategories,
@@ -386,8 +386,18 @@ router.post('/discover', async (req, res) => {
           osm_type: business.osmType,
           osm_category: business.category,
           osm_business_type: business.type,
+          // The Google listing found with it, in the shape Analyse stores, so
+          // the business page shows it and Analyse does not pay to fetch it again.
+          ...(business.google ? { [GOOGLE_DATA_KEY]: business.google } : {}),
         }
       };
+      if (business.google) {
+        if (typeof business.google.rating === 'number') leadData.rating = business.google.rating;
+        if (typeof business.google.reviewCount === 'number') leadData.review_count = business.google.reviewCount;
+        if (business.google.website && websiteUrl === business.google.website) {
+          (leadData.raw_osm_tags as Record<string, unknown>)['clientpilot:website_source'] = 'google';
+        }
+      }
 
       // An email tagged in OSM is as good as one scraped later; a value the
       // user entered by hand outranks both.

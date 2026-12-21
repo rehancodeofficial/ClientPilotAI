@@ -2,21 +2,27 @@
  * Google Places (New) as a second source for Find businesses.
  *
  * OpenStreetMap is thin in many cities (most of Pakistan), so a search also asks
- * Google and merges what it finds. Only listing basics are requested
- * (name, location, address, type: the "Text Search Pro" SKU, 5,000 free calls a
- * month). Website and phone are not asked for here; Analyse fetches them later
- * through services/googlePlaces.ts.
+ * Google and merges what it finds, with the listing details (phone, website,
+ * rating, reviews, opening hours) in the same call.
  *
- * Cost is kept at zero: every call is counted in platform_settings and searching
- * stops at GOOGLE_DISCOVERY_MONTHLY_LIMIT (4,500 by default), after which Find
- * uses OpenStreetMap alone. Results are cached for six hours per search.
+ * Google returns at most 60 places per query, so the search area is split into
+ * smaller squares wherever Google has more to give, until the per-search call
+ * budget (GOOGLE_DISCOVERY_CALLS_PER_SEARCH, 12 by default) is spent.
+ *
+ * Billing: asking for phone/website makes each call a "Text Search Enterprise"
+ * call, 1,000 free a month, each returning up to 20 places. Every call is
+ * counted in platform_settings and searching stops at
+ * GOOGLE_DISCOVERY_MONTHLY_LIMIT (950 by default), after which Find uses
+ * OpenStreetMap alone. Results are cached for six hours per search.
  */
 import axios from 'axios';
 import { supabaseAdmin } from '../lib/supabase';
 import type { NormalizedBusiness } from './osm';
 
 const API_KEY = process.env.GOOGLE_PLACES_API_KEY || '';
-const MONTHLY_LIMIT = Number(process.env.GOOGLE_DISCOVERY_MONTHLY_LIMIT || 4500);
+const MONTHLY_LIMIT = Number(process.env.GOOGLE_DISCOVERY_MONTHLY_LIMIT || 950);
+/** Most calls one search may make, across its terms, squares and pages. */
+const CALLS_PER_SEARCH = Math.max(1, Number(process.env.GOOGLE_DISCOVERY_CALLS_PER_SEARCH || 12));
 const SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 const FIELDS = [
   'places.id',
@@ -28,15 +34,38 @@ const FIELDS = [
   'places.types',
   'places.businessStatus',
   'places.googleMapsUri',
+  'places.websiteUri',
+  'places.nationalPhoneNumber',
+  'places.internationalPhoneNumber',
+  'places.rating',
+  'places.userRatingCount',
+  'places.regularOpeningHours.weekdayDescriptions',
   'nextPageToken',
 ].join(',');
-/** Most calls one search may make, across its terms and pages. */
-const CALLS_PER_SEARCH = 3;
 const COUNTER_KEY = 'google_discovery_calls';
 const CACHE_TTL_MS = 6 * 3600 * 1000;
 
 export const GOOGLE_ID_PREFIX = 'google:';
 export const GOOGLE_PLACE_ID_KEY = 'clientpilot:google_place_id';
+
+/** The Google listing kept on a lead (shape matches googlePlaces.GooglePlaceData). */
+export interface GoogleListing {
+  placeId: string;
+  name: string;
+  mapsUrl?: string;
+  website?: string;
+  phone?: string;
+  internationalPhone?: string;
+  hours?: string[];
+  rating?: number;
+  reviewCount?: number;
+  businessStatus?: string;
+  distanceMeters: number;
+  checkedAt: string;
+}
+
+/** A found business, with its Google listing when Google supplied it. */
+export type FoundBusiness = NormalizedBusiness & { google?: GoogleListing };
 
 export const googleDiscoveryEnabled = () => API_KEY.length > 0 && MONTHLY_LIMIT > 0;
 
@@ -94,6 +123,12 @@ type GooglePlace = {
   types?: string[];
   businessStatus?: string;
   googleMapsUri?: string;
+  websiteUri?: string;
+  nationalPhoneNumber?: string;
+  internationalPhoneNumber?: string;
+  rating?: number;
+  userRatingCount?: number;
+  regularOpeningHours?: { weekdayDescriptions?: string[] };
 };
 
 const month = () => new Date().toISOString().slice(0, 7);
@@ -116,9 +151,9 @@ async function countCalls(n: number): Promise<void> {
   if (error) console.warn('[GoogleDiscovery] could not store the call counter:', error.message);
 }
 
-const cache = new Map<string, { at: number; businesses: NormalizedBusiness[] }>();
+const cache = new Map<string, { at: number; businesses: FoundBusiness[] }>();
 
-function toBusiness(p: GooglePlace): NormalizedBusiness | null {
+function toBusiness(p: GooglePlace): FoundBusiness | null {
   const name = p.displayName?.text?.trim();
   if (!p.id || !name || !p.location) return null;
   if (p.businessStatus && p.businessStatus !== 'OPERATIONAL') return null;
@@ -137,6 +172,22 @@ function toBusiness(p: GooglePlace): NormalizedBusiness | null {
     longitude: p.location.longitude,
     address,
     city,
+    phone: p.nationalPhoneNumber || p.internationalPhoneNumber,
+    website: p.websiteUri,
+    google: {
+      placeId: p.id,
+      name,
+      mapsUrl: p.googleMapsUri,
+      website: p.websiteUri,
+      phone: p.nationalPhoneNumber,
+      internationalPhone: p.internationalPhoneNumber,
+      hours: p.regularOpeningHours?.weekdayDescriptions,
+      rating: p.rating,
+      reviewCount: p.userRatingCount,
+      businessStatus: p.businessStatus,
+      distanceMeters: 0,
+      checkedAt: new Date().toISOString(),
+    },
     rawTags: {
       name,
       [GOOGLE_PLACE_ID_KEY]: p.id,
@@ -157,16 +208,15 @@ export async function searchGoogleBusinesses(params: {
   radiusMeters: number;
   categories?: string[];
   nameQuery?: string;
-}): Promise<{ businesses: NormalizedBusiness[]; calls: number; note?: string }> {
+}): Promise<{ businesses: FoundBusiness[]; calls: number; note?: string }> {
   if (!googleDiscoveryEnabled()) return { businesses: [], calls: 0, note: 'disabled' };
 
   const radius = Math.min(Math.max(params.radiusMeters, 100), 50_000);
   const terms = params.nameQuery
     ? [params.nameQuery]
-    : (params.categories?.length ? params.categories.map((c) => SEARCH_TERMS[c] || c.replace(/_/g, ' ')) : ALL_TYPES_TERMS).slice(0, CALLS_PER_SEARCH);
-  const pagesPerTerm = params.nameQuery ? 1 : Math.max(1, Math.floor(CALLS_PER_SEARCH / terms.length));
+    : (params.categories?.length ? params.categories.map((c) => SEARCH_TERMS[c] || c.replace(/_/g, ' ')) : ALL_TYPES_TERMS).slice(0, 3);
 
-  const key = JSON.stringify([params.lat.toFixed(3), params.lng.toFixed(3), radius, terms]);
+  const key = JSON.stringify([params.lat.toFixed(3), params.lng.toFixed(3), radius, terms, CALLS_PER_SEARCH]);
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return { businesses: hit.businesses, calls: 0, note: 'cached' };
 
@@ -177,45 +227,66 @@ export async function searchGoogleBusinesses(params: {
     return { businesses: [], calls: 0, note: String(err) };
   }
 
-  // Google's area must be a rectangle to keep results inside the radius.
-  const dLat = radius / 111_000;
-  const dLng = radius / (111_000 * Math.max(0.1, Math.cos((params.lat * Math.PI) / 180)));
-  const area = params.nameQuery
-    ? { locationBias: { circle: { center: { latitude: params.lat, longitude: params.lng }, radius: Math.min(radius, 50_000) } } }
-    : {
-        locationRestriction: {
-          rectangle: {
-            low: { latitude: params.lat - dLat, longitude: params.lng - dLng },
-            high: { latitude: params.lat + dLat, longitude: params.lng + dLng },
-          },
-        },
-      };
-
-  const byId = new Map<string, NormalizedBusiness>();
+  const byId = new Map<string, FoundBusiness>();
   let calls = 0;
   let note: string | undefined;
+  const allowance = () => Math.min(CALLS_PER_SEARCH - calls, MONTHLY_LIMIT - used - calls);
+
+  const post = async (body: Record<string, unknown>) => {
+    calls++;
+    const res = await axios.post<{ places?: GooglePlace[]; nextPageToken?: string }>(
+      SEARCH_URL,
+      { languageCode: 'en', pageSize: 20, ...body },
+      { headers: { 'X-Goog-Api-Key': API_KEY, 'X-Goog-FieldMask': FIELDS }, timeout: 12_000 },
+    );
+    for (const p of res.data.places || []) {
+      const b = toBusiness(p);
+      if (b) byId.set(b.osmId, b);
+    }
+    return res.data.nextPageToken;
+  };
+
   try {
-    for (const term of terms) {
-      let pageToken: string | undefined;
-      for (let page = 0; page < pagesPerTerm; page++) {
-        if (used + calls >= MONTHLY_LIMIT) {
-          note = `monthly Google search allowance (${MONTHLY_LIMIT}) used up`;
-          break;
+    if (params.nameQuery) {
+      if (allowance() > 0) {
+        await post({
+          textQuery: params.nameQuery,
+          locationBias: { circle: { center: { latitude: params.lat, longitude: params.lng }, radius: Math.min(radius, 50_000) } },
+        });
+      } else note = `monthly Google search allowance (${MONTHLY_LIMIT}) used up`;
+    } else {
+      // Squares to search, as [south, west, north, east]. Starts with the whole
+      // area; a square where Google has more than one page splits into four.
+      const dLat = radius / 111_000;
+      const dLng = radius / (111_000 * Math.max(0.1, Math.cos((params.lat * Math.PI) / 180)));
+      const perTerm = Math.max(1, Math.floor(CALLS_PER_SEARCH / terms.length));
+      for (const term of terms) {
+        const termStart = calls;
+        const queue: Array<[number, number, number, number]> = [
+          [params.lat - dLat, params.lng - dLng, params.lat + dLat, params.lng + dLng],
+        ];
+        while (queue.length && calls - termStart < perTerm) {
+          if (allowance() <= 0) { note = `monthly Google search allowance (${MONTHLY_LIMIT}) used up`; break; }
+          const [s, w, n, e] = queue.shift()!;
+          const rect = { locationRestriction: { rectangle: { low: { latitude: s, longitude: w }, high: { latitude: n, longitude: e } } } };
+          let token = await post({ textQuery: term, ...rect });
+          if (!token) continue;
+          // Google has more here. A big square is split (better spread than
+          // paging, which only goes 60 deep); a small one is paged instead.
+          const sideMetres = (n - s) * 111_000;
+          const left = perTerm - (calls - termStart);
+          if (sideMetres > 1200 && left >= 4) {
+            const mLat = (s + n) / 2;
+            const mLng = (w + e) / 2;
+            queue.push([s, w, mLat, mLng], [s, mLng, mLat, e], [mLat, w, n, mLng], [mLat, mLng, n, e]);
+            continue;
+          }
+          for (let page = 1; page < 3 && token && calls - termStart < perTerm && allowance() > 0; page++) {
+            token = await post({ textQuery: term, ...rect, pageToken: token });
+          }
         }
-        const res = await axios.post<{ places?: GooglePlace[]; nextPageToken?: string }>(
-          SEARCH_URL,
-          { textQuery: term, languageCode: 'en', pageSize: 20, ...area, ...(pageToken ? { pageToken } : {}) },
-          { headers: { 'X-Goog-Api-Key': API_KEY, 'X-Goog-FieldMask': FIELDS }, timeout: 12_000 },
-        );
-        calls++;
-        for (const p of res.data.places || []) {
-          const b = toBusiness(p);
-          if (b) byId.set(b.osmId, b);
-        }
-        pageToken = res.data.nextPageToken;
-        if (!pageToken) break;
+        if (note) break;
       }
-      if (note) break;
     }
   } catch (err) {
     const message = axios.isAxiosError(err)
@@ -223,8 +294,6 @@ export async function searchGoogleBusinesses(params: {
       : String(err);
     note = message;
     console.warn('[GoogleDiscovery] search failed:', message);
-    // A failed request may still be billed; count it.
-    calls++;
   }
 
   if (calls > 0) await countCalls(calls);
@@ -257,13 +326,17 @@ export function isSamePlace(a: NormalizedBusiness, b: NormalizedBusiness): boole
  * An OSM business that Google also lists keeps the Google place id, so Analyse
  * can skip its own search.
  */
-export function mergeBusinesses(osm: NormalizedBusiness[], google: NormalizedBusiness[], limit: number): NormalizedBusiness[] {
-  const out = [...osm];
-  const extra: NormalizedBusiness[] = [];
+export function mergeBusinesses(osm: NormalizedBusiness[], google: FoundBusiness[], limit: number): FoundBusiness[] {
+  const out: FoundBusiness[] = [...osm];
+  const extra: FoundBusiness[] = [];
   for (const g of google) {
-    const twin = osm.find((o) => isSamePlace(o, g));
+    const twin = out.find((o) => !o.osmId.startsWith(GOOGLE_ID_PREFIX) && isSamePlace(o, g));
     if (twin) {
+      // Same place in both: keep the OSM row, fill its gaps from Google.
       twin.rawTags = { ...twin.rawTags, [GOOGLE_PLACE_ID_KEY]: g.rawTags[GOOGLE_PLACE_ID_KEY] };
+      twin.phone = twin.phone || g.phone;
+      twin.website = twin.website || g.website;
+      twin.google = g.google;
       continue;
     }
     extra.push(g);
