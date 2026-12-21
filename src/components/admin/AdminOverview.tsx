@@ -27,7 +27,7 @@ const PLAN_ORDER = ['free', 'starter', 'agency', 'pro', 'enterprise'] as const
 const PLAN_LABEL: Record<string, string> = { free: 'Freelancer', starter: 'Freelancer Pro', agency: 'Agency', pro: 'Agency Pro', enterprise: 'Enterprise' }
 /** Monthly list prices from the pricing page; Enterprise is custom, so it is left out. */
 const PLAN_PRICE: Record<string, number> = { free: 0, starter: 19, agency: 49, pro: 99, enterprise: 0 }
-const PLAN_COLOR: Record<string, string> = { free: '#94A3B8', starter: '#22C55E', agency: '#8B5CF6', pro: '#F59E0B', enterprise: '#0EA5E9' }
+const PLAN_COLOR: Record<string, string> = { free: '#A3B3AA', starter: '#6CC24A', agency: '#2F8F4E', pro: '#F2A93B', enterprise: '#3B82C4' }
 
 const DAY = 86_400_000
 const fmt = (n: number) => n.toLocaleString()
@@ -40,10 +40,9 @@ function greeting() {
 function Kpi({ icon, label, value, sub, tone }: { icon: IconName; label: string; value: string; sub?: string; tone: string }) {
   return (
     <div className="group relative overflow-hidden rounded-lg border border-(--border-subtle) bg-(--surface) p-4 transition-shadow hover:shadow-md">
-      <div className={cn('absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-15 blur-xl transition-opacity group-hover:opacity-25', tone)} />
-      <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-(--text-muted)">{label}</p>
-        <span className={cn('flex h-8 w-8 items-center justify-center rounded-md text-white', tone)}><Icon name={icon} size={16} /></span>
+        <span className={cn('flex h-8 w-8 items-center justify-center rounded-md', tone)}><Icon name={icon} size={16} /></span>
       </div>
       <p className="mt-2 text-2xl font-semibold tabular-nums text-(--text-primary)">{value}</p>
       {sub && <p className="mt-0.5 text-[11px] text-(--text-muted)">{sub}</p>}
@@ -89,7 +88,7 @@ function SignupChart({ users }: { users: OverviewUser[] }) {
         {days.map((d) => (
           <div key={d.t} className="group relative flex-1">
             <div
-              className={cn('w-full rounded-t-sm transition-colors', d.n ? 'bg-gradient-to-t from-violet-600 to-fuchsia-400 group-hover:from-violet-500' : 'bg-(--surface-raised)')}
+              className={cn('w-full rounded-t-sm transition-colors', d.n ? 'bg-(--primary) group-hover:bg-(--primary-deep)' : 'bg-(--surface-raised)')}
               style={{ height: `${d.n ? Math.max(8, (d.n / max) * 128) : 4}px` }}
             />
             <span className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-white opacity-0 group-hover:opacity-100">
@@ -171,8 +170,8 @@ export function AdminOverview({ overview, system, users, onOpenUsers }: {
   const funnelRows: [string, number, string][] = [
     ['In discovery', funnel.discovery, 'from-sky-500 to-cyan-400'],
     ['Qualified', funnel.qualified, 'from-amber-500 to-yellow-400'],
-    ['Contacted', funnel.contacted, 'from-violet-600 to-fuchsia-400'],
-    ['Won clients', funnel.client, 'from-emerald-600 to-green-400'],
+    ['Contacted', funnel.contacted, 'from-violet-500 to-violet-400'],
+    ['Won clients', funnel.client, 'from-(--primary-deep) to-(--primary)'],
   ]
   const funnelMax = Math.max(1, ...funnelRows.map((r) => r[1]))
   const top = [...workspaces].sort((a, b) => b.totalLeads - a.totalLeads).slice(0, 5)
@@ -188,25 +187,24 @@ export function AdminOverview({ overview, system, users, onOpenUsers }: {
   return (
     <div className="space-y-5">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-lg bg-slate-950 p-5 sm:p-6 text-white">
-        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-violet-600/40 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-fuchsia-500/20 blur-3xl" />
+      <section className="relative overflow-hidden rounded-lg border border-(--border-subtle) bg-(--surface) p-5 sm:p-6">
+        <div aria-hidden className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-(--primary)/15 blur-3xl" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-sm text-violet-200">{greeting()}</p>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight">Platform at a glance</h2>
+            <p className="text-sm text-(--text-muted)">{greeting()}</p>
+            <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-(--text-primary)">Platform at a glance</h2>
             <span className={cn('mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium',
-              !system ? 'bg-white/10 text-slate-300' : allOk ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300')}>
-              <span className={cn('h-2 w-2 rounded-full', !system ? 'bg-slate-400' : allOk ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400')} />
+              !system ? 'bg-(--surface-raised) text-(--text-muted)' : allOk ? 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300')}>
+              <span className={cn('h-2 w-2 rounded-full', !system ? 'bg-(--text-muted)' : allOk ? 'bg-(--primary) animate-pulse' : 'bg-amber-500')} />
               {!system ? 'Checking systems…' : allOk ? 'All systems operational' : 'Some systems need attention'}
-              {system && <span className="text-white/50">· {system.environment}</span>}
+              {system && <span className="opacity-60">· {system.environment}</span>}
             </span>
           </div>
           <dl className="grid grid-cols-3 gap-6 sm:gap-10">
             {([['Accounts', stats?.totalUsers], ['Businesses', stats?.totalLeads], ['Emails sent', funnel.sent]] as const).map(([l, v]) => (
               <div key={l}>
-                <dt className="text-[11px] uppercase tracking-wide text-slate-400">{l}</dt>
-                <dd className="mt-1 text-2xl sm:text-3xl font-semibold tabular-nums">{v === undefined ? '—' : fmt(v)}</dd>
+                <dt className="text-[11px] uppercase tracking-wide text-(--text-muted)">{l}</dt>
+                <dd className="mt-1 text-2xl sm:text-3xl font-semibold tabular-nums text-(--text-primary)">{v === undefined ? '—' : fmt(v)}</dd>
               </div>
             ))}
           </dl>
@@ -215,10 +213,10 @@ export function AdminOverview({ overview, system, users, onOpenUsers }: {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon="users" label="Accounts" value={stats ? fmt(stats.totalUsers) : '—'} sub={`${newThisWeek} new this week`} tone="bg-violet-600" />
-        <Kpi icon="briefcase" label="Paying workspaces" value={fmt(paying)} sub={`of ${fmt(stats?.totalWorkspaces ?? 0)} workspaces`} tone="bg-emerald-600" />
-        <Kpi icon="chart" label="Plan value / month" value={`$${fmt(listValue)}`} sub="at list price, Enterprise excluded" tone="bg-amber-500" />
-        <Kpi icon="map" label="Active this week" value={stats ? fmt(stats.activeWorkspaces7d) : '—'} sub={`${activePct}% of workspaces found businesses`} tone="bg-sky-600" />
+        <Kpi icon="users" label="Accounts" value={stats ? fmt(stats.totalUsers) : '—'} sub={`${newThisWeek} new this week`} tone="bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)" />
+        <Kpi icon="briefcase" label="Paying workspaces" value={fmt(paying)} sub={`of ${fmt(stats?.totalWorkspaces ?? 0)} workspaces`} tone="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" />
+        <Kpi icon="chart" label="Plan value / month" value={`$${fmt(listValue)}`} sub="at list price, Enterprise excluded" tone="bg-amber-500/10 text-amber-700 dark:text-amber-300" />
+        <Kpi icon="map" label="Active this week" value={stats ? fmt(stats.activeWorkspaces7d) : '—'} sub={`${activePct}% of workspaces found businesses`} tone="bg-sky-500/10 text-sky-700 dark:text-sky-300" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
@@ -244,11 +242,11 @@ export function AdminOverview({ overview, system, users, onOpenUsers }: {
           <ul className="space-y-2.5">
             {health.map(([label, ok, text, icon]) => (
               <li key={label} className="flex items-center gap-3 rounded-md border border-(--border-subtle) px-3 py-2.5">
-                <span className={cn('flex h-8 w-8 items-center justify-center rounded-md', ok === null ? 'bg-(--surface-raised) text-(--text-muted)' : ok ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-600')}>
+                <span className={cn('flex h-8 w-8 items-center justify-center rounded-md', ok === null ? 'bg-(--surface-raised) text-(--text-muted)' : ok ? 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)' : 'bg-amber-500/10 text-amber-600')}>
                   <Icon name={icon} size={15} />
                 </span>
                 <span className="flex-1 text-sm text-(--text-primary)">{label}</span>
-                <span className={cn('text-xs font-medium', ok === null ? 'text-(--text-muted)' : ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600')}>{text}</span>
+                <span className={cn('text-xs font-medium', ok === null ? 'text-(--text-muted)' : ok ? 'text-(--primary-deep) dark:text-(--primary)' : 'text-amber-600')}>{text}</span>
               </li>
             ))}
           </ul>
@@ -280,11 +278,11 @@ export function AdminOverview({ overview, system, users, onOpenUsers }: {
             </ol>
           )}
         </Card>
-        <Card title="Newest accounts" action={<button onClick={onOpenUsers} className="text-xs font-medium text-violet-600 dark:text-violet-300 hover:underline cursor-pointer">See all</button>}>
+        <Card title="Newest accounts" action={<button onClick={onOpenUsers} className="text-xs font-medium text-(--primary-deep) dark:text-(--primary) hover:underline cursor-pointer">See all</button>}>
           <ul className="divide-y divide-(--border-subtle)">
             {[...users].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 5).map((u) => (
               <li key={u.id} className="flex items-center gap-3 py-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xs font-semibold text-white">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-(--primary-soft) text-xs font-semibold text-(--primary-deep) dark:text-(--primary)">
                   {(u.fullName || u.email || '?').charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">

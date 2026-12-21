@@ -136,8 +136,12 @@ export function AccountMenu({ showName = false, showTheme = false }: { showName?
             </div>
           </div>
           <Item icon="dashboard" label="My dashboard" onClick={() => go(dashboard)} />
-          <Item icon="user" label="My profile" onClick={() => go('/app/profile')} />
-          <Item icon="users" label="Workspace & team" onClick={() => go('/app/settings')} />
+          {role !== 'admin' && (
+            <>
+              <Item icon="user" label="My profile" onClick={() => go('/app/profile')} />
+              <Item icon="users" label="Workspace & team" onClick={() => go('/app/settings')} />
+            </>
+          )}
           {showTheme && (
             <Item icon={isDark ? 'sun' : 'moon'} label={isDark ? 'Light mode' : 'Dark mode'} onClick={() => setTheme(isDark ? 'light' : 'dark')} />
           )}

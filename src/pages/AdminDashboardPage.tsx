@@ -61,7 +61,7 @@ const PILL: Record<string, string> = {
   submitted: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
   reviewed: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
   replied: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  admin: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  admin: 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)',
 }
 function Pill({ value }: { value: string }) {
   return (
