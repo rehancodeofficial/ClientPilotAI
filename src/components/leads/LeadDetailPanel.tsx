@@ -13,6 +13,7 @@ import { SolutionsList } from './SolutionsList'
 import { PlaceMap } from '@/components/maps/PlaceMap'
 import { SaveButton } from './SaveButton'
 import { fetchLead, setLeadWebsite } from '@/api/businesses'
+import { IndustrySolutions } from './IndustrySolutions'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -392,6 +393,8 @@ function OverviewTab({
           </div>
         )}
       </section>
+
+      <IndustrySolutions lead={lead} />
 
       {/* Next step */}
       {onNavigateTab && (
