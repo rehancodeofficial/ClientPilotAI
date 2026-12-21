@@ -4,6 +4,7 @@ import { Button, Input, Skeleton } from '@/components/ui'
 import { apiGet, apiPatch } from '@/api/client'
 import { useAppStore } from '@/store/useAppStore'
 import { cn, formatDate, getCategoryLabel } from '@/lib/utils'
+import { AdminOverview } from '@/components/admin/AdminOverview'
 
 // ── Types (shapes of /api/admin/*) ───────────────────────────
 interface Overview {
@@ -45,7 +46,7 @@ const TITLES: Record<Tab, [string, string]> = {
   proposals: ['Proposals', 'Proposals written in any workspace.'],
 }
 const PLANS = ['free', 'starter', 'agency', 'pro', 'enterprise'] as const
-const PLAN_LABEL: Record<string, string> = { free: 'Free', starter: 'Starter', agency: 'Agency', pro: 'Agency Pro', enterprise: 'Enterprise' }
+const PLAN_LABEL: Record<string, string> = { free: 'Freelancer', starter: 'Freelancer Pro', agency: 'Agency', pro: 'Agency Pro', enterprise: 'Enterprise' }
 
 const CHIP = 'shrink-0 whitespace-nowrap h-9 sm:h-8 px-3 rounded-full text-xs font-medium border transition-colors cursor-pointer'
 const chip = (on: boolean) => cn(CHIP, on
@@ -67,16 +68,6 @@ function Pill({ value }: { value: string }) {
     <span className={cn('inline-flex h-6 items-center px-2 rounded-full text-[11px] font-medium capitalize', PILL[value] ?? 'bg-(--surface-raised) text-(--text-secondary)')}>
       {value}
     </span>
-  )
-}
-
-function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
-  return (
-    <div className="rounded-lg border border-(--border-subtle) bg-(--surface) px-4 py-3">
-      <p className="text-xs text-(--text-muted)">{label}</p>
-      <p className="mt-0.5 text-2xl font-semibold tabular-nums text-(--text-primary)">{value}</p>
-      {hint && <p className="text-[11px] text-(--text-muted)">{hint}</p>}
-    </div>
   )
 }
 
@@ -222,7 +213,6 @@ export function AdminDashboardPage() {
     [proposals.rows, q, statusFilter]
   )
 
-  const stats = overview?.stats
   const listState = (rows: unknown[] | null, error: string | null) =>
     rows === null ? (
       <div className="space-y-2">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}</div>
@@ -290,77 +280,13 @@ export function AdminDashboardPage() {
       {/* ── Overview ── */}
       {tab === 'overview' && (
         loading && !overview ? (
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-20 rounded-lg" />)}</div>
-        ) : (
-          <div className="space-y-5">
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <Stat label="Accounts" value={stats?.totalUsers ?? '—'} />
-              <Stat label="Workspaces" value={stats?.totalWorkspaces ?? '—'} />
-              <Stat label="Active this week" value={stats?.activeWorkspaces7d ?? '—'} hint="found businesses in 7 days" />
-              <Stat label="Businesses" value={stats?.totalLeads ?? '—'} />
-              <Stat label="Proposals" value={stats?.totalProposals ?? '—'} />
-            </div>
-
-            <div className="grid gap-4 lg:grid-cols-2">
-              <section className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
-                <h3 className="text-sm font-semibold text-(--text-primary)">Plans</h3>
-                <div className="mt-3 space-y-2">
-                  {PLANS.map((p) => {
-                    const n = overview?.planDistribution?.[p] ?? 0
-                    const total = Math.max(1, stats?.totalWorkspaces ?? 1)
-                    return (
-                      <div key={p} className="flex items-center gap-3">
-                        <span className="w-24 text-xs text-(--text-secondary)">{PLAN_LABEL[p]}</span>
-                        <div className="flex-1 h-2 rounded-full bg-(--surface-raised) overflow-hidden">
-                          <div className="h-full rounded-full bg-(--primary)" style={{ width: `${(n / total) * 100}%` }} />
-                        </div>
-                        <span className="w-8 text-right text-xs tabular-nums text-(--text-primary)">{n}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </section>
-
-              <section className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
-                <h3 className="text-sm font-semibold text-(--text-primary)">System</h3>
-                <dl className="mt-3 divide-y divide-(--border-subtle) text-sm">
-                  {([
-                    ['Database', system ? (system.database === 'connected' ? 'Connected' : 'Unreachable') : '—', system?.database === 'connected'],
-                    ['AI writing', system ? (system.aiConfigured ? 'Configured' : 'No API key') : '—', !!system?.aiConfigured],
-                    ['Email sending', system ? (system.emailConfigured ? 'Ready' : 'Not set up') : '—', !!system?.emailConfigured],
-                    ['Environment', system?.environment ?? '—', true],
-                  ] as const).map(([label, value, ok]) => (
-                    <div key={label} className="flex items-center justify-between py-2">
-                      <dt className="text-(--text-secondary)">{label}</dt>
-                      <dd className="flex items-center gap-2 text-(--text-primary)">
-                        <span className={cn('h-2 w-2 rounded-full', ok ? 'bg-(--primary)' : 'bg-amber-500')} />
-                        {value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            </div>
-
-            <section className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-(--text-primary)">Newest accounts</h3>
-                <button onClick={() => switchTab('users')} className="text-xs font-medium text-(--primary-deep) dark:text-(--primary) cursor-pointer">See all</button>
-              </div>
-              <ul className="mt-2 divide-y divide-(--border-subtle)">
-                {[...users].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 6).map((u) => (
-                  <li key={u.id} className="flex items-center justify-between gap-3 py-2">
-                    <div className="min-w-0">
-                      <p className="text-sm text-(--text-primary) truncate">{u.fullName}</p>
-                      <p className="text-xs text-(--text-muted) truncate">{u.email}</p>
-                    </div>
-                    <span className="text-xs text-(--text-muted) tabular-nums shrink-0">{formatDate(u.createdAt)}</span>
-                  </li>
-                ))}
-                {users.length === 0 && <li className="py-3 text-sm text-(--text-muted)">No accounts yet.</li>}
-              </ul>
-            </section>
+          <div className="space-y-4">
+            <Skeleton className="h-36 w-full rounded-lg" />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 rounded-lg" />)}</div>
+            <div className="grid gap-4 lg:grid-cols-5"><Skeleton className="h-60 rounded-lg lg:col-span-3" /><Skeleton className="h-60 rounded-lg lg:col-span-2" /></div>
           </div>
+        ) : (
+          <AdminOverview overview={overview} system={system} users={users} onOpenUsers={() => switchTab('users')} />
         )
       )}
 
