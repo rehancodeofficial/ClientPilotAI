@@ -345,6 +345,11 @@ export interface DigitalSolution {
 }
 
 export interface DigitalAudit {
+  /**
+   * True when this came from the summary lead list, which leaves out `auditData` and
+   * `evidence`; the detail panel loads the full row from GET /api/leads/:id.
+   */
+  summaryOnly?: boolean;
   id?: string;
   leadId: string;
   workspaceId: string;

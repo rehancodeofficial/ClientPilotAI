@@ -37,9 +37,33 @@ const DiscoverSchema = z.object({
 
 
 // GET /api/leads
+//
+// Query options (all optional; with none, every lead comes back in full, as before):
+//   ids=<uuid>,<uuid>   only these leads (at most 100), e.g. the ones Find is watching
+//   view=summary        leave out the website report (`audit_data`, `evidence`), which is
+//                       several KB per lead; the detail panel loads it from GET /:id
+//   page=<n>&size=<n>   one page (size 1-500); the total is sent in X-Total-Count
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FULL_LIST_SELECT = `
+  *,
+  lead_scores (*),
+  outreach_messages (*),
+  business_audits (*),
+  opportunity_analysis (*)
+`;
+const SUMMARY_LIST_SELECT = `
+  *,
+  lead_scores (*),
+  outreach_messages (*),
+  business_audits (id, lead_id, workspace_id, website_exists, https_enabled, mobile_indicator,
+    booking_detected, ordering_detected, contact_form_detected, social_presence_detected,
+    digital_maturity_level, audit_score, created_at, updated_at),
+  opportunity_analysis (*)
+`;
+
 router.get('/', async (req, res) => {
   const user = req.user!;
-  
+
   try {
     const { data: profile } = await supabaseAdmin
       .from('profiles')
@@ -49,36 +73,55 @@ router.get('/', async (req, res) => {
 
     if (!profile?.workspace_id) return res.status(403).json({ error: 'No workspace found' });
 
-    const { data: leads, error } = await supabaseAdmin
-      .from('leads')
-      .select(`
-        *,
-        lead_scores (*),
-        outreach_messages (*),
-        business_audits (*),
-        opportunity_analysis (*)
-      `)
-      .eq('workspace_id', profile.workspace_id)
-      .order('created_at', { ascending: false });
+    let ids: string[] | null = null;
+    if (typeof req.query.ids === 'string') {
+      ids = [...new Set(req.query.ids.split(',').map((v) => v.trim()).filter((v) => UUID_RE.test(v)))];
+      if (ids.length > 100) {
+        return res.status(400).json({ error: 'Ask for at most 100 leads by id.', code: 'TOO_MANY_IDS' });
+      }
+      if (ids.length === 0) return res.json([]);
+    }
+    const summary = req.query.view === 'summary';
+    const paged = req.query.page !== undefined || req.query.size !== undefined;
+    const size = Math.min(500, Math.max(1, Number(req.query.size) || 100));
+    const page = Math.max(0, Math.floor(Number(req.query.page) || 0));
 
+    const runQuery = (select: string) => {
+      let q = supabaseAdmin
+        .from('leads')
+        .select(select, paged ? { count: 'exact' } : undefined)
+        .eq('workspace_id', profile.workspace_id)
+        .order('created_at', { ascending: false });
+      if (ids) q = q.in('id', ids);
+      if (paged) q = q.range(page * size, page * size + size - 1);
+      return q;
+    };
+
+    let result = await runQuery(summary ? SUMMARY_LIST_SELECT : FULL_LIST_SELECT);
+    if (result.error && summary) {
+      // The live schema has lagged the migrations before; a missing audit column must not
+      // take the whole list down, so fall back to the full shape.
+      console.warn(`[GET /api/leads] summary select failed (${result.error.message}); using the full select`);
+      result = await runQuery(FULL_LIST_SELECT);
+    }
+    const { data, error, count } = result;
     if (error) throw error;
+    const leads = (data || []) as unknown as Array<{ id: string } & Record<string, unknown>>;
 
-    const leadIds = (leads || []).map((lead) => lead.id);
-    let latestStageByLeadId = new Map<string, string>();
-
-    if (leadIds.length > 0) {
-      // Scoped by workspace, not by listing every lead id: hundreds of ids in
-      // one URL went past the gateway's limit and the request died as
-      // "fetch failed" (a 500 on every refresh of the lead list).
-      const { data: stageHistory, error: stageError } = await supabaseAdmin
+    const latestStageByLeadId = new Map<string, string>();
+    if (leads.length > 0) {
+      // Scoped by workspace, not by listing every lead id: hundreds of ids in one URL went
+      // past the gateway's limit (a 500 on every refresh). An `ids` request is at most 100.
+      let stageQuery = supabaseAdmin
         .from('pipeline_stages')
         .select('lead_id, stage, changed_at')
         .eq('workspace_id', profile.workspace_id)
         .order('changed_at', { ascending: false });
+      if (ids || paged) stageQuery = stageQuery.in('lead_id', leads.map((l) => l.id));
 
+      const { data: stageHistory, error: stageError } = await stageQuery;
       if (stageError) throw stageError;
 
-      latestStageByLeadId = new Map<string, string>();
       for (const stageRow of stageHistory || []) {
         if (!latestStageByLeadId.has(stageRow.lead_id)) {
           latestStageByLeadId.set(stageRow.lead_id, stageRow.stage);
@@ -86,12 +129,14 @@ router.get('/', async (req, res) => {
       }
     }
 
-    const leadsWithPipelineStage = (leads || []).map((lead) => ({
+    if (paged && typeof count === 'number') {
+      res.setHeader('X-Total-Count', String(count));
+      res.setHeader('Access-Control-Expose-Headers', 'X-Total-Count');
+    }
+    res.json(leads.map((lead) => ({
       ...lead,
       pipeline_stage: latestStageByLeadId.get(lead.id) || 'discovery',
-    }));
-
-    res.json(leadsWithPipelineStage);
+    })));
   } catch (err: unknown) {
     respondWithError(res, err, 'GET /api/leads');
   }

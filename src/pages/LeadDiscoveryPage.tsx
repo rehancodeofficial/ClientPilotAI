@@ -611,7 +611,7 @@ export function LeadDiscoveryPage() {
 
     const poll = async () => {
       try {
-        const fresh = await fetchLeads()
+        const fresh = await fetchLeads({ ids: watching })
         if (cancelled) return
 
         const byId = new Map(fresh.map((lead) => [lead.id, lead]))

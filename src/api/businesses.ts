@@ -136,6 +136,7 @@ function mapAudit(db: DbBusinessAudit | undefined, leadId: string): DigitalAudit
     value === 'detected' || value === 'not_detected' ? value : 'unknown';
 
   return {
+    summaryOnly: !('audit_data' in db),
     id: db.id,
     leadId: db.lead_id || leadId,
     workspaceId: db.workspace_id || '',
@@ -360,8 +361,35 @@ export async function setLeadWebsite(leadId: string, url: string): Promise<strin
   return result.websiteUrl;
 }
 
-export async function fetchLeads(): Promise<Lead[]> {
-  const data = await apiGet<DbLead[]>('/leads');
+export interface FetchLeadsOptions {
+  /** Only these leads (the backend accepts at most 100). */
+  ids?: string[];
+  /** Leave out each lead's full website report, which the list views don't show. */
+  summary?: boolean;
+}
+
+/** The workspace's leads, newest first. */
+export async function fetchLeads(options: FetchLeadsOptions = {}): Promise<Lead[]> {
+  if (options.ids && options.ids.length > 100) {
+    // The backend takes 100 ids per request; ask in batches.
+    const batches: string[][] = [];
+    for (let i = 0; i < options.ids.length; i += 100) batches.push(options.ids.slice(i, i + 100));
+    const pages = await Promise.all(batches.map((ids) => fetchLeads({ ...options, ids })));
+    return pages.flat();
+  }
+  const params = new URLSearchParams();
+  if (options.ids) {
+    if (options.ids.length === 0) return [];
+    params.set('ids', options.ids.join(','));
+  }
+  if (options.summary) params.set('view', 'summary');
+  const query = params.toString();
+  const data = await apiGet<DbLead[]>(query ? `/leads?${query}` : '/leads');
   return (data || []).map(mapDbLeadToLead);
+}
+
+/** One lead with everything the detail panel shows, including the full website report. */
+export async function fetchLead(id: string): Promise<Lead> {
+  return mapDbLeadToLead(await apiGet<DbLead>(`/leads/${encodeURIComponent(id)}`));
 }
 

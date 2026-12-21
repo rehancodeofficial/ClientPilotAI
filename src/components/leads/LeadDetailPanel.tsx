@@ -12,7 +12,7 @@ import { runAudit } from '@/api/audits'
 import { SolutionsList } from './SolutionsList'
 import { PlaceMap } from '@/components/maps/PlaceMap'
 import { SaveButton } from './SaveButton'
-import { setLeadWebsite } from '@/api/businesses'
+import { fetchLead, setLeadWebsite } from '@/api/businesses'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -203,7 +203,9 @@ function OverviewTab({
   const leadScore = opp?.opportunityScore ?? lead.score
   const solutions = audit?.auditData?.solutions ?? opp?.recommendedServices ?? []
 
-  const websiteState = report?.reachable
+  const websiteState = audit?.summaryOnly
+    ? { value: '…', sub: 'Loading the report', color: undefined }
+    : report?.reachable
     ? { value: `${report.score}`, sub: `Grade ${report.grade}`, color: getScoreColor(report.score) }
     : report?.blocked
       ? { value: 'Protected', sub: `Online · ${report.blocked} blocks automated checks`, color: '#B45309' }
@@ -526,6 +528,11 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
           <p className="mx-auto mt-1 max-w-sm text-xs text-(--text-muted)">
             Run the audit to get a score for each area, every problem with how to fix it, and what to pitch.
           </p>
+        </div>
+      ) : audit?.summaryOnly ? (
+        <div className="rounded-md bg-(--surface-raised) px-3 py-3 text-sm text-(--text-secondary) flex items-center gap-3">
+          <span className="h-4 w-4 rounded-full border-2 border-(--primary) border-t-transparent animate-spin shrink-0" />
+          Loading the saved report…
         </div>
       ) : report ? (
         <WebsiteAuditReportView report={report} />
@@ -868,6 +875,26 @@ export function LeadDetailPanel() {
     prepAbortRef.current = null
     updateLeadStore(id, { isPreparing: false })
   }
+
+  // The lead lists load without the full website report (it is several KB per lead);
+  // fetch it once this business is opened.
+  const needsFullAudit = !!lead?.audit?.summaryOnly
+  useEffect(() => {
+    const id = lead?.id
+    if (!id || !needsFullAudit) return
+    let cancelled = false
+    fetchLead(id)
+      .then((full) => {
+        if (!cancelled) updateLeadStore(id, { audit: full.audit })
+      })
+      .catch((err: unknown) => {
+        console.warn('[LeadDetailPanel] Could not load the full report:', err)
+        // Show what the summary has rather than a spinner that never ends.
+        if (!cancelled && lead?.audit) updateLeadStore(id, { audit: { ...lead.audit, summaryOnly: false } })
+      })
+    return () => { cancelled = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lead?.id, needsFullAudit])
 
   // Closing the panel or switching business cancels a running analysis.
   useEffect(() => {

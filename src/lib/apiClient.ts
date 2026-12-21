@@ -51,7 +51,7 @@ import type { Lead } from '@/types';
  * fabricated businesses for a failed request is never the right answer.
  */
 export async function getAllLeads(): Promise<Lead[]> {
-  return fetchLeads();
+  return fetchLeads({ summary: true });
 }
 
 export async function updateLeadStage(leadId: string, stage: string) {

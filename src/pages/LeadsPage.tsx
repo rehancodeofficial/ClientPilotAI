@@ -15,6 +15,8 @@ function englishCity(lead: Lead): string {
   return /[\u0600-\u06FF\u0750-\u077F]/.test(lead.city || '') ? '' : lead.city || ''
 }
 
+const PAGE_SIZE = 50
+
 type ContactFilter = 'all' | 'direct' | 'phone' | 'email' | 'none'
 
 const CHIP_BASE = 'shrink-0 whitespace-nowrap h-9 sm:h-8 px-3 rounded-full text-xs font-medium border transition-colors cursor-pointer'
@@ -159,6 +161,17 @@ export function LeadsPage() {
     return result
   }, [savedLeads, search, stageFilter, scoreFilter, contactFilter, sortKey, sortDir])
 
+  // 50 rows a page keeps long lists quick to render and scroll. Any change to the
+  // filters or sort goes back to the first page.
+  const [page, setPage] = useState(0)
+  useEffect(() => { setPage(0) }, [search, stageFilter, scoreFilter, contactFilter, sortKey, sortDir])
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount - 1)
+  const visible = useMemo(
+    () => filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE),
+    [filtered, currentPage]
+  )
+
   const exportFiltered = () => {
     const headers = ['Name', 'Category', 'Address', 'City', 'Phone', 'Email', 'Website', 'Score', 'Stage', 'Rating', 'Reviews', 'Saved on']
     const rows = filtered.map((l) => [
@@ -301,7 +314,7 @@ export function LeadsPage() {
               {savedLeads.length === 0 ? 'Nothing saved yet. On Find businesses, press Save on the ones worth your time.' : 'No businesses match your filters.'}
             </li>
           )}
-          {filtered.map((lead) => (
+          {visible.map((lead) => (
             <li key={lead.id}>
               <div
                 role="button"
@@ -359,7 +372,7 @@ export function LeadsPage() {
                     </td>
                   </tr>
                 )}
-                {filtered.map((lead, i) => (
+                {visible.map((lead, i) => (
                   <motion.tr
                     key={lead.id}
                     initial={{ opacity: 0 }}
@@ -426,10 +439,39 @@ export function LeadsPage() {
           {/* Table footer */}
           <div className="px-4 py-2.5 border-t border-(--border-subtle) bg-(--surface-raised)">
             <p className="text-xs text-(--text-muted)">
-              Showing {filtered.length} of {savedLeads.length} saved businesses
+              {filtered.length === savedLeads.length
+                ? `${savedLeads.length} saved businesses`
+                : `${filtered.length} of ${savedLeads.length} saved businesses match`}
             </p>
           </div>
         </div>
+
+        {pageCount > 1 && (
+          <nav aria-label="Pages" className="flex items-center justify-between gap-3">
+            <p className="text-xs text-(--text-muted) tabular-nums">
+              {currentPage * PAGE_SIZE + 1}–{Math.min(filtered.length, (currentPage + 1) * PAGE_SIZE)} of {filtered.length}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }) }}
+                disabled={currentPage === 0}
+                className="h-10 sm:h-8 px-3 rounded-md text-xs font-medium border border-(--border-subtle) bg-(--surface) text-(--text-primary) hover:border-(--border) disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Previous
+              </button>
+              <span className="text-xs text-(--text-secondary) tabular-nums">Page {currentPage + 1} of {pageCount}</span>
+              <button
+                type="button"
+                onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }) }}
+                disabled={currentPage >= pageCount - 1}
+                className="h-10 sm:h-8 px-3 rounded-md text-xs font-medium border border-(--border-subtle) bg-(--surface) text-(--text-primary) hover:border-(--border) disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          </nav>
+        )}
         </>
       )}
     </div>

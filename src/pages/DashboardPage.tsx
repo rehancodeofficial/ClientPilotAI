@@ -59,7 +59,7 @@ export function DashboardPage() {
     ;(async () => {
       try {
         const [leadList, sum, act] = await Promise.all([
-          fetchLeads(),
+          fetchLeads({ summary: true }),
           apiGet<DashboardSummaryResponse>('/dashboard/summary').catch(() => null),
           apiGet<ActivityResponse>('/activity?limit=8').catch(() => ({ activities: [] })),
         ])
