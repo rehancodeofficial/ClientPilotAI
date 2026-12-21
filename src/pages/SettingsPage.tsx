@@ -11,6 +11,7 @@ import {
 } from '@/api/profile'
 import { AgencyProfileCard } from '@/components/settings/AgencyProfileCard'
 import { DoNotContactCard } from '@/components/settings/DoNotContactCard'
+import { ScoringCard } from '@/components/settings/ScoringCard'
 
 /**
  * Workspace & team.
@@ -142,6 +143,7 @@ export function SettingsPage() {
         <div className="lg:col-span-2 space-y-6">
           <AgencyProfileCard />
           <DoNotContactCard />
+          <ScoringCard />
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">

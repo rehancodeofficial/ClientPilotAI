@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { AppState, FilterState, Lead, Notification, PipelineStage, OutreachMessage, Proposal } from '@/types'
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient'
+import { applyScore } from '@/lib/leadScore'
 
 const defaultFilters: FilterState = {
   scoreBand: 'all',
@@ -19,6 +20,7 @@ export const useAppStore = create<AppState & {
   demoToken: string | null;
   setDemoToken: (token: string | null) => void;
   updateLeadScore: (id: string, scoreData: Record<string, unknown>) => void;
+  rescoreLeads: () => void;
   initRealtime: () => () => void;
   clearAuth: () => void;
 }>((set, get) => ({
@@ -74,11 +76,11 @@ export const useAppStore = create<AppState & {
     set({ authToken: null, demoToken: null, userRole: null, userEmail: null, avatarUrl: null, workspaceName: null });
   },
 
-  setLeads: (leads: Lead[]) => set({ leads }),
+  setLeads: (leads: Lead[]) => set({ leads: leads.map(applyScore) }),
   setSelectedLeadId: (id: string | null) => set({ selectedLeadId: id }),
   setFilters: (filters: Partial<FilterState>) =>
     set((state) => ({ filters: { ...state.filters, ...filters } })),
-  setDiscoveryResults: (leads: Lead[]) => set({ discoveryResults: leads }),
+  setDiscoveryResults: (leads: Lead[]) => set({ discoveryResults: leads.map(applyScore) }),
   setIsDiscovering: (val: boolean) => set({ isDiscovering: val }),
   toggleSidebar: () =>
     set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -116,7 +118,8 @@ export const useAppStore = create<AppState & {
   // Merge partial field updates into both leads lists (used after /prepare response)
   updateLead: (id: string, updates: Partial<Lead>) =>
     set((state) => {
-      const updater = (l: Lead) => (l.id === id ? { ...l, ...updates } : l);
+      // The score is always the workspace's criteria applied to the merged lead.
+      const updater = (l: Lead) => (l.id === id ? applyScore({ ...l, ...updates }) : l);
       return {
         leads: state.leads.map(updater),
         discoveryResults: state.discoveryResults.map(updater),
@@ -138,7 +141,6 @@ export const useAppStore = create<AppState & {
         if (l.id !== id) return l;
         return {
           ...l,
-          score: score.overall_score,
           scoreBreakdown: {
             digitalPresenceGap: score.digital_presence_gap,
             categoryFit: score.category_fit,
@@ -154,6 +156,10 @@ export const useAppStore = create<AppState & {
         discoveryResults: state.discoveryResults.map(updater),
       };
     }),
+
+  /** Re-applies the scoring criteria to every lead (after Settings change them). */
+  rescoreLeads: () =>
+    set((state) => ({ leads: state.leads.map(applyScore), discoveryResults: state.discoveryResults.map(applyScore) })),
 
   setProposals: (proposals: Proposal[]) => set({ proposals }),
   addProposal: (proposal: Proposal) =>

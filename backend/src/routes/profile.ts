@@ -254,6 +254,59 @@ workspaceRouter.put('/agency', async (req, res) => {
   }
 });
 
+// ─── Lead score criteria ─────────────────────────────────────────────────────
+//   GET /api/workspace/scoring   the criteria and weights (null = app defaults)
+//   PUT /api/workspace/scoring   owner only; null resets to defaults
+// Kept in workspaces.settings.scoring. The score itself is computed in the app
+// (src/lib/leadScore.ts) from these, so changing them re-ranks every lead at once.
+const CRITERION_IDS = [
+  'noWebsite', 'websiteProblems', 'missingBookingOrdering', 'notMobileOrSecure', 'noSocial',
+  'reachable', 'busyBusiness', 'priorityCategory', 'youBuildIt',
+] as const;
+const scoringSchema = z.object({
+  criteria: z.object(Object.fromEntries(CRITERION_IDS.map((id) => [id, z.object({
+    enabled: z.boolean(),
+    weight: z.number().int().min(0).max(10),
+  })])) as Record<(typeof CRITERION_IDS)[number], z.ZodObject<{ enabled: z.ZodBoolean; weight: z.ZodNumber }>>),
+  priorityCategories: z.array(z.string().trim().min(1).max(40)).max(30),
+}).nullable();
+
+workspaceRouter.get('/scoring', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    const { data } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspace.id).maybeSingle();
+    const parsed = scoringSchema.safeParse((data?.settings as Record<string, unknown> | null)?.scoring ?? null);
+    res.json({ scoring: parsed.success ? parsed.data : null, canEdit: workspace.owner_id === req.user!.sub });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/workspace/scoring');
+  }
+});
+
+workspaceRouter.put('/scoring', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    if (workspace.owner_id !== req.user!.sub) {
+      return res.status(403).json({ error: 'Only the workspace owner can change how leads are scored.', code: 'NOT_OWNER' });
+    }
+    const parsed = scoringSchema.safeParse(req.body?.scoring ?? null);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      return res.status(400).json({ error: `${first.path.join('.') || 'scoring'}: ${first.message}`, code: 'INVALID_SCORING' });
+    }
+    const { data: row, error: readError } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspace.id).maybeSingle();
+    if (readError) throw readError;
+    const settings = { ...((row?.settings as Record<string, unknown>) || {}) };
+    if (parsed.data) settings.scoring = parsed.data; else delete settings.scoring;
+    const { error } = await supabaseAdmin.from('workspaces').update({ settings }).eq('id', workspace.id);
+    if (error) throw error;
+    res.json({ scoring: parsed.data, canEdit: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PUT /api/workspace/scoring');
+  }
+});
+
 /** The workspace's plan, what it includes and this month's usage. */
 workspaceRouter.get('/plan', async (req, res) => {
   try {

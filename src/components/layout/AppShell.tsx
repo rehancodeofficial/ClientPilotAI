@@ -5,6 +5,7 @@ import { TopBar } from './TopBar'
 import { LeadDetailPanel } from '../leads/LeadDetailPanel'
 import { useAppStore } from '@/store/useAppStore'
 import { getProposals, getAllLeads } from '@/lib/apiClient'
+import { loadScoring } from '@/api/scoring'
 
 export function AppShell() {
   const initRealtime = useAppStore(s => s.initRealtime)
@@ -17,6 +18,8 @@ export function AppShell() {
     // Pre-fetch workspace leads and proposals
     getProposals().then(setProposals).catch(console.error)
     getAllLeads().then(setLeads).catch(console.error)
+    // Workspace score criteria; re-scores leads when they arrive.
+    loadScoring().catch(console.error)
 
     return () => cleanup()
   }, [initRealtime, setProposals, setLeads])

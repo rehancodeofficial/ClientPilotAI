@@ -39,6 +39,12 @@ export async function saveAgency(agency: AgencyProfile) {
   return result
 }
 
+/** Calls `fn` whenever the agency profile is saved. Returns an unsubscribe. */
+export function subscribeAgency(fn: (a: AgencyProfile) => void) {
+  listeners.add(fn)
+  return () => { listeners.delete(fn) }
+}
+
 /** The agency profile for display; empty until loaded, and empty if it fails. */
 export function useAgencyProfile(): AgencyProfile {
   const [agency, setAgency] = useState<AgencyProfile>(EMPTY_AGENCY)

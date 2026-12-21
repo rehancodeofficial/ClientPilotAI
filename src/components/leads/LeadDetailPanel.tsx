@@ -1,6 +1,7 @@
 import { Icon } from '@/components/layout/icons'
 import { usePlan, canUseAiWriting } from '@/lib/usePlan'
 import { useState, useMemo, useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Button, Skeleton, Textarea,
@@ -18,6 +19,8 @@ import { WhatsAppOutreach } from './WhatsAppOutreach'
 import { ReportLink } from './ReportLink'
 import { FollowUpBox } from './FollowUpBox'
 import { NotesBox } from './NotesBox'
+import { explainScore, type ScoreLine } from '@/lib/leadScore'
+import { useScoring } from '@/api/scoring'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -205,7 +208,10 @@ function OverviewTab({
   const mapSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${lead.name} ${lead.address || ''} ${lead.city}`
   )}`
-  const leadScore = opp?.opportunityScore ?? lead.score
+  // The workspace's own criteria (Settings → How leads are scored).
+  useScoring() // re-render when the criteria change
+  const scoreWhy = explainScore(lead)
+  const leadScore = scoreWhy.checked ? scoreWhy.score : null
   const solutions = audit?.auditData?.solutions ?? opp?.recommendedServices ?? []
 
   const websiteState = audit?.summaryOnly
@@ -353,11 +359,20 @@ function OverviewTab({
       {/* Two numbers that matter */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
-          <p className="text-xs text-(--text-muted)">Opportunity score</p>
-          <p className="mt-1 text-2xl font-semibold" style={{ color: getScoreColor(leadScore) }}>
-            {leadScore}<span className="text-sm font-normal text-(--text-muted)"> /100</span>
-          </p>
-          <p className="mt-1 text-xs text-(--text-muted)">Higher = more for you to fix and offer</p>
+          <p className="text-xs text-(--text-muted)">Lead score</p>
+          {leadScore === null ? (
+            <>
+              <p className="mt-1 text-2xl font-semibold text-(--text-muted)">–</p>
+              <p className="mt-1 text-xs text-(--text-muted)">Check the website to score it</p>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-2xl font-semibold" style={{ color: getScoreColor(leadScore) }}>
+                {leadScore}<span className="text-sm font-normal text-(--text-muted)"> /100</span>
+              </p>
+              <ScoreWhy lines={scoreWhy.lines} />
+            </>
+          )}
         </div>
         <div className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
           <p className="text-xs text-(--text-muted)">Website health</p>
@@ -958,15 +973,12 @@ export function LeadDetailPanel() {
                         {getCategoryLabel(lead.category)}
                       </span>
                       <p className="text-xs text-(--text-muted)">{placeLine(lead)}</p>
-                      {lead.opportunityAnalysis && (
+                      {lead.score > 0 && (
                         <span
                           className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                          style={{
-                            color: getScoreColor(lead.opportunityAnalysis.opportunityScore),
-                            background: `${getScoreColor(lead.opportunityAnalysis.opportunityScore)}20`,
-                          }}
+                          style={{ color: getScoreColor(lead.score), background: `${getScoreColor(lead.score)}20` }}
                         >
-                          Score {lead.opportunityAnalysis.opportunityScore}/100
+                          Score {lead.score}/100
                         </span>
                       )}
                     </div>
@@ -1060,6 +1072,31 @@ export function LeadDetailPanel() {
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** "Why this score": each criterion's share of the lead score. */
+function ScoreWhy({ lines }: { lines: ScoreLine[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mt-1">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="text-xs font-medium text-(--primary-deep) dark:text-(--primary) hover:underline cursor-pointer" aria-expanded={open}>
+        {open ? 'Hide' : 'Why this score'}
+      </button>
+      {open && (
+        <ul className="mt-2 space-y-1">
+          {lines.map((l) => (
+            <li key={l.id} className="flex items-baseline justify-between gap-2 text-xs">
+              <span className={l.value === null || l.points === 0 ? 'text-(--text-muted)' : 'text-(--text-primary)'}>{l.label}</span>
+              <span className="shrink-0 tabular-nums text-(--text-muted)">{l.value === null ? 'not checked' : `+${l.points}`}</span>
+            </li>
+          ))}
+          <li className="pt-1">
+            <Link to="/app/settings" className="text-xs text-(--text-muted) hover:underline">Change the criteria in Settings</Link>
+          </li>
+        </ul>
+      )}
     </div>
   )
 }
