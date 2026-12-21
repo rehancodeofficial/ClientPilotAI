@@ -392,8 +392,6 @@ router.post('/discover', async (req, res) => {
         }
       };
       if (business.google) {
-        if (typeof business.google.rating === 'number') leadData.rating = business.google.rating;
-        if (typeof business.google.reviewCount === 'number') leadData.review_count = business.google.reviewCount;
         if (business.google.website && websiteUrl === business.google.website) {
           (leadData.raw_osm_tags as Record<string, unknown>)['clientpilot:website_source'] = 'google';
         }
@@ -863,8 +861,7 @@ router.post('/:id/prepare', async (req, res) => {
             googleTags['clientpilot:website_source'] = 'google';
           }
           if (g.phone && !lead.phone) googleUpdates.phone = g.phone;
-          if (typeof g.rating === 'number') googleUpdates.rating = g.rating;
-          if (typeof g.reviewCount === 'number') googleUpdates.review_count = g.reviewCount;
+          // Rating and review count stay in the stored Google listing: leads has no columns for them.
         }
         const { error: gErr } = await supabaseAdmin.from('leads').update(googleUpdates).eq('id', id).eq('workspace_id', profile.workspace_id);
         if (gErr) console.warn(`[Prepare:${id}] Could not store Google data: ${gErr.message}`);
@@ -877,6 +874,14 @@ router.post('/:id/prepare', async (req, res) => {
       }
     } catch (gErr) {
       console.warn(`[Prepare:${id}] Google lookup skipped:`, gErr instanceof Error ? gErr.message : gErr);
+    }
+
+    // Rating and review count for the audit and scores, from the stored Google
+    // listing (in memory only: leads has no columns for them).
+    {
+      const listing = ((lead.raw_osm_tags as Record<string, unknown>) || {})[GOOGLE_DATA_KEY] as { rating?: number; reviewCount?: number } | undefined;
+      if (lead.rating == null && typeof listing?.rating === 'number') lead.rating = listing.rating;
+      if (lead.review_count == null && typeof listing?.reviewCount === 'number') lead.review_count = listing.reviewCount;
     }
 
     // ── Step 0b: Website & contacts — BEFORE the audit ──────────────────
