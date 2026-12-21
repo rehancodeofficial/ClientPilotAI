@@ -15,6 +15,7 @@ import { SaveButton } from './SaveButton'
 import { fetchLead, setLeadWebsite } from '@/api/businesses'
 import { IndustrySolutions } from './IndustrySolutions'
 import { WhatsAppOutreach } from './WhatsAppOutreach'
+import { ReportLink } from './ReportLink'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -396,6 +397,8 @@ function OverviewTab({
       </section>
 
       <IndustrySolutions lead={lead} />
+
+      <ReportLink lead={lead} />
 
       {/* Next step */}
       {onNavigateTab && (

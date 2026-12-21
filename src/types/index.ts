@@ -92,6 +92,8 @@ export interface Lead {
   pipelineStage: PipelineStage;
   /** When the user saved it to their list; discovered-only businesses have none. */
   savedAt?: string;
+  /** The public audit report link, when one has been made. */
+  reportShare?: { token: string; createdAt: string; lastViewedAt?: string; views?: number };
   discoveredAt: string; // ISO date string
   distance?: number; // km from search center
   aiAnalysis: string; // GPT reasoning text

@@ -202,6 +202,11 @@ function googleOf(db: DbLead): Lead['google'] {
     : undefined;
 }
 
+function reportShareOf(db: DbLead): Lead['reportShare'] {
+  const value = db.raw_osm_tags?.['clientpilot:share'] as Lead['reportShare'] | undefined
+  return value && typeof value === 'object' && typeof value.token === 'string' ? value : undefined
+}
+
 function websiteReachableOf(db: DbLead): boolean | undefined {
   const value = db.raw_osm_tags?.['clientpilot:website_reachable'];
   return typeof value === 'boolean' ? value : undefined;
@@ -298,6 +303,7 @@ export function mapDbLeadToLead(db: DbLead): Lead {
     websiteReachable: websiteReachableOf(db),
     socialLinks: socialLinksOf(db),
     google: googleOf(db),
+    reportShare: reportShareOf(db),
     savedAt: typeof db.raw_osm_tags?.['clientpilot:saved_at'] === 'string'
       ? (db.raw_osm_tags['clientpilot:saved_at'] as string)
       : undefined,

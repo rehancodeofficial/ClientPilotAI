@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { PublicReportPage } from './pages/PublicReportPage'
 import { useEffect } from 'react'
 import { CookieBanner } from '@/components/ui/CookieBanner'
 
@@ -89,6 +90,7 @@ function App() {
         <Route path="/onboarding" element={<OnboardingPage />} />
 
         {/* ── Legal pages ────────────────────────────────────── */}
+        <Route path="/r/:leadId/:token" element={<PublicReportPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/cookies" element={<CookiePolicyPage />} />

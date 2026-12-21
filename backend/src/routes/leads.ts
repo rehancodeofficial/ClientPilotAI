@@ -15,6 +15,7 @@ import { performDigitalAudit } from '../services/audit';
 import { analyzeBusinessOpportunity } from '../services/opportunity';
 import { benchmarkCompetitors } from '../services/competitors';
 import { respondWithError, normalizeError } from '../lib/errors';
+import { shareRouter } from './reports';
 import { evidenceForLead, senderNameFor } from '../services/evidence';
 import { resend, sendEmail, getOutreachAddress, getOutreachEmailHtml } from '../services/email';
 import { planStatusFor, workspacePlan, AI_WRITING_LOCKED_MESSAGE } from '../services/planUsage';
@@ -35,6 +36,9 @@ const DiscoverSchema = z.object({
   name: z.string().trim().max(80).optional(),
 });
 
+
+// Share links for the public audit report: POST/DELETE /api/leads/:id/share.
+router.use(shareRouter);
 
 // GET /api/leads
 //

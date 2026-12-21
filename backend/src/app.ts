@@ -5,6 +5,7 @@ import express from 'express';
 import cors from 'cors';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import leadsRouter from './routes/leads';
+import { publicReportsRouter } from './routes/reports';
 import adminRouter from './routes/admin';
 import proposalsRouter from './routes/proposals';
 import messagesRouter from './routes/messages';
@@ -195,6 +196,16 @@ app.get('/health/ready', async (_req, res) => {
 // ─── Public routes (no JWT required) ──────────────────────────────────────────
 app.use('/api/auth', authRouter);
 app.use('/api/webhooks/resend', webhooksRouter);
+
+// Shared audit reports, opened by business owners from a link. 60 views per 15 min per IP.
+const publicReportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
+app.use('/api/public/reports', publicReportLimiter, publicReportsRouter);
 
 // ─── Protected API Routes ──────────────────────────────────────────────────────
 app.use('/api/profile', authMiddleware, profileRouter);
