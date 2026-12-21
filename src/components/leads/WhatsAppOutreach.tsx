@@ -10,6 +10,7 @@ import { catalogFor, industrySolutionsFor } from '@/lib/industrySolutions'
 import { parseWhatsAppNumber, whatsAppUrl } from '@/lib/whatsapp'
 import { updateLeadStage } from '@/lib/apiClient'
 import { useAppStore } from '@/store/useAppStore'
+import { inDays, setFollowUp } from '@/api/followups'
 
 function defaultMessage(lead: Lead, aiVariant?: string): string {
   if (aiVariant?.trim()) return aiVariant.trim()
@@ -48,6 +49,10 @@ export function WhatsAppOutreach({ lead, aiVariant }: { lead: Lead; aiVariant?: 
     try {
       await updateLeadStage(lead.id, 'contacted')
       updateLeadStore(lead.id, { pipelineStage: 'contacted' })
+      if (!lead.followUp) {
+        const followUp = await setFollowUp(lead.id, inDays(3), 'Follow up on the WhatsApp message')
+        updateLeadStore(lead.id, { followUp: followUp ?? undefined })
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update the stage')
     } finally { setMarking(false) }

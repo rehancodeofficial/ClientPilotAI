@@ -4,6 +4,9 @@
 
 export type PipelineStage = 'discovery' | 'qualified' | 'contacted' | 'client';
 
+/** What happened after contact (backend/src/routes/followups.ts). */
+export type OutcomeType = 'replied' | 'meeting_booked' | 'proposal_sent' | 'won' | 'lost';
+
 export type WebsiteStatus = 'none' | 'outdated' | 'has_website';
 
 export type ScoreBand = 'high' | 'medium' | 'low';
@@ -92,6 +95,10 @@ export interface Lead {
   pipelineStage: PipelineStage;
   /** When the user saved it to their list; discovered-only businesses have none. */
   savedAt?: string;
+  /** Reminder to follow up, when one is set. */
+  followUp?: { dueAt: string; note?: string; setAt?: string };
+  /** The latest outcome recorded after contact. */
+  outcome?: { type: OutcomeType; at: string };
   /** The public audit report link, when one has been made. */
   reportShare?: { token: string; createdAt: string; lastViewedAt?: string; views?: number };
   discoveredAt: string; // ISO date string

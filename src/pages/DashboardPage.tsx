@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { Button, Skeleton } from '@/components/ui'
 import { apiGet } from '@/api/client'
 import { fetchLeads } from '@/api/businesses'
+import { dueLabel, OUTCOME_LABELS } from '@/api/followups'
 import { useAppStore } from '@/store/useAppStore'
 import type { Lead } from '@/types'
 import { cn } from '@/lib/utils'
@@ -78,7 +79,15 @@ export function DashboardPage() {
   }, [setLeadsInStore])
 
   const checked = leads.filter((l) => !!l.audit).length
-  const contacted = leads.filter((l) => l.outreachStatus === 'sent').length
+  const contacted = leads.filter((l) => l.outreachStatus === 'sent' || l.pipelineStage === 'contacted' || l.pipelineStage === 'client' || !!l.outcome).length
+
+  // Follow-ups due in the next 7 days (overdue first), skipping deals already decided.
+  const followUps = React.useMemo(() => {
+    const horizon = Date.now() + 7 * 86_400_000
+    return leads
+      .filter((l) => l.followUp && Date.parse(l.followUp.dueAt) <= horizon && l.outcome?.type !== 'won' && l.outcome?.type !== 'lost')
+      .sort((a, b) => Date.parse(a.followUp!.dueAt) - Date.parse(b.followUp!.dueAt))
+  }, [leads])
   const won = summary?.metrics.won ?? leads.filter((l) => l.pipelineStage === 'client').length
   const proposals = summary?.proposals?.statusCounts ?? {}
 
@@ -96,7 +105,7 @@ export function DashboardPage() {
   const steps = [
     { label: 'Found', value: leads.length, hint: 'Businesses saved from the map', to: '/app/leads', tone: 'bg-[#EAF7E4] text-[#15803D]' },
     { label: 'Checked', value: checked, hint: 'Websites audited', to: '/app/leads', tone: 'bg-[#E6F0FF] text-[#1D4ED8]' },
-    { label: 'Contacted', value: contacted, hint: 'Emails actually sent', to: '/app/messages', tone: 'bg-[#FFF4D6] text-[#B45309]' },
+    { label: 'Contacted', value: contacted, hint: 'By email or WhatsApp', to: '/app/pipeline', tone: 'bg-[#FFF4D6] text-[#B45309]' },
     { label: 'Won', value: won, hint: 'Became clients', to: '/app/pipeline', tone: 'bg-[#EFEBFF] text-[#6D28D9]' },
   ]
 
@@ -129,6 +138,34 @@ export function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {followUps.length > 0 && (
+        <section className="clay-raised rounded-2xl p-5 sm:p-6">
+          <div className="mb-3">
+            <h2 className="text-lg font-heading font-bold">Follow-ups due</h2>
+            <p className="text-xs text-(--text-muted)">Businesses you contacted that are waiting on you, in the next 7 days.</p>
+          </div>
+          <ul className="divide-y divide-(--border-subtle)">
+            {followUps.slice(0, 8).map((lead) => {
+              const due = dueLabel(lead.followUp!.dueAt)
+              return (
+                <li key={lead.id}>
+                  <button onClick={() => setSelectedLeadId(lead.id)} className="w-full flex items-center gap-3 py-3 text-left hover:bg-(--surface-hover) rounded-lg px-2 -mx-2 transition-colors">
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-medium truncate">{lead.name}</span>
+                      <span className="block text-xs text-(--text-muted) truncate">
+                        {lead.outcome ? `${OUTCOME_LABELS[lead.outcome.type]} · ` : ''}{lead.followUp!.note || [lead.category, lead.city].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                    <span className={cn('shrink-0 text-xs font-medium', due.overdue ? 'text-amber-700 dark:text-amber-400' : 'text-(--text-secondary)')}>{due.text}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {followUps.length > 8 && <p className="mt-2 text-xs text-(--text-muted)">and {followUps.length - 8} more</p>}
+        </section>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Next up */}

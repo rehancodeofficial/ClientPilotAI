@@ -202,6 +202,12 @@ function googleOf(db: DbLead): Lead['google'] {
     : undefined;
 }
 
+/** A `clientpilot:` object tag, when it has the string field that defines it. */
+function tagObject<T>(db: DbLead, key: string, field: string): T | undefined {
+  const value = db.raw_osm_tags?.[key] as Record<string, unknown> | undefined
+  return value && typeof value === 'object' && typeof value[field] === 'string' ? (value as T) : undefined
+}
+
 function reportShareOf(db: DbLead): Lead['reportShare'] {
   const value = db.raw_osm_tags?.['clientpilot:share'] as Lead['reportShare'] | undefined
   return value && typeof value === 'object' && typeof value.token === 'string' ? value : undefined
@@ -304,6 +310,8 @@ export function mapDbLeadToLead(db: DbLead): Lead {
     socialLinks: socialLinksOf(db),
     google: googleOf(db),
     reportShare: reportShareOf(db),
+    followUp: tagObject<NonNullable<Lead['followUp']>>(db, 'clientpilot:followup', 'dueAt'),
+    outcome: tagObject<NonNullable<Lead['outcome']>>(db, 'clientpilot:outcome', 'type'),
     savedAt: typeof db.raw_osm_tags?.['clientpilot:saved_at'] === 'string'
       ? (db.raw_osm_tags['clientpilot:saved_at'] as string)
       : undefined,

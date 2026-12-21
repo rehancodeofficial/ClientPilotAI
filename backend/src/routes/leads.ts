@@ -16,6 +16,7 @@ import { analyzeBusinessOpportunity } from '../services/opportunity';
 import { benchmarkCompetitors } from '../services/competitors';
 import { respondWithError, normalizeError } from '../lib/errors';
 import { shareRouter } from './reports';
+import { followUpsRouter, scheduleFollowUpIfNone } from './followups';
 import { evidenceForLead, senderNameFor } from '../services/evidence';
 import { resend, sendEmail, getOutreachAddress, getOutreachEmailHtml } from '../services/email';
 import { planStatusFor, workspacePlan, AI_WRITING_LOCKED_MESSAGE } from '../services/planUsage';
@@ -39,6 +40,8 @@ const DiscoverSchema = z.object({
 
 // Share links for the public audit report: POST/DELETE /api/leads/:id/share.
 router.use(shareRouter);
+// Follow-up reminders and outcomes: POST /api/leads/:id/follow-up, /:id/outcome.
+router.use(followUpsRouter);
 
 // GET /api/leads
 //
@@ -1361,6 +1364,7 @@ router.post('/:id/send-outreach', async (req, res) => {
       stage: 'contacted',
       changed_by: user.sub,
     });
+    await scheduleFollowUpIfNone(id, profile.workspace_id, 3, 'email');
 
     res.json({ lead: updatedLead, sent_to: recipient_email, sent_at: now, provider_id: providerId ?? null, reply_to: senderEmail ?? null });
   } catch (err: unknown) {
