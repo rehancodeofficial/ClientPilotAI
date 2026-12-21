@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import { Icon, type IconName } from '@/components/layout/icons'
 import { cn, formatDate } from '@/lib/utils'
+import { peakShare, type UsageData } from './AdminUsage'
 
 export interface OverviewData {
   stats: { totalWorkspaces: number; totalUsers: number; activeWorkspaces7d: number; totalLeads: number; totalProposals: number }
@@ -138,11 +139,13 @@ function PlanDonut({ dist }: { dist: Record<string, number> }) {
   )
 }
 
-export function AdminOverview({ overview, system, users, onOpenUsers }: {
+export function AdminOverview({ overview, system, users, usage, onOpenUsers, onOpenUsage }: {
   overview: OverviewData | null
   system: SystemData | null
   users: OverviewUser[]
+  usage: UsageData | null
   onOpenUsers: () => void
+  onOpenUsage: () => void
 }) {
   const stats = overview?.stats
   const dist = overview?.planDistribution ?? {}
@@ -253,7 +256,34 @@ export function AdminOverview({ overview, system, users, onOpenUsers }: {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card title="Needs attention" sub="Closest to a plan limit this month" action={<button onClick={onOpenUsage} className="text-xs font-medium text-(--primary-deep) dark:text-(--primary) hover:underline cursor-pointer">Plan usage</button>}>
+          {(() => {
+            const list = [...(usage?.workspaces ?? [])].filter((w) => peakShare(w) > 0).sort((a, b) => peakShare(b) - peakShare(a)).slice(0, 5)
+            if (!usage) return <p className="text-sm text-(--text-muted)">Usage could not be loaded.</p>
+            if (list.length === 0) return <p className="text-sm text-(--text-muted)">Every workspace is well inside its plan.</p>
+            return (
+              <ul className="space-y-3">
+                {list.map((w) => {
+                  const pct = Math.round(peakShare(w) * 100)
+                  const tone = pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-(--primary)'
+                  return (
+                    <li key={w.id}>
+                      <div className="flex items-center justify-between gap-2 text-sm">
+                        <span className="truncate text-(--text-primary)">{w.name}</span>
+                        <span className={cn('shrink-0 tabular-nums text-xs font-medium', pct >= 100 ? 'text-red-600 dark:text-red-400' : pct >= 80 ? 'text-amber-600' : 'text-(--text-secondary)')}>{pct}%</span>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-(--surface-raised)">
+                        <div className={cn('h-full rounded-full', tone)} style={{ width: `${Math.min(100, pct)}%` }} />
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-(--text-muted)">{PLAN_LABEL[w.plan] ?? w.plan} · {w.businesses.used}{w.businesses.limit === null ? '' : ` / ${w.businesses.limit}`} businesses</p>
+                    </li>
+                  )
+                })}
+              </ul>
+            )
+          })()}
+        </Card>
         <Card title="Most active workspaces" sub="By businesses found">
           {top.length === 0 ? <p className="text-sm text-(--text-muted)">No workspaces yet.</p> : (
             <ol className="space-y-3">

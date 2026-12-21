@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import type { User } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../lib/supabase';
-import { PLANS, isPlan, seatLimitFor, accountTypeFor } from '../lib/plans';
+import { PLANS, PLAN_LABELS, isPlan, seatLimitFor, accountTypeFor, limitsFor, normalizePlan } from '../lib/plans';
+import { monthStartUtc } from '../services/planUsage';
 import { respondWithError } from '../lib/errors';
 
 const router = Router();
@@ -380,110 +381,74 @@ router.patch('/workspaces/:id/plan', async (req, res) => {
   }
 });
 
-// ── Platform-wide records ─────────────────────────────────────────────────────
-// select('*') where the live schema may lag the migrations, so a missing
-// column never empties a list. Each list is newest first, capped at 1000.
-const RECORD_LIMIT = 1000;
-
-async function workspaceNames(): Promise<Map<string, string>> {
-  const { data } = await supabaseAdmin.from('workspaces').select('id, name');
-  return new Map((data || []).map((w) => [w.id as string, (w.name as string) || 'Workspace']));
+// GET /api/admin/usage — how much of its plan each workspace uses, plus the
+// plan catalogue with how many workspaces are on each. Counts come from rows,
+// read in pages because PostgREST returns at most 1000 rows a request.
+async function allRows<T>(table: string, columns: string, filter?: (q: any) => any): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; from < 200_000; from += 1000) {
+    let q = supabaseAdmin.from(table).select(columns).range(from, from + 999);
+    if (filter) q = filter(q);
+    const { data, error } = await q;
+    if (error) throw new Error(`${table}: ${error.message}`);
+    out.push(...((data || []) as T[]));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
 }
 
-const tag = (tags: unknown, key: string): string | null => {
-  const v = (tags as Record<string, unknown> | null)?.[key];
-  return typeof v === 'string' && v ? v : null;
-};
-
-// GET /api/admin/leads — every business in every workspace
-router.get('/leads', async (_req, res) => {
+router.get('/usage', async (_req, res) => {
   try {
-    const [names, leadsRes, scoresRes] = await Promise.all([
-      workspaceNames(),
-      supabaseAdmin.from('leads').select('*').order('created_at', { ascending: false }).limit(RECORD_LIMIT),
-      supabaseAdmin.from('lead_scores').select('lead_id, overall_score'),
+    const monthStart = monthStartUtc();
+    const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
+    const [workspaces, profiles, leads, sentRows, aiRows, proposals] = await Promise.all([
+      allRows<{ id: string; name: string; plan: string | null; owner_id: string; created_at: string }>('workspaces', 'id, name, plan, owner_id, created_at'),
+      allRows<{ id: string; workspace_id: string | null }>('profiles', 'id, workspace_id'),
+      allRows<{ id: string; workspace_id: string; created_at: string }>('leads', 'id, workspace_id, created_at'),
+      allRows<{ workspace_id: string; outreach_sent_at: string }>('leads', 'workspace_id, outreach_sent_at', (q) => q.gte('outreach_sent_at', monthStart)),
+      // AI counts are extras: a schema that lags the migrations must not break the page.
+      allRows<{ lead_id: string }>('outreach_messages', 'lead_id', (q) => q.eq('generated_by_ai', true).gte('created_at', monthStart)).catch(() => []),
+      allRows<{ workspace_id: string }>('proposals', 'workspace_id', (q) => q.gte('created_at', monthStart)).catch(() => []),
     ]);
-    if (leadsRes.error) throw leadsRes.error;
-    const scoreBy = new Map((scoresRes.data || []).map((s) => [s.lead_id as string, s.overall_score as number]));
-    res.json((leadsRes.data || []).map((l) => ({
-      id: l.id,
-      name: l.business_name,
-      category: l.category,
-      city: l.city,
-      address: l.address ?? null,
-      phone: l.contact_phone || l.phone || null,
-      email: l.contact_email || null,
-      website: l.website_url || l.website || null,
-      score: scoreBy.get(l.id) ?? 0,
-      saved: !!tag(l.raw_osm_tags, 'clientpilot:saved_at'),
-      outreachStatus: l.outreach_status ?? null,
-      workspaceId: l.workspace_id,
-      workspaceName: names.get(l.workspace_id) || '—',
-      createdAt: l.created_at,
-    })));
-  } catch (err: unknown) {
-    respondWithError(res, err, 'GET /api/admin/leads');
-  }
-});
 
-// GET /api/admin/messages — every outreach email in every workspace
-router.get('/messages', async (_req, res) => {
-  try {
-    const [names, msgRes] = await Promise.all([
-      workspaceNames(),
-      supabaseAdmin.from('outreach_messages').select('*').order('created_at', { ascending: false }).limit(RECORD_LIMIT),
-    ]);
-    if (msgRes.error) throw msgRes.error;
-    const leadIds = [...new Set((msgRes.data || []).map((m) => m.lead_id as string))];
-    const leadBy = new Map<string, Record<string, any>>();
-    for (let i = 0; i < leadIds.length; i += 150) {
-      const { data } = await supabaseAdmin.from('leads').select('*').in('id', leadIds.slice(i, i + 150));
-      (data || []).forEach((l) => leadBy.set(l.id, l));
+    const { data: owners } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const emailOf = new Map((owners?.users || []).map((u) => [u.id, u.email ?? '']));
+    const leadWs = new Map(leads.map((l) => [l.id, l.workspace_id]));
+    const bump = (m: Map<string, number>, k: string | null | undefined) => { if (k) m.set(k, (m.get(k) || 0) + 1); };
+
+    const members = new Map<string, number>(); profiles.forEach((p) => bump(members, p.workspace_id));
+    const savedMonth = new Map<string, number>(); const total = new Map<string, number>(); const lastActive = new Map<string, string>();
+    for (const l of leads) {
+      bump(total, l.workspace_id);
+      if (l.created_at >= monthStart) bump(savedMonth, l.workspace_id);
+      if ((lastActive.get(l.workspace_id) || '') < l.created_at) lastActive.set(l.workspace_id, l.created_at);
     }
-    res.json((msgRes.data || []).map((m) => {
-      const lead = leadBy.get(m.lead_id);
-      return {
-        id: m.id,
-        leadId: m.lead_id,
-        business: lead?.business_name ?? 'Deleted business',
-        to: lead?.contact_email ?? null,
-        subject: m.subject || '(no subject)',
-        body: m.content || '',
-        status: m.status || 'draft',
-        workspaceName: lead ? names.get(lead.workspace_id) || '—' : '—',
-        sentAt: lead?.outreach_sent_at ?? null,
-        createdAt: m.created_at,
-      };
-    }));
-  } catch (err: unknown) {
-    respondWithError(res, err, 'GET /api/admin/messages');
-  }
-});
+    const sentMonth = new Map<string, number>(); const sentDay = new Map<string, number>();
+    for (const r of sentRows) { bump(sentMonth, r.workspace_id); if (r.outreach_sent_at >= dayAgo) bump(sentDay, r.workspace_id); }
+    const aiMonth = new Map<string, number>(); aiRows.forEach((r) => bump(aiMonth, leadWs.get(r.lead_id)));
+    const propMonth = new Map<string, number>(); proposals.forEach((r) => bump(propMonth, r.workspace_id));
 
-// GET /api/admin/proposals — every proposal in every workspace
-router.get('/proposals', async (_req, res) => {
-  try {
-    const [names, propRes] = await Promise.all([
-      workspaceNames(),
-      supabaseAdmin.from('proposals').select('*, leads(business_name, city)').order('updated_at', { ascending: false }).limit(RECORD_LIMIT),
-    ]);
-    if (propRes.error) throw propRes.error;
-    res.json((propRes.data || []).map((p) => {
-      const lead = (Array.isArray(p.leads) ? p.leads[0] : p.leads) as { business_name?: string; city?: string } | null;
+    const rows = workspaces.map((w) => {
+      const plan = normalizePlan(w.plan);
+      const limits = limitsFor(plan);
       return {
-        id: p.id,
-        title: p.title,
-        content: p.content,
-        status: p.status,
-        business: lead?.business_name ?? 'Deleted business',
-        city: lead?.city ?? null,
-        workspaceName: names.get(p.workspace_id) || '—',
-        createdAt: p.created_at,
-        updatedAt: p.updated_at,
+        id: w.id,
+        name: w.name || 'Workspace',
+        ownerEmail: emailOf.get(w.owner_id) || null,
+        plan,
+        createdAt: w.created_at,
+        lastActiveAt: lastActive.get(w.id) || null,
+        seats: { used: members.get(w.id) || 0, limit: seatLimitFor(plan) },
+        businesses: { used: savedMonth.get(w.id) || 0, limit: limits.businessesPerMonth, total: total.get(w.id) || 0 },
+        emails: { last24h: sentDay.get(w.id) || 0, perDay: limits.emailsPerDay, thisMonth: sentMonth.get(w.id) || 0 },
+        ai: { allowed: limits.aiWriting, emailsThisMonth: aiMonth.get(w.id) || 0, proposalsThisMonth: propMonth.get(w.id) || 0 },
       };
-    }));
+    });
+
+    const plans = PLANS.map((p) => ({ id: p, name: PLAN_LABELS[p], seats: seatLimitFor(p), ...limitsFor(p), workspaces: rows.filter((r) => r.plan === p).length }));
+    res.json({ monthStart, workspaces: rows, plans });
   } catch (err: unknown) {
-    respondWithError(res, err, 'GET /api/admin/proposals');
+    respondWithError(res, err, 'GET /api/admin/usage');
   }
 });
 

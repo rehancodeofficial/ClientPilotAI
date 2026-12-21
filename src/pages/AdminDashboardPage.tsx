@@ -3,8 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Input, Skeleton } from '@/components/ui'
 import { apiGet, apiPatch } from '@/api/client'
 import { useAppStore } from '@/store/useAppStore'
-import { cn, formatDate, getCategoryLabel } from '@/lib/utils'
+import { cn, formatDate } from '@/lib/utils'
 import { AdminOverview } from '@/components/admin/AdminOverview'
+import { AdminUsage, type UsageData, type UsageFilter } from '@/components/admin/AdminUsage'
 
 // ── Types (shapes of /api/admin/*) ───────────────────────────
 interface Overview {
@@ -28,22 +29,11 @@ interface AdminUser {
     leadsByStage: { discovery: number; qualified: number; contacted: number; client: number }
   } | null
 }
-interface AdminLead {
-  id: string; name: string; category: string; city: string; address: string | null
-  phone: string | null; email: string | null; website: string | null
-  score: number; saved: boolean; outreachStatus: string | null
-  workspaceName: string; createdAt: string
-}
-interface AdminMessage { id: string; business: string; to: string | null; subject: string; body: string; status: string; workspaceName: string; sentAt: string | null; createdAt: string }
-interface AdminProposal { id: string; title: string; content: string; status: string; business: string; city: string | null; workspaceName: string; createdAt: string; updatedAt: string }
-
-type Tab = 'overview' | 'users' | 'businesses' | 'emails' | 'proposals'
+type Tab = 'overview' | 'users' | 'usage'
 const TITLES: Record<Tab, [string, string]> = {
   overview: ['Platform overview', 'Accounts, plans and activity across every workspace.'],
   users: ['Users & plans', 'Every account: change a plan or administrator rights.'],
-  businesses: ['Businesses', 'Every business saved or found by any workspace.'],
-  emails: ['Emails', 'Outreach drafted or sent by any workspace.'],
-  proposals: ['Proposals', 'Proposals written in any workspace.'],
+  usage: ['Plan usage', 'How much of its plan each workspace uses this month, and who is near a limit.'],
 }
 const PLANS = ['free', 'starter', 'agency', 'pro', 'enterprise'] as const
 const PLAN_LABEL: Record<string, string> = { free: 'Freelancer', starter: 'Freelancer Pro', agency: 'Agency', pro: 'Agency Pro', enterprise: 'Enterprise' }
@@ -75,32 +65,12 @@ function Empty({ text }: { text: string }) {
   return <div className="rounded-lg border border-dashed border-(--border) p-10 text-center text-sm text-(--text-secondary)">{text}</div>
 }
 
-/** Loads one admin list the first time its tab opens. */
-function useAdminList<T>(path: string, enabled: boolean) {
-  const [rows, setRows] = useState<T[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const load = useCallback(async () => {
-    setError(null)
-    setRows(null)
-    try {
-      setRows(await apiGet<T[]>(path))
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not load')
-      setRows([])
-    }
-  }, [path])
-  useEffect(() => {
-    if (enabled && rows === null && !error) void load()
-  }, [enabled, rows, error, load])
-  return { rows, error, reload: load }
-}
-
 // ── Page ─────────────────────────────────────────────────────
 export function AdminDashboardPage() {
   const currentEmail = useAppStore((s) => s.userEmail)
   const { section } = useParams()
   const navigate = useNavigate()
-  const tab: Tab = (['users', 'businesses', 'emails', 'proposals'] as const).find((t) => t === section) ?? 'overview'
+  const tab: Tab = (['users', 'usage'] as const).find((t) => t === section) ?? 'overview'
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -112,23 +82,22 @@ export function AdminDashboardPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [openUser, setOpenUser] = useState<string | null>(null)
   const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'user'>('all')
-  const [statusFilter, setStatusFilter] = useState('all')
-
-  const leads = useAdminList<AdminLead>('/admin/leads', tab === 'businesses')
-  const messages = useAdminList<AdminMessage>('/admin/messages', tab === 'emails')
-  const proposals = useAdminList<AdminProposal>('/admin/proposals', tab === 'proposals')
+  const [usageFilter, setUsageFilter] = useState<UsageFilter>('all')
+  const [usage, setUsage] = useState<UsageData | null>(null)
 
   const loadCore = useCallback(async () => {
     setLoading(true)
     setLoadError(null)
     try {
-      const [ov, sys, us] = await Promise.all([
+      const [ov, sys, us, use] = await Promise.all([
         apiGet<Overview>('/admin/overview'),
         apiGet<SystemHealth>('/admin/system').catch(() => null),
         apiGet<AdminUser[]>('/admin/users'),
+        apiGet<UsageData>('/admin/usage').catch(() => null),
       ])
       setOverview(ov)
       setSystem(sys)
+      setUsage(use)
       setUsers(Array.isArray(us) ? us : [])
     } catch (err: unknown) {
       setLoadError(err instanceof Error ? err.message : 'Platform data could not be loaded.')
@@ -141,17 +110,12 @@ export function AdminDashboardPage() {
     void loadCore()
   }, [loadCore])
 
-  const refresh = () => {
-    void loadCore()
-    if (tab === 'businesses') void leads.reload()
-    if (tab === 'emails') void messages.reload()
-    if (tab === 'proposals') void proposals.reload()
-  }
+  const refresh = () => { void loadCore() }
 
   // Each section has its own address (/admin/users …); filters reset on the way.
   useEffect(() => {
     setSearch('')
-    setStatusFilter('all')
+    setUsageFilter('all')
   }, [tab])
   const switchTab = (next: Tab) => navigate(next === 'overview' ? '/admin' : `/admin/${next}`)
 
@@ -170,14 +134,15 @@ export function AdminDashboardPage() {
     }
   }
 
-  const changePlan = async (u: AdminUser, plan: string) => {
-    if (!u.workspace) return
-    setBusyId(u.id)
+  const changeWorkspacePlan = async (busyKey: string, workspaceId: string, name: string, plan: string) => {
+    setBusyId(busyKey)
     setNotice(null)
     try {
-      await apiPatch(`/admin/workspaces/${u.workspace.id}/plan`, { plan })
-      setUsers((list) => list.map((x) => (x.workspace?.id === u.workspace!.id ? { ...x, workspace: { ...x.workspace!, plan } } : x)))
-      setNotice({ ok: true, text: `${u.workspace.name} is now on ${PLAN_LABEL[plan] ?? plan}.` })
+      await apiPatch(`/admin/workspaces/${workspaceId}/plan`, { plan })
+      setUsers((list) => list.map((x) => (x.workspace?.id === workspaceId ? { ...x, workspace: { ...x.workspace!, plan } } : x)))
+      // Limits follow the plan, so read usage again.
+      void apiGet<UsageData>('/admin/usage').then(setUsage).catch(() => {})
+      setNotice({ ok: true, text: `${name} is now on ${PLAN_LABEL[plan] ?? plan}.` })
     } catch (err: unknown) {
       setNotice({ ok: false, text: err instanceof Error ? err.message : 'The plan could not be changed.' })
     } finally {
@@ -196,30 +161,6 @@ export function AdminDashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [users, roleFilter, q]
   )
-  const visibleLeads = useMemo(
-    () => (leads.rows || []).filter((l) => has(l.name, l.city, l.workspaceName, l.email, l.phone, l.website))
-      .filter((l) => statusFilter === 'all' || (statusFilter === 'saved' ? l.saved : statusFilter === 'no-website' ? !l.website : statusFilter === 'has-email' ? !!l.email : true)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [leads.rows, q, statusFilter]
-  )
-  const visibleMessages = useMemo(
-    () => (messages.rows || []).filter((m) => (statusFilter === 'all' || m.status === statusFilter) && has(m.business, m.subject, m.to, m.workspaceName)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [messages.rows, q, statusFilter]
-  )
-  const visibleProposals = useMemo(
-    () => (proposals.rows || []).filter((p) => (statusFilter === 'all' || p.status === statusFilter) && has(p.business, p.title, p.workspaceName)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [proposals.rows, q, statusFilter]
-  )
-
-  const listState = (rows: unknown[] | null, error: string | null) =>
-    rows === null ? (
-      <div className="space-y-2">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}</div>
-    ) : error ? (
-      <div role="alert" className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</div>
-    ) : null
-
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-5 w-full max-w-7xl mx-auto">
       {/* Header */}
@@ -251,7 +192,7 @@ export function AdminDashboardPage() {
       {tab !== 'overview' && (
         <div className="space-y-3">
           <Input
-            placeholder={tab === 'users' ? 'Search name, email or workspace' : tab === 'businesses' ? 'Search business, city, contact or workspace' : 'Search business, subject or workspace'}
+            placeholder={tab === 'users' ? 'Search name, email or workspace' : 'Search workspace, owner or plan'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-11 sm:h-10 text-sm sm:max-w-sm"
@@ -262,16 +203,8 @@ export function AdminDashboardPage() {
                 {r === 'all' ? 'Everyone' : r === 'admin' ? 'Administrators' : 'Users'}
               </button>
             ))}
-            {tab === 'businesses' && ([['all', 'All'], ['saved', 'Saved'], ['has-email', 'Has email'], ['no-website', 'No website']] as const).map(([v, l]) => (
-              <button key={v} onClick={() => setStatusFilter(v)} className={chip(statusFilter === v)}>{l}</button>
-            ))}
-            {tab === 'emails' && ['all', 'draft', 'sent', 'failed'].map((v) => (
-              <button key={v} onClick={() => setStatusFilter(v)} className={chip(statusFilter === v)}>{v === 'all' ? 'All' : v[0].toUpperCase() + v.slice(1)}</button>
-            ))}
-            {tab === 'proposals' && ['all', 'draft', 'submitted', 'replied', 'accepted', 'rejected'].map((v) => (
-              <button key={v} onClick={() => setStatusFilter(v)} className={chip(statusFilter === v)}>
-                {({ all: 'All', draft: 'Draft', submitted: 'Sent', replied: 'Replied', accepted: 'Won', rejected: 'Lost' } as Record<string, string>)[v]}
-              </button>
+            {tab === 'usage' && ([['all', 'All workspaces'], ['attention', 'Near a limit'], ['over', 'Over a limit'], ['idle', 'Idle 14+ days']] as const).map(([v, l]) => (
+              <button key={v} onClick={() => setUsageFilter(v)} className={chip(usageFilter === v)}>{l}</button>
             ))}
           </div>
         </div>
@@ -286,13 +219,13 @@ export function AdminDashboardPage() {
             <div className="grid gap-4 lg:grid-cols-5"><Skeleton className="h-60 rounded-lg lg:col-span-3" /><Skeleton className="h-60 rounded-lg lg:col-span-2" /></div>
           </div>
         ) : (
-          <AdminOverview overview={overview} system={system} users={users} onOpenUsers={() => switchTab('users')} />
+          <AdminOverview overview={overview} system={system} users={users} usage={usage} onOpenUsers={() => switchTab('users')} onOpenUsage={() => switchTab('usage')} />
         )
       )}
 
       {/* ── Users ── */}
       {tab === 'users' && (
-        loading && users.length === 0 ? listState(null, null) : visibleUsers.length === 0 ? <Empty text="No accounts match." /> : (
+        loading && users.length === 0 ? <div className="space-y-2">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}</div> : visibleUsers.length === 0 ? <Empty text="No accounts match." /> : (
           <ul className="space-y-2">
             {visibleUsers.map((u) => {
               const isMe = !!currentEmail && u.email === currentEmail
@@ -321,7 +254,7 @@ export function AdminDashboardPage() {
                           aria-label={`Plan for ${ws.name}`}
                           value={ws.plan || 'free'}
                           disabled={busyId === u.id}
-                          onChange={(e) => changePlan(u, e.target.value)}
+                          onChange={(e) => ws && changeWorkspacePlan(u.id, ws.id, ws.name, e.target.value)}
                           className="h-8 rounded-md border border-(--border-subtle) bg-(--surface) px-2 text-xs text-(--text-primary) cursor-pointer"
                         >
                           {PLANS.map((p) => <option key={p} value={p}>{PLAN_LABEL[p]}</option>)}
@@ -351,90 +284,16 @@ export function AdminDashboardPage() {
         )
       )}
 
-      {/* ── Businesses ── */}
-      {tab === 'businesses' && (listState(leads.rows, leads.error) ?? (visibleLeads.length === 0 ? <Empty text="No businesses match." /> : (
-        <div className="overflow-hidden rounded-lg border border-(--border-subtle) bg-(--surface)">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-(--border-subtle) bg-(--surface-raised) text-left text-xs text-(--text-muted)">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Business</th>
-                  <th className="px-4 py-2.5 font-medium">Contact</th>
-                  <th className="px-4 py-2.5 font-medium">Score</th>
-                  <th className="px-4 py-2.5 font-medium">Workspace</th>
-                  <th className="px-4 py-2.5 font-medium">Found</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--border-subtle)">
-                {visibleLeads.map((l) => (
-                  <tr key={l.id} className="align-top hover:bg-(--surface-raised)">
-                    <td className="px-4 py-3 min-w-56">
-                      <p className="font-medium text-(--text-primary)">{l.name}</p>
-                      <p className="text-xs text-(--text-muted)">{[getCategoryLabel(l.category), l.city].filter(Boolean).join(' · ')}</p>
-                      {l.saved && <span className="mt-1 inline-block text-[11px] text-(--primary-deep) dark:text-(--primary)">Saved</span>}
-                    </td>
-                    <td className="px-4 py-3 text-xs space-y-0.5 min-w-56">
-                      {l.phone && <p className="text-(--text-secondary)">{l.phone}</p>}
-                      {l.email && <p className="text-(--text-secondary) break-all">{l.email}</p>}
-                      {l.website ? (
-                        <a href={l.website} target="_blank" rel="noopener noreferrer" className="block text-(--primary-deep) dark:text-(--primary) hover:underline break-all">
-                          {l.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-                        </a>
-                      ) : <p className="text-amber-700 dark:text-amber-300">No website</p>}
-                    </td>
-                    <td className="px-4 py-3 tabular-nums text-(--text-primary)">{l.score || '—'}</td>
-                    <td className="px-4 py-3 text-xs text-(--text-secondary)">{l.workspaceName}</td>
-                    <td className="px-4 py-3 text-xs text-(--text-muted) whitespace-nowrap">{formatDate(l.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="border-t border-(--border-subtle) px-4 py-2 text-xs text-(--text-muted)">Showing {visibleLeads.length} of {leads.rows?.length ?? 0} (newest 1000)</p>
-        </div>
-      )))}
-
-      {/* ── Emails ── */}
-      {tab === 'emails' && (listState(messages.rows, messages.error) ?? (visibleMessages.length === 0 ? <Empty text="No emails match." /> : (
-        <ul className="space-y-2">
-          {visibleMessages.map((m) => (
-            <li key={m.id} className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-(--text-primary) truncate">{m.business}</p>
-                  <p className="text-xs text-(--text-muted) truncate">{m.workspaceName}{m.to ? ` · to ${m.to}` : ''}</p>
-                </div>
-                <div className="flex flex-col items-end gap-1 shrink-0">
-                  <Pill value={m.status} />
-                  <span className="text-[11px] text-(--text-muted) tabular-nums">{formatDate(m.sentAt || m.createdAt)}</span>
-                </div>
-              </div>
-              <p className="mt-2 text-sm font-medium text-(--text-primary) line-clamp-1">{m.subject}</p>
-              <p className="mt-0.5 text-xs text-(--text-secondary) line-clamp-2">{m.body}</p>
-            </li>
-          ))}
-        </ul>
-      )))}
-
-      {/* ── Proposals ── */}
-      {tab === 'proposals' && (listState(proposals.rows, proposals.error) ?? (visibleProposals.length === 0 ? <Empty text="No proposals match." /> : (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {visibleProposals.map((p) => (
-            <li key={p.id} className="rounded-lg border border-(--border-subtle) bg-(--surface) p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-(--text-primary) truncate">{p.business}</p>
-                  <p className="text-xs text-(--text-muted) truncate">{[p.city, p.workspaceName].filter(Boolean).join(' · ')}</p>
-                </div>
-                <Pill value={p.status} />
-              </div>
-              <p className="mt-2 text-sm text-(--text-primary) line-clamp-1">{p.title}</p>
-              <p className="mt-0.5 text-xs text-(--text-secondary) line-clamp-2">{p.content.replace(/[#*`>-]/g, ' ').replace(/\s+/g, ' ').trim()}</p>
-              <p className="mt-2 text-[11px] text-(--text-muted) tabular-nums">Updated {formatDate(p.updatedAt || p.createdAt)}</p>
-            </li>
-          ))}
-        </ul>
-      )))}
+      {/* ── Plan usage ── */}
+      {tab === 'usage' && (
+        loading && !usage ? (
+          <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}</div>
+        ) : !usage ? (
+          <Empty text="Plan usage could not be loaded. Press Refresh to try again." />
+        ) : (
+          <AdminUsage data={usage} search={search} filter={usageFilter} busyId={busyId} onChangePlan={(id, name, plan) => changeWorkspacePlan(id, id, name, plan)} />
+        )
+      )}
     </div>
   )
 }

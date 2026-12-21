@@ -14,9 +14,7 @@ import { AccountMenu } from './AccountMenu'
 export const ADMIN_SECTIONS = [
   { to: '/admin', label: 'Overview', icon: 'dashboard' },
   { to: '/admin/users', label: 'Users & plans', icon: 'users' },
-  { to: '/admin/businesses', label: 'Businesses', icon: 'map' },
-  { to: '/admin/emails', label: 'Emails', icon: 'send' },
-  { to: '/admin/proposals', label: 'Proposals', icon: 'file' },
+  { to: '/admin/usage', label: 'Plan usage', icon: 'chart' },
 ] as const satisfies ReadonlyArray<{ to: string; label: string; icon: IconName }>
 
 const isActive = (pathname: string, to: string) =>
@@ -130,7 +128,7 @@ function AdminBottomNav() {
   const { pathname } = useLocation()
   return (
     <nav aria-label="Admin" className="lg:hidden shrink-0 relative z-20 bg-(--surface)/95 backdrop-blur-md border-t border-(--border-subtle) shadow-[0_-4px_16px_-8px_rgba(15,26,20,0.12)] pb-[env(safe-area-inset-bottom)]">
-      <ul className="grid grid-cols-5 h-17">
+      <ul className="grid grid-cols-3 h-17">
         {ADMIN_SECTIONS.map((item) => {
           const active = isActive(pathname, item.to)
           return (
