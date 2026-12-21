@@ -139,6 +139,15 @@ function PlanDonut({ dist }: { dist: Record<string, number> }) {
   )
 }
 
+/** The limit a workspace is closest to, in words: what the % above refers to. */
+function limitingFact(w: UsageData['workspaces'][number]) {
+  const b = w.businesses.limit ? w.businesses.used / w.businesses.limit : 0
+  const e = w.emails.perDay ? w.emails.last24h / w.emails.perDay : 0
+  const seatsOver = !!w.seats.limit && w.seats.used >= w.seats.limit && w.seats.limit > 1
+  if (seatsOver && w.seats.used / w.seats.limit! >= Math.max(b, e)) return `${w.seats.used} / ${w.seats.limit} seats`
+  return e > b ? `${w.emails.last24h} / ${w.emails.perDay} emails in 24 hours` : `${w.businesses.used} / ${w.businesses.limit} businesses this month`
+}
+
 export function AdminOverview({ overview, system, users, usage, onOpenUsers, onOpenUsage }: {
   overview: OverviewData | null
   system: SystemData | null
@@ -276,7 +285,7 @@ export function AdminOverview({ overview, system, users, usage, onOpenUsers, onO
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-(--surface-raised)">
                         <div className={cn('h-full rounded-full', tone)} style={{ width: `${Math.min(100, pct)}%` }} />
                       </div>
-                      <p className="mt-0.5 text-[11px] text-(--text-muted)">{PLAN_LABEL[w.plan] ?? w.plan} · {w.businesses.used}{w.businesses.limit === null ? '' : ` / ${w.businesses.limit}`} businesses</p>
+                      <p className="mt-0.5 text-[11px] text-(--text-muted)">{PLAN_LABEL[w.plan] ?? w.plan} · {limitingFact(w)}</p>
                     </li>
                   )
                 })}
