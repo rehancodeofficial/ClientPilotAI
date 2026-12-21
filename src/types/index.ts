@@ -24,7 +24,7 @@ export interface EmailReply { id: string; from: string; fromName?: string; subje
 
 export interface EmailSequence {
   status: 'active' | 'finished' | 'stopped';
-  stopReason?: 'replied' | 'meeting_booked' | 'proposal_sent' | 'won' | 'lost' | 'client' | 'do_not_contact' | 'stopped_by_user' | 'replaced' | 'failed' | null;
+  stopReason?: 'plan' | 'replied' | 'meeting_booked' | 'proposal_sent' | 'won' | 'lost' | 'client' | 'do_not_contact' | 'stopped_by_user' | 'replaced' | 'failed' | null;
   recipient: string;
   subject: string;
   firstSentAt: string;

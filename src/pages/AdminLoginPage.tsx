@@ -60,7 +60,7 @@ export function AdminLoginPage() {
 
       // Direct redirection to the administrator workspace
       setTimeout(() => {
-        navigate('/app/admin')
+        navigate('/admin')
       }, 400)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Administrative authentication failed.'

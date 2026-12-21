@@ -57,14 +57,27 @@ export interface PlanLimits {
    * account from using the shared sending domain as a bulk mailer.
    */
   emailsPerDay: number;
+  /** Automatic follow-up emails after the first one (services/sequences.ts). */
+  autoFollowUps: boolean;
+  /** Replies from businesses caught in the app (services/replies.ts). */
+  replyInbox: boolean;
+  /** The Results page (funnel, money, by type and city). */
+  analytics: boolean;
+  /** Changing the lead score criteria (otherwise the default criteria apply). */
+  customScoring: boolean;
+  /** Saved searches a workspace may keep. */
+  savedSearches: number;
 }
 
+// Shared by every paid plan; the free plan is the starter kit.
+const PAID = { autoFollowUps: true, replyInbox: true, analytics: true, customScoring: true, savedSearches: 30 } as const;
+
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
-  free: { businessesPerMonth: 50, aiWriting: false, emailsPerDay: 10 },
-  starter: { businessesPerMonth: 500, aiWriting: true, emailsPerDay: 50 },
-  agency: { businessesPerMonth: 2000, aiWriting: true, emailsPerDay: 150 },
-  pro: { businessesPerMonth: 10000, aiWriting: true, emailsPerDay: 400 },
-  enterprise: { businessesPerMonth: null, aiWriting: true, emailsPerDay: 1000 },
+  free: { businessesPerMonth: 50, aiWriting: false, emailsPerDay: 10, autoFollowUps: false, replyInbox: false, analytics: false, customScoring: false, savedSearches: 3 },
+  starter: { businessesPerMonth: 500, aiWriting: true, emailsPerDay: 50, ...PAID },
+  agency: { businessesPerMonth: 2000, aiWriting: true, emailsPerDay: 150, ...PAID },
+  pro: { businessesPerMonth: 10000, aiWriting: true, emailsPerDay: 400, ...PAID },
+  enterprise: { businessesPerMonth: null, aiWriting: true, emailsPerDay: 1000, ...PAID },
 };
 
 export const limitsFor = (plan: unknown): PlanLimits => PLAN_LIMITS[normalizePlan(plan)];

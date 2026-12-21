@@ -24,8 +24,8 @@ import { supabaseAdmin } from '../lib/supabase';
 import crypto from 'crypto';
 import { respondWithError } from '../lib/errors';
 import { env } from '../lib/env';
-import { accountTypeFor, seatLimitFor } from '../lib/plans';
-import { planStatusFor } from '../services/planUsage';
+import { accountTypeFor, seatLimitFor, limitsFor } from '../lib/plans';
+import { planStatusFor, workspacePlan } from '../services/planUsage';
 import { findUserByEmail, hashPassword, type CustomAuthMetadata } from '../services/auth';
 import { sendEmail } from '../services/email';
 
@@ -278,7 +278,9 @@ workspaceRouter.get('/scoring', async (req, res) => {
     if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
     const { data } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspace.id).maybeSingle();
     const parsed = scoringSchema.safeParse((data?.settings as Record<string, unknown> | null)?.scoring ?? null);
-    res.json({ scoring: parsed.success ? parsed.data : null, canEdit: workspace.owner_id === req.user!.sub });
+    // Without the feature the default criteria apply, even if custom ones were saved before.
+    const allowed = limitsFor(await workspacePlan(workspace.id)).customScoring;
+    res.json({ scoring: allowed && parsed.success ? parsed.data : null, canEdit: allowed && workspace.owner_id === req.user!.sub, locked: !allowed });
   } catch (err: unknown) {
     respondWithError(res, err, 'GET /api/workspace/scoring');
   }
@@ -290,6 +292,9 @@ workspaceRouter.put('/scoring', async (req, res) => {
     if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
     if (workspace.owner_id !== req.user!.sub) {
       return res.status(403).json({ error: 'Only the workspace owner can change how leads are scored.', code: 'NOT_OWNER' });
+    }
+    if (!limitsFor(await workspacePlan(workspace.id)).customScoring) {
+      return res.status(403).json({ error: 'Your own scoring criteria are part of the paid plans. Upgrade to change them.', code: 'PLAN_FEATURE_LOCKED' });
     }
     const parsed = scoringSchema.safeParse(req.body?.scoring ?? null);
     if (!parsed.success) {
@@ -345,6 +350,10 @@ workspaceRouter.put('/saved-searches', async (req, res) => {
       const first = parsed.error.issues[0];
       return res.status(400).json({ error: `${first.path.join('.') || 'searches'}: ${first.message}`, code: 'INVALID_SAVED_SEARCHES' });
     }
+    const maxSearches = limitsFor(await workspacePlan(workspace.id)).savedSearches;
+    if (parsed.data.length > maxSearches) {
+      return res.status(403).json({ error: `Your plan keeps up to ${maxSearches} saved searches. Remove one or upgrade for more.`, code: 'PLAN_FEATURE_LOCKED' });
+    }
     const { data: row, error: readError } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspace.id).maybeSingle();
     if (readError) throw readError;
     const settings = { ...((row?.settings as Record<string, unknown>) || {}), savedSearches: parsed.data };
@@ -381,6 +390,9 @@ workspaceRouter.put('/follow-up-sequence', async (req, res) => {
     if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
     if (workspace.owner_id !== req.user!.sub) {
       return res.status(403).json({ error: 'Only the workspace owner can change follow-up settings.', code: 'NOT_OWNER' });
+    }
+    if (!limitsFor(await workspacePlan(workspace.id)).autoFollowUps) {
+      return res.status(403).json({ error: 'Automatic follow-ups are part of the paid plans. Upgrade to turn them on.', code: 'PLAN_FEATURE_LOCKED' });
     }
     const parsed = sequenceSettingsSchema.safeParse(req.body ?? {});
     if (!parsed.success) {

@@ -86,7 +86,7 @@ export function AccountMenu({ showName = false, showTheme = false }: { showName?
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const name = email ? email.split('@')[0] : 'Account'
-  const dashboard = role === 'admin' ? '/app/admin' : '/app'
+  const dashboard = role === 'admin' ? '/admin' : '/app'
 
   useEffect(() => {
     if (!open) return

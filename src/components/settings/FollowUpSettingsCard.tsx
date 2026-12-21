@@ -1,10 +1,13 @@
 /** Settings → Automatic follow-ups: on by default or not, and on which days. */
 import { useEffect, useState } from 'react'
+import { usePlan, hasFeature } from '@/lib/usePlan'
+import { UpgradeNotice } from '@/components/ui/UpgradeNotice'
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@/components/ui'
 import { saveSequenceSettings, useSequenceSettings, type SequenceSettings } from '@/api/sequences'
 
 export function FollowUpSettingsCard() {
   const { settings, canEdit, loaded } = useSequenceSettings()
+  const allowed = hasFeature(usePlan(), 'autoFollowUps')
   const [draft, setDraft] = useState<SequenceSettings>(settings)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -31,7 +34,7 @@ export function FollowUpSettingsCard() {
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {!loaded ? <p className="text-sm text-(--text-muted)">Loading…</p> : (
+        {!allowed ? <UpgradeNotice title="Automatic follow-ups are not part of the Freelancer plan">Upgrade to send follow-ups automatically until the business replies.</UpgradeNotice> : !loaded ? <p className="text-sm text-(--text-muted)">Loading…</p> : (
           <>
             <label className="flex items-center gap-2.5 text-sm cursor-pointer">
               <input type="checkbox" className="h-4 w-4 accent-(--primary)" checked={draft.enabled} disabled={!canEdit}

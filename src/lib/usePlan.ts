@@ -8,7 +8,11 @@ export interface PlanStatus {
   accountType: 'freelancer' | 'agency'
   seats: { limit: number | null; used: number }
   businesses: { limit: number | null; used: number; remaining: number | null; resetsAt: string }
-  features: { aiWriting: boolean; team: boolean }
+  features: {
+    aiWriting: boolean; team: boolean
+    // Missing on an older server: treated as available (the server still enforces).
+    autoFollowUps?: boolean; replyInbox?: boolean; analytics?: boolean; customScoring?: boolean; savedSearches?: number
+  }
 }
 
 // One request per page load, shared by every component that asks.
@@ -40,3 +44,8 @@ export function usePlan(): PlanStatus | null {
 
 /** Until the plan is known, assume features are available; the server still enforces. */
 export const canUseAiWriting = (plan: PlanStatus | null) => plan?.features.aiWriting ?? true
+
+export type PlanFeature = 'autoFollowUps' | 'replyInbox' | 'analytics' | 'customScoring'
+/** Until the plan is known, assume available; the server enforces either way. */
+export const hasFeature = (plan: PlanStatus | null, feature: PlanFeature) => plan?.features[feature] ?? true
+export const savedSearchLimit = (plan: PlanStatus | null) => plan?.features.savedSearches ?? 30

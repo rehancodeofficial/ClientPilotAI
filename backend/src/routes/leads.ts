@@ -1360,7 +1360,7 @@ router.post('/:id/send-outreach', async (req, res) => {
         html: getOutreachEmailHtml(body, unsubUrl),
         from,
         // A per-business address when replies are set up, so the answer lands in the app.
-        replyTo: replyAddressFor(id) ?? senderEmail,
+        replyTo: (limitsFor(plan).replyInbox ? replyAddressFor(id) : undefined) ?? senderEmail,
         tags: [{ name: 'workspace', value: profile.workspace_id }],
         ...(unsubUrl ? { headers: { 'List-Unsubscribe': `<${unsubUrl}>` } } : {}),
       });
@@ -1406,7 +1406,8 @@ router.post('/:id/send-outreach', async (req, res) => {
     // Automatic follow-ups replace any earlier sequence for this business.
     let sequence: Sequence | null = null;
     try {
-      const steps = follow_ups ?? await (async () => {
+      // Automatic follow-ups are a paid feature: on the free plan none are scheduled.
+      const steps = !limitsFor(plan).autoFollowUps ? [] : follow_ups ?? await (async () => {
         const settings = await loadSequenceSettings(profile.workspace_id);
         return settings.enabled
           ? settings.days.map((d, i) => ({ afterDays: d, body: defaultFollowUpBody(i, lead.business_name, senderName || undefined) }))

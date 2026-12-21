@@ -34,7 +34,10 @@ export interface PlanStatus {
   accountType: 'freelancer' | 'agency';
   seats: { limit: number | null; used: number };
   businesses: { limit: number | null; used: number; remaining: number | null; resetsAt: string };
-  features: { aiWriting: boolean; team: boolean };
+  features: {
+    aiWriting: boolean; team: boolean; autoFollowUps: boolean; replyInbox: boolean;
+    analytics: boolean; customScoring: boolean; savedSearches: number;
+  };
 }
 
 export const planStatusFor = async (workspaceId: string): Promise<PlanStatus> => {
@@ -59,7 +62,15 @@ export const planStatusFor = async (workspaceId: string): Promise<PlanStatus> =>
       remaining: limits.businessesPerMonth === null ? null : Math.max(0, limits.businessesPerMonth - used),
       resetsAt,
     },
-    features: { aiWriting: limits.aiWriting, team: seatLimit !== 1 },
+    features: {
+      aiWriting: limits.aiWriting,
+      team: seatLimit !== 1,
+      autoFollowUps: limits.autoFollowUps,
+      replyInbox: limits.replyInbox,
+      analytics: limits.analytics,
+      customScoring: limits.customScoring,
+      savedSearches: limits.savedSearches,
+    },
   };
 };
 

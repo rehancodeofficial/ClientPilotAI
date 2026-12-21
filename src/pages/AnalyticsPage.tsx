@@ -1,5 +1,7 @@
 /** Results: where businesses drop out of the funnel, and which types and cities win. */
 import { useEffect, useMemo, useState } from 'react'
+import { usePlan, hasFeature } from '@/lib/usePlan'
+import { UpgradeNotice } from '@/components/ui/UpgradeNotice'
 import { Link } from 'react-router-dom'
 import { Skeleton } from '@/components/ui'
 import { getAllLeads } from '@/lib/apiClient'
@@ -66,6 +68,19 @@ function Table({ title, rows, label }: { title: string; rows: FunnelRow[]; label
 }
 
 export function AnalyticsPage() {
+  const allowed = hasFeature(usePlan(), 'analytics')
+  if (!allowed) return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto w-full space-y-4 text-(--text-primary)">
+      <h2 className="text-xl sm:text-2xl font-semibold">Results</h2>
+      <UpgradeNotice title="See where businesses drop out">
+        The Results page shows your funnel from found to client, the money you have won, and which business types and cities convert best. It is part of Freelancer Pro and every higher plan.
+      </UpgradeNotice>
+    </div>
+  )
+  return <AnalyticsContent />
+}
+
+function AnalyticsContent() {
   const leads = useAppStore((s) => s.leads)
   const setLeads = useAppStore((s) => s.setLeads)
   const [loading, setLoading] = useState(leads.length === 0)

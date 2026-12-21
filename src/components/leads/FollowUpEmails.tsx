@@ -7,6 +7,8 @@
  * stops by itself when the business answers or unsubscribes.
  */
 import { useEffect, useState } from 'react'
+import { usePlan, hasFeature } from '@/lib/usePlan'
+import { UpgradeNotice } from '@/components/ui/UpgradeNotice'
 import type { EmailSequence, Lead } from '@/types'
 import { Button, Textarea } from '@/components/ui'
 import { defaultFollowUpBody, editSequence, STOP_REASON, stopSequence, useSequenceSettings } from '@/api/sequences'
@@ -28,6 +30,7 @@ export function FollowUpPlanner({ lead, aiFollowUp, senderName, plan, onChange }
 }) {
   const { settings, loaded } = useSequenceSettings()
   const [open, setOpen] = useState(false)
+  const allowed = hasFeature(usePlan(), 'autoFollowUps')
 
   // Build the plan once settings are known; the AI's follow-up becomes step 1.
   useEffect(() => {
@@ -41,6 +44,15 @@ export function FollowUpPlanner({ lead, aiFollowUp, senderName, plan, onChange }
     })
   }, [loaded, settings, plan, aiFollowUp, lead.name, senderName, onChange])
 
+  // Not on this plan: nothing is scheduled (the send passes no follow-ups).
+  useEffect(() => {
+    if (!allowed && plan?.enabled) onChange({ ...plan, enabled: false })
+  }, [allowed, plan, onChange])
+  if (!allowed) return (
+    <UpgradeNotice title="Automatic follow-ups">
+      Send day-3 and day-7 follow-ups in the same thread automatically, stopping the moment they reply.
+    </UpgradeNotice>
+  )
   if (!plan) return null
   const setStep = (i: number, body: string) => onChange({ ...plan, steps: plan.steps.map((s, j) => (j === i ? { ...s, body } : s)) })
 

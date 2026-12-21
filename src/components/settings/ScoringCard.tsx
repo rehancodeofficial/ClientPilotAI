@@ -3,6 +3,8 @@
  * 0-10; a preview shows how the workspace's top businesses re-rank before saving.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { usePlan, hasFeature } from '@/lib/usePlan'
+import { UpgradeNotice } from '@/components/ui/UpgradeNotice'
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@/components/ui'
 import { CRITERIA, DEFAULT_SCORING, explainScore, type ScoringConfig } from '@/lib/leadScore'
 import { saveScoring, useScoring } from '@/api/scoring'
@@ -14,6 +16,7 @@ const same = (a: ScoringConfig, b: ScoringConfig) => JSON.stringify(a) === JSON.
 
 export function ScoringCard() {
   const { scoring, canEdit } = useScoring()
+  const allowed = hasFeature(usePlan(), 'customScoring')
   const leads = useAppStore((s) => s.leads)
   const [draft, setDraft] = useState<ScoringConfig>(scoring)
   const [saving, setSaving] = useState(false)
@@ -56,6 +59,11 @@ export function ScoringCard() {
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
+        {!allowed && (
+          <UpgradeNotice title="Your own scoring criteria">
+            On the Freelancer plan every business is scored with these default points. Upgrade to change the weights and priority types.
+          </UpgradeNotice>
+        )}
         <ul className="divide-y divide-(--border-subtle)">
           {CRITERIA.map((c) => {
             const s = draft.criteria[c.id]

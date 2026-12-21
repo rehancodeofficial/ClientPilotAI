@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import L from 'leaflet'
 import { Button, Input } from '@/components/ui'
 import { discoverLeads } from '@/lib/apiClient'
-import { refreshPlan } from '@/lib/usePlan'
+import { refreshPlan, usePlan, savedSearchLimit } from '@/lib/usePlan'
 import { fetchLeads } from '@/api/businesses'
 import { useAppStore } from '@/store/useAppStore'
 import { cn, getCategoryLabel } from '@/lib/utils'
@@ -727,6 +727,7 @@ export function LeadDiscoveryPage() {
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([])
   const [savedError, setSavedError] = useState<string | null>(null)
   const [runPending, setRunPending] = useState<string | null>(null)
+  const searchLimit = savedSearchLimit(usePlan())
   useEffect(() => { getSavedSearches().then(setSavedSearches).catch(() => {}) }, [])
 
   const persistSearches = async (next: SavedSearch[]) => {
@@ -741,7 +742,7 @@ export function LeadDiscoveryPage() {
     const suggested = `${typeLabels.length ? typeLabels.join(', ') : 'All businesses'} · ${locationText.split(',')[0]}`
     const name = window.prompt('Name this search', suggested.slice(0, 80))?.trim()
     if (!name) return
-    if (savedSearches.length >= 30) { setSavedError('You can keep up to 30 saved searches. Delete one first.'); return }
+    if (savedSearches.length >= searchLimit) { setSavedError(searchLimit < 30 ? `Your plan keeps ${searchLimit} saved searches. Delete one or upgrade for up to 30.` : `You can keep up to ${searchLimit} saved searches. Delete one first.`); return }
     persistSearches([...savedSearches, {
       id: crypto.randomUUID(), name: name.slice(0, 80), place: locationText.slice(0, 160), center: mapCenter,
       radius, types: selectedTypes, custom: customNicheText.trim().slice(0, 80), createdAt: new Date().toISOString(), lastRunAt: null,

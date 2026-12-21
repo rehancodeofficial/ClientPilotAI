@@ -32,7 +32,7 @@ const TICK_MS = 5 * 60 * 1000;
 const BATCH = 25;
 const MAX_ATTEMPTS = 3;
 
-export type StopReason = 'replied' | 'meeting_booked' | 'proposal_sent' | 'won' | 'lost' | 'client'
+export type StopReason = 'plan' | 'replied' | 'meeting_booked' | 'proposal_sent' | 'won' | 'lost' | 'client'
   | 'do_not_contact' | 'stopped_by_user' | 'replaced' | 'failed';
 
 export interface SequenceStep {
@@ -166,7 +166,9 @@ export async function processLead(lead: Record<string, any>, now = new Date()): 
   if (!seq || seq.status !== 'active' || !seq.nextAt) return 'skip';
   if (Date.parse(seq.nextAt) > now.getTime()) return 'not_due';
 
-  const reason = await stopReasonFor(lead, seq);
+  const limits = limitsFor(await workspacePlan(lead.workspace_id));
+  // Downgraded to a plan without automatic follow-ups: stop rather than send.
+  const reason = limits.autoFollowUps ? await stopReasonFor(lead, seq) : 'plan';
   if (reason) {
     await saveSequence(lead, seq, { ...seq, status: 'stopped', stopReason: reason, nextAt: null });
     return `stopped:${reason}`;
@@ -215,7 +217,7 @@ export async function processLead(lead: Record<string, any>, now = new Date()): 
       text: unsubUrl ? `${body}\n\n--\nNot interested? Don't email me again: ${unsubUrl}` : body,
       html: getOutreachEmailHtml(body, unsubUrl),
       from: senderName ? `${senderName} <${fromAddress}>` : fromAddress,
-      replyTo: replyAddressForLead(lead.id) ?? authUser?.user?.email ?? undefined,
+      replyTo: (limits.replyInbox ? replyAddressForLead(lead.id) : undefined) ?? authUser?.user?.email ?? undefined,
       tags: [{ name: 'workspace', value: lead.workspace_id }],
       ...(unsubUrl ? { headers: { 'List-Unsubscribe': `<${unsubUrl}>` } } : {}),
     });

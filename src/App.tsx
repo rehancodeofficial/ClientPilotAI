@@ -36,6 +36,7 @@ import { PricingPage } from '@/pages/PricingPage'
 import { AboutPage } from '@/pages/AboutPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { AdminLoginPage } from '@/pages/AdminLoginPage'
+import { AdminShell } from '@/components/layout/AdminShell'
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from '@/pages/AuthFlowPages'
 import { OnboardingPage } from '@/pages/OnboardingPage'
 import { PrivacyPage, TermsPage, CookiePolicyPage, AcceptableUsePage } from '@/pages/LegalPages'
@@ -49,6 +50,13 @@ function AdminGuard({ children }: { children: React.ReactNode }) {
   if (userRole !== 'admin') {
     return <Navigate to="/app" replace />
   }
+  return <>{children}</>
+}
+
+// Keeps administrators out of the workspace app: they land on the console.
+function UserOnly({ children }: { children: React.ReactNode }) {
+  const userRole = useAppStore((s) => s.userRole)
+  if (userRole === 'admin') return <Navigate to="/admin" replace />
   return <>{children}</>
 }
 
@@ -102,7 +110,13 @@ function App() {
 
         {/* ── Protected app routes ───────────────────────────── */}
         <Route element={<AuthGuard />}>
-          <Route element={<AppShell />}>
+          {/* The administrator console has its own layout. */}
+          <Route path="/admin" element={<AdminGuard><AdminShell /></AdminGuard>}>
+            <Route index element={<AdminDashboardPage />} />
+            <Route path=":section" element={<AdminDashboardPage />} />
+          </Route>
+          {/* Administrators use the console, not the workspace app. */}
+          <Route element={<UserOnly><AppShell /></UserOnly>}>
             <Route path="/app" element={<DashboardPage />} />
             <Route path="/app/discover" element={<LeadDiscoveryPage />} />
             <Route path="/app/pipeline" element={<PipelinePage />} />
@@ -115,14 +129,7 @@ function App() {
             <Route path="/app/market" element={<Navigate to="/app" replace />} />
             <Route path="/app/zones" element={<Navigate to="/app" replace />} />
             <Route path="/app/evaluation" element={<Navigate to="/app" replace />} />
-            <Route
-              path="/app/admin"
-              element={
-                <AdminGuard>
-                  <AdminDashboardPage />
-                </AdminGuard>
-              }
-            />
+            <Route path="/app/admin" element={<Navigate to="/admin" replace />} />
             <Route path="/app/settings" element={<SettingsPage />} />
           </Route>
         </Route>

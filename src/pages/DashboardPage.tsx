@@ -46,7 +46,7 @@ export function DashboardPage() {
   const plan = usePlan()
 
   React.useEffect(() => {
-    if (userRole === 'admin') navigate('/app/admin', { replace: true })
+    if (userRole === 'admin') navigate('/admin', { replace: true })
   }, [userRole, navigate])
 
   const [loading, setLoading] = React.useState(true)
@@ -287,6 +287,11 @@ function PlanCard({ plan }: { plan: PlanStatus | null }) {
     ['Website audit & score', true],
     ['Write and send emails yourself', true],
     ['AI-written emails & proposals', plan.features.aiWriting],
+    ['Automatic follow-ups', plan.features.autoFollowUps ?? true],
+    ['Replies caught in the app', plan.features.replyInbox ?? true],
+    ['Results page', plan.features.analytics ?? true],
+    ['Your own scoring criteria', plan.features.customScoring ?? true],
+    ['Saved searches', true, `Up to ${plan.features.savedSearches ?? 30}`],
     ['Team seats', plan.features.team, plan.features.team ? (plan.seats.limit === null ? 'Unlimited' : `${plan.seats.used} of ${plan.seats.limit}`) : undefined],
   ]
 

@@ -168,7 +168,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
           setUserEmail(data.user?.email || email)
           const role = (data.user?.role as 'admin' | 'user') || 'user'
           setUserRole(role)
-          navigate(role === 'admin' ? '/app/admin' : '/app')
+          navigate(role === 'admin' ? '/admin' : '/app')
         }
       } else {
         const res = await fetch(`${apiUrl}/auth/register`, {

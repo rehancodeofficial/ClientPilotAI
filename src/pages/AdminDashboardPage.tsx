@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Input, Skeleton } from '@/components/ui'
 import { apiGet, apiPatch } from '@/api/client'
 import { useAppStore } from '@/store/useAppStore'
@@ -36,6 +37,13 @@ interface AdminMessage { id: string; business: string; to: string | null; subjec
 interface AdminProposal { id: string; title: string; content: string; status: string; business: string; city: string | null; workspaceName: string; createdAt: string; updatedAt: string }
 
 type Tab = 'overview' | 'users' | 'businesses' | 'emails' | 'proposals'
+const TITLES: Record<Tab, [string, string]> = {
+  overview: ['Platform overview', 'Accounts, plans and activity across every workspace.'],
+  users: ['Users & plans', 'Every account: change a plan or administrator rights.'],
+  businesses: ['Businesses', 'Every business saved or found by any workspace.'],
+  emails: ['Emails', 'Outreach drafted or sent by any workspace.'],
+  proposals: ['Proposals', 'Proposals written in any workspace.'],
+}
 const PLANS = ['free', 'starter', 'agency', 'pro', 'enterprise'] as const
 const PLAN_LABEL: Record<string, string> = { free: 'Free', starter: 'Starter', agency: 'Agency', pro: 'Agency Pro', enterprise: 'Enterprise' }
 
@@ -99,7 +107,9 @@ function useAdminList<T>(path: string, enabled: boolean) {
 // ── Page ─────────────────────────────────────────────────────
 export function AdminDashboardPage() {
   const currentEmail = useAppStore((s) => s.userEmail)
-  const [tab, setTab] = useState<Tab>('overview')
+  const { section } = useParams()
+  const navigate = useNavigate()
+  const tab: Tab = (['users', 'businesses', 'emails', 'proposals'] as const).find((t) => t === section) ?? 'overview'
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -147,11 +157,12 @@ export function AdminDashboardPage() {
     if (tab === 'proposals') void proposals.reload()
   }
 
-  const switchTab = (next: Tab) => {
-    setTab(next)
+  // Each section has its own address (/admin/users …); filters reset on the way.
+  useEffect(() => {
     setSearch('')
     setStatusFilter('all')
-  }
+  }, [tab])
+  const switchTab = (next: Tab) => navigate(next === 'overview' ? '/admin' : `/admin/${next}`)
 
   const changeRole = async (u: AdminUser, role: 'admin' | 'user') => {
     if (!confirm(role === 'admin' ? `Make ${u.email} an administrator? They will see every workspace's data.` : `Remove administrator rights from ${u.email}?`)) return
@@ -212,14 +223,6 @@ export function AdminDashboardPage() {
   )
 
   const stats = overview?.stats
-  const tabs: Array<[Tab, string, number | undefined]> = [
-    ['overview', 'Overview', undefined],
-    ['users', 'Users', stats?.totalUsers ?? users.length],
-    ['businesses', 'Businesses', stats?.totalLeads],
-    ['emails', 'Emails', messages.rows?.length],
-    ['proposals', 'Proposals', stats?.totalProposals],
-  ]
-
   const listState = (rows: unknown[] | null, error: string | null) =>
     rows === null ? (
       <div className="space-y-2">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}</div>
@@ -232,34 +235,14 @@ export function AdminDashboardPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-violet-700 dark:text-violet-300">Administrator</p>
-          <h2 className="text-xl sm:text-2xl font-semibold text-(--text-primary)">Admin panel</h2>
+          <h1 className="text-xl sm:text-2xl font-semibold text-(--text-primary)">{TITLES[tab][0]}</h1>
           <p className="text-sm text-(--text-secondary) mt-0.5 truncate">
-            Every account, business, email and proposal on ClientPilot. Signed in as {currentEmail || 'admin'}.
+            {TITLES[tab][1]}{tab === 'overview' && ` Signed in as ${currentEmail || 'admin'}.`}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={refresh} disabled={loading} className="shrink-0">
           {loading ? 'Loading…' : 'Refresh'}
         </Button>
-      </div>
-
-      {/* Tabs */}
-      <div role="tablist" className="flex gap-1 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-(--border-subtle) [scrollbar-width:none]">
-        {tabs.map(([id, label, count]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => switchTab(id)}
-            className={cn(
-              'shrink-0 h-10 px-3 -mb-px border-b-2 text-sm font-medium transition-colors cursor-pointer',
-              tab === id ? 'border-(--primary) text-(--text-primary)' : 'border-transparent text-(--text-secondary) hover:text-(--text-primary)'
-            )}
-          >
-            {label}
-            {count !== undefined && <span className="ml-1.5 text-xs tabular-nums text-(--text-muted)">{count}</span>}
-          </button>
-        ))}
       </div>
 
       {loadError && (

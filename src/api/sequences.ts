@@ -50,6 +50,7 @@ export function defaultFollowUpBody(i: number, businessName: string, senderName?
 }
 
 export const STOP_REASON: Record<NonNullable<EmailSequence['stopReason']>, string> = {
+  plan: 'your plan no longer includes them',
   replied: 'they replied',
   meeting_booked: 'a meeting was booked',
   proposal_sent: 'a proposal was sent',

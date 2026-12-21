@@ -317,7 +317,7 @@ export function ProfilePage() {
 
         {isAdmin && (
           <Button
-            onClick={() => navigate('/app/admin')}
+            onClick={() => navigate('/admin')}
             className="clay-btn-primary gap-2 h-10 px-4 text-xs sm:text-sm shrink-0"
           >
             
@@ -793,7 +793,7 @@ export function ProfilePage() {
               {isAdmin && (
                 <Button
                   variant="outline"
-                  onClick={() => navigate('/app/admin')}
+                  onClick={() => navigate('/admin')}
                   className="w-full justify-between text-xs h-9 text-(--primary) border-(--primary)/30"
                 >
                   <span>Administrator Portal</span>
