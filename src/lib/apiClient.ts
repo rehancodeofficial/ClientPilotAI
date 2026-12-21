@@ -59,8 +59,8 @@ export async function updateLeadStage(leadId: string, stage: string) {
 }
 
 // ─── Outreach helpers ─────────────────────────────────────────────────────────
-export async function generateOutreach(leadId: string, customPrompt?: string, pitch?: { service: string; problem?: string }[]) {
-  const res = await apiPost<any>(`/leads/${leadId}/outreach`, { instructions: customPrompt, pitch: pitch?.length ? pitch : undefined });
+export async function generateOutreach(leadId: string, customPrompt?: string, pitch?: { service: string; problem?: string }[], language?: string) {
+  const res = await apiPost<any>(`/leads/${leadId}/outreach`, { instructions: customPrompt, pitch: pitch?.length ? pitch : undefined, language: language && language !== 'English' ? language : undefined });
   return {
     ...res,
     subject: res.outreachSubject ?? '',

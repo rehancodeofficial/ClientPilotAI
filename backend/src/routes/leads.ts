@@ -18,6 +18,9 @@ import { respondWithError, normalizeError } from '../lib/errors';
 import { shareRouter } from './reports';
 import { followUpsRouter, scheduleFollowUpIfNone } from './followups';
 import { projectsRouter } from './projects';
+
+/** Languages the outreach writer accepts (must match src/lib/outreachLanguage.ts). */
+const OUTREACH_LANGUAGES = ['English', 'Roman Urdu', 'Urdu', 'Hindi', 'Arabic', 'Spanish', 'French', 'German', 'Portuguese', 'Turkish', 'Indonesian'];
 import { isDoNotContact, unsubscribeUrl } from '../services/doNotContact';
 import { evidenceForLead, senderNameFor } from '../services/evidence';
 import { resend, sendEmail, getOutreachAddress, getOutreachEmailHtml } from '../services/email';
@@ -554,6 +557,7 @@ router.post('/:id/outreach', async (req, res) => {
       senderName: await senderNameFor(user.sub),
       instructions,
       pitch,
+      language: OUTREACH_LANGUAGES.includes(req.body?.language) ? req.body.language : undefined,
     });
 
     if ('error' in outreach) {

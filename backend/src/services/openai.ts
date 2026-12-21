@@ -302,8 +302,11 @@ ai_reasoning: one or two sentences that mention only these facts — never inven
 export const generateOutreach = async (
   businessName: string,
   evidence: string,
-  opts: { senderName?: string; instructions?: string; pitch?: { service: string; problem?: string }[] } = {}
+  opts: { senderName?: string; instructions?: string; pitch?: { service: string; problem?: string }[]; language?: string } = {}
 ): Promise<OutreachOutput | { error: string }> => {
+  const language = opts.language && opts.language !== 'English'
+    ? `\nWrite the subject, body, follow_up and whatsapp_body in ${opts.language}${opts.language === 'Roman Urdu' ? ' (Urdu written in English letters, the way people text in Pakistan)' : ''}. Keep the JSON keys in English.\n`
+    : '';
   const pitch = opts.pitch?.length
     ? `\nThe sender picked exactly what to offer. Pitch ONLY these, in this order, one short line each; do not offer or mention any other service or problem:\n${opts.pitch.map((p, i) => `${i + 1}. ${p.service}${p.problem ? ` (problem: ${p.problem})` : ''}`).join('\n')}\n`
     : '';
@@ -318,7 +321,7 @@ ${pitch}1. subject — under 60 characters, specific to ${opts.pitch?.length ? '
 2. body — ${opts.pitch && opts.pitch.length > 2 ? '120 to 200' : '90 to 150'} words. ${opts.pitch?.length ? 'Cover each picked item' : 'Point out one or two real problems from the facts'}, say plainly what you would build or fix, and end with a low-pressure question. ${opts.senderName ? `Sign off as ${opts.senderName}.` : 'End without a signature name.'}
 3. follow_up — a 40–70 word follow-up email for a week later.
 4. whatsapp_body — under 300 characters${opts.pitch?.length ? ', about the picked items only' : ''}.
-${opts.instructions ? `\nExtra instructions from the sender: ${opts.instructions}` : ''}`,
+${language}${opts.instructions ? `\nExtra instructions from the sender: ${opts.instructions}` : ''}`,
     OutreachResponseSchema
   );
 

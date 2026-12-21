@@ -21,6 +21,8 @@ import { FollowUpBox } from './FollowUpBox'
 import { NotesBox } from './NotesBox'
 import { explainScore, type ScoreLine } from '@/lib/leadScore'
 import { useScoring } from '@/api/scoring'
+import { CallScript } from './CallScript'
+import { OUTREACH_LANGUAGES, useOutreachLanguage, type OutreachLanguage } from '@/lib/outreachLanguage'
 import { clearPicks, togglePick, usePitchPicks, type PitchPick } from '@/lib/pitchPicks'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
@@ -632,13 +634,14 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
   const aiAllowed = canUseAiWriting(plan)
   const [writingByHand, setWritingByHand] = useState(false)
   const picks = usePitchPicks(lead.id)
+  const [language, setLanguage] = useOutreachLanguage()
   const pickedForDraftRef = useRef<string | null>(null)
   const picksChanged = pickedForDraftRef.current !== null && pickedForDraftRef.current !== pickSig(picks)
 
   const handleRegenerate = async () => {
     setIsRegenerating(true); setError(null); setSentSuccess(false)
     try {
-      const generated = await generateOutreach(lead.id, undefined, picks.map(({ service, problem }) => ({ service, problem })))
+      const generated = await generateOutreach(lead.id, undefined, picks.map(({ service, problem }) => ({ service, problem })), language)
       pickedForDraftRef.current = pickSig(picks)
       const nextSubject = generated.subject ?? ''; const nextBody = generated.body ?? ''
       const generatedAt = generated.generatedAt ?? new Date().toISOString()
@@ -705,6 +708,17 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
       )}
 
       <PicksBar picks={picks} leadId={lead.id} changed={picksChanged && aiAllowed} onOverview={onNavigateOverview} />
+
+      {aiAllowed && (
+        <label className="flex items-center gap-2 text-xs text-(--text-secondary)">
+          AI writes in
+          <select value={language} onChange={(e) => setLanguage(e.target.value as OutreachLanguage)}
+            className="rounded-md border border-(--border-subtle) bg-(--surface) px-2 py-1 text-xs text-(--text-primary)">
+            {OUTREACH_LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+          </select>
+          <span className="text-(--text-muted)">Press Generate or Regenerate to use it.</span>
+        </label>
+      )}
 
       {lead.isPreparing ? (
         <div className="space-y-2">
@@ -793,6 +807,8 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
       )}
 
       <WhatsAppOutreach key={`${lead.id}:${firstMsg?.whatsappBody ? 'ai' : 'plain'}`} lead={lead} aiVariant={firstMsg?.whatsappBody} />
+
+      <CallScript lead={lead} />
     </div>
   )
 }
