@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
 import { inferLeadCategory, isLatin, cleanPlace } from '../services/leadData';
 import { lookupGooglePlace, googleMonthTag, GOOGLE_DATA_KEY } from '../services/googlePlaces';
-import { discoverBusinessesByLocation, searchNearbyBusinesses, reverseGeocodeCountry, OSMGeocodingError, OSMOverpassError } from '../services/osm';
+import { geocodeLocation, searchNearbyBusinesses, reverseGeocodeCountry, OSMGeocodingError, OSMOverpassError, type GeocodeResult, type NearbyBusinessSearchResult } from '../services/osm';
+import { searchGoogleBusinesses, mergeBusinesses, googleDiscoveryEnabled, GOOGLE_ID_PREFIX } from '../services/googleDiscovery';
 import { enqueueAudits, countryCodeFor } from '../services/auditQueue';
 import { scoreLead, generateOutreach, generateProposal } from '../services/openai';
 import { getResolvedModel } from '../lib/aiConfig';
@@ -239,32 +240,42 @@ router.post('/discover', async (req, res) => {
     const planStatus = await planStatusFor(profile.workspace_id);
     let remaining = planStatus.businesses.remaining; // null = unlimited
 
-    let discovery;
+    // Where to search: the map point, or the typed place geocoded.
+    let geocodedLocation: GeocodeResult | { lat: number; lng: number; displayName: string };
     if (lat !== undefined && lng !== undefined) {
-      const result = await searchNearbyBusinesses({
-        lat,
-        lng,
-        radiusMeters,
-        categories: nameQuery ? [] : categories,
-        limit: 100,
-        nameQuery,
-      });
-      const displayName = location || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-      discovery = {
-        ...result,
-        geocodedLocation: { lat, lng, displayName },
-      };
+      geocodedLocation = { lat, lng, displayName: location || `${lat.toFixed(5)}, ${lng.toFixed(5)}` };
     } else if (location) {
-      discovery = await discoverBusinessesByLocation({
-        location,
-        categories: nameQuery ? [] : categories,
-        radiusMeters,
-        limit: 100,
-        nameQuery,
-      });
+      geocodedLocation = await geocodeLocation(location);
     } else {
       return res.status(400).json({ error: 'Either location or coordinates (lat, lng) are required' });
     }
+    const searchCategories = nameQuery ? [] : categories;
+
+    // OpenStreetMap and Google side by side. Google fills the gaps OSM has in
+    // many cities; if either one fails the other still answers.
+    const [osmResult, googleResult] = await Promise.all([
+      searchNearbyBusinesses({ lat: geocodedLocation.lat, lng: geocodedLocation.lng, radiusMeters, categories: searchCategories, limit: 100, nameQuery })
+        .then((r): { ok: true; r: NearbyBusinessSearchResult } => ({ ok: true, r }))
+        .catch((err: unknown): { ok: false; err: unknown } => ({ ok: false, err })),
+      searchGoogleBusinesses({ lat: geocodedLocation.lat, lng: geocodedLocation.lng, radiusMeters, categories: searchCategories, nameQuery }),
+    ]);
+    if (!osmResult.ok && googleResult.businesses.length === 0) throw osmResult.err;
+    if (googleResult.note && googleResult.note !== 'cached' && googleResult.note !== 'disabled') {
+      console.warn(`[Leads Discover] Google: ${googleResult.note}`);
+    }
+    const osmBusinesses = osmResult.ok ? osmResult.r.businesses : [];
+    const discovery = {
+      businesses: mergeBusinesses(osmBusinesses, googleResult.businesses, 150),
+      center: { lat: geocodedLocation.lat, lng: geocodedLocation.lng },
+      radiusMeters: osmResult.ok ? osmResult.r.radiusMeters : radiusMeters,
+      categories: osmResult.ok ? osmResult.r.categories : searchCategories,
+      geocodedLocation,
+    };
+    const sources = {
+      openStreetMap: osmBusinesses.length,
+      google: discovery.businesses.filter((b) => b.osmId.startsWith(GOOGLE_ID_PREFIX)).length,
+      googleEnabled: googleDiscoveryEnabled(),
+    };
 
     if (discovery.businesses.length === 0) {
       return res.json({
@@ -367,7 +378,7 @@ router.post('/discover', async (req, res) => {
         has_website: hasWebsite,
         website_url: websiteUrl,
         osm_id: business.osmId,
-        source: 'osm',
+        source: business.osmId.startsWith(GOOGLE_ID_PREFIX) ? 'google' : 'osm',
         raw_osm_tags: {
           ...business.rawTags,
           ...preservedTags,
@@ -428,6 +439,7 @@ router.post('/discover', async (req, res) => {
       skippedForLimit,
       ...(limitMessage ? { message: limitMessage } : {}),
       auditsQueued: storedLeadIds.length,
+      sources,
       geocodedLocation: discovery.geocodedLocation,
       radiusMeters: discovery.radiusMeters,
       categories: discovery.categories,

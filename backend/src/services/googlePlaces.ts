@@ -16,6 +16,7 @@
  */
 import axios from 'axios';
 import { supabaseAdmin } from '../lib/supabase';
+import { GOOGLE_PLACE_ID_KEY } from './googleDiscovery';
 
 const API_KEY = process.env.GOOGLE_PLACES_API_KEY || '';
 const MONTHLY_LIMIT = Number(process.env.GOOGLE_PLACES_MONTHLY_LIMIT || 950);
@@ -119,8 +120,9 @@ export async function lookupGooglePlace(input: {
 
   const haveCoords = typeof input.lat === 'number' && typeof input.lng === 'number';
   try {
-    // 1. Free: find the place id.
-    const search = await axios.post<{ places?: Array<{ id: string }> }>(
+    // 1. Free: find the place id, unless Find already got it from Google.
+    const knownPlaceId = typeof input.tags?.[GOOGLE_PLACE_ID_KEY] === 'string' ? (input.tags[GOOGLE_PLACE_ID_KEY] as string) : '';
+    const search = knownPlaceId ? null : await axios.post<{ places?: Array<{ id: string }> }>(
       SEARCH_URL,
       {
         textQuery: [input.name, input.address, input.city].filter(Boolean).join(', '),
@@ -135,7 +137,7 @@ export async function lookupGooglePlace(input: {
         timeout: 10_000,
       }
     );
-    const placeId = search.data.places?.[0]?.id;
+    const placeId = knownPlaceId || search?.data.places?.[0]?.id;
     if (!placeId) return { status: 'not_found', reason: 'no Google listing found', billed: false };
 
     // 2. Counted: the details.

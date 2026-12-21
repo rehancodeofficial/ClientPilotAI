@@ -776,7 +776,7 @@ export function LeadDiscoveryPage() {
         <div>
           <h2 className="text-lg sm:text-xl font-semibold tracking-tight">Find businesses</h2>
           <p className="text-xs sm:text-sm text-(--text-secondary) mt-0.5">
-            Choose a place and a type of business. Listings come from OpenStreetMap; websites and contacts are checked after.
+            Choose a place and a type of business. Listings come from OpenStreetMap and Google Maps; websites and contacts are checked after.
           </p>
         </div>
 
@@ -982,7 +982,7 @@ export function LeadDiscoveryPage() {
               <p className="text-sm font-semibold mb-3">How it works</p>
               <ol className="space-y-3">
                 {[
-                  ['Find', 'Businesses in the area come from OpenStreetMap.'],
+                  ['Find', 'Businesses in the area come from OpenStreetMap and Google Maps.'],
                   ['Check', 'We look for each one’s website, phone and email, and audit the site.'],
                   ['Save', 'Keep the ones worth your time. Missing contacts are crossed out.'],
                   ['Pitch', 'Open a saved business, press Analyse, and send outreach.'],
@@ -1019,7 +1019,7 @@ export function LeadDiscoveryPage() {
                 <div className="h-full w-1/3 rounded-full bg-(--primary) animate-[findbar_1.4s_ease-in-out_infinite]" />
               </div>
               <p className="text-xs text-(--text-muted)">
-                {elapsed < 20 ? 'Reading OpenStreetMap for this area. Usually 5–30 seconds.' : 'OpenStreetMap is slow right now; still trying.'}
+                {elapsed < 20 ? 'Reading OpenStreetMap and Google Maps for this area. Usually 5–30 seconds.' : 'OpenStreetMap is slow right now; still trying.'}
               </p>
             </div>
           )}
