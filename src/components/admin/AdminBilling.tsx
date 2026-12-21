@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Input, Skeleton, Textarea } from '@/components/ui'
 import { apiFetch, apiGet } from '@/api/client'
+import { PAYMENT_WALLETS, type PaymentReceiver } from '@/api/billing'
 import { cn, formatDate } from '@/lib/utils'
 
 interface Req {
@@ -16,7 +17,7 @@ interface Pay { id: string; workspaceId: string; workspaceName: string; plan: st
 interface Sub { workspaceId: string; workspaceName: string; ownerEmail: string | null; plan: string; period: string | null; expiresAt: string | null; expiredFrom: string | null; expiredAt: string | null }
 interface Data {
   ready: boolean
-  instructions: { text: string; methods: string[] } | null
+  instructions: PaymentReceiver | null
   prices: { plan: string; name: string; monthly: number; annual: number }[]
   requests: Req[]; payments: Pay[]; subscriptions: Sub[]
   totals: { thisMonth: number; allTime: number; pending: number }
@@ -47,15 +48,15 @@ export function AdminBilling({ search, workspaces, onNotice }: { search: string;
   const [view, setView] = useState<'requests' | 'subscriptions' | 'payments' | 'settings'>('requests')
   const [reqFilter, setReqFilter] = useState<'pending' | 'all'>('pending')
   const [busy, setBusy] = useState<string | null>(null)
-  const [instr, setInstr] = useState({ text: '', methods: '' })
-  const [pay, setPay] = useState({ workspaceId: '', plan: 'starter', period: 'monthly', method: '', reference: '', amount: '' })
+  const [instr, setInstr] = useState({ number: '', title: '', note: '' })
+  const [pay, setPay] = useState({ workspaceId: '', plan: 'starter', period: 'monthly', method: 'Easypaisa', reference: '', amount: '' })
 
   const load = useCallback(async () => {
     setError(null)
     try {
       const d = await apiGet<Data>('/admin/billing')
       setData(d)
-      setInstr({ text: d.instructions?.text ?? '', methods: (d.instructions?.methods ?? []).join(', ') })
+      setInstr({ number: d.instructions?.number ?? '', title: d.instructions?.title ?? '', note: d.instructions?.note ?? '' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Billing could not be loaded.')
     }
@@ -220,8 +221,10 @@ export function AdminBilling({ search, workspaces, onNotice }: { search: string;
               <label className="text-xs text-(--text-secondary)">Amount (USD, blank = list price)
                 <Input type="number" min={0} step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} className="mt-1" />
               </label>
-              <label className="text-xs text-(--text-secondary)">Method
-                <Input value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })} placeholder="Bank transfer" className="mt-1" required minLength={2} />
+              <label className="text-xs text-(--text-secondary)">Paid from
+                <select value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })} className="mt-1 h-10 w-full rounded-md border border-(--border) bg-(--surface) px-3 text-sm text-(--text-primary)">
+                  {PAYMENT_WALLETS.map((w) => <option key={w} value={w}>{w}</option>)}
+                </select>
               </label>
               <label className="text-xs text-(--text-secondary) sm:col-span-2">Reference
                 <Input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} className="mt-1" />
@@ -254,20 +257,24 @@ export function AdminBilling({ search, workspaces, onNotice }: { search: string;
       )}
 
       {view === 'settings' && (
-        <Card title="Payment details users see" sub="Shown on every user's Billing page. Put the account names and numbers people should pay to.">
+        <Card title="Easypaisa account that receives payments" sub="Every payment goes to this one account. Users send from their own JazzCash or Easypaisa wallet and pick which one on their Billing page. Renewal requests stay closed until a number is saved.">
           <form className="space-y-3" onSubmit={(e) => {
             e.preventDefault()
-            const methods = instr.methods.split(',').map((m) => m.trim()).filter(Boolean)
-            void act('instr', () => apiFetch('/admin/billing/instructions', { method: 'PUT', body: JSON.stringify({ text: instr.text, methods }) }), 'Payment details saved.')
+            void act('instr', () => apiFetch('/admin/billing/instructions', { method: 'PUT', body: JSON.stringify(instr) }), 'Easypaisa account saved. Users can now send renewal requests.')
           }}>
-            <label className="block text-xs text-(--text-secondary)">Instructions
-              <Textarea rows={6} maxLength={3000} value={instr.text} onChange={(e) => setInstr({ ...instr, text: e.target.value })} className="mt-1"
-                placeholder={'Bank: …\nAccount title: …\nIBAN: …\n\nJazzCash / Easypaisa: …\n\nSend the transaction ID below after paying.'} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs text-(--text-secondary)">Easypaisa number
+                <Input value={instr.number} onChange={(e) => setInstr({ ...instr, number: e.target.value })} placeholder="03XXXXXXXXX" inputMode="tel" className="mt-1" required />
+              </label>
+              <label className="block text-xs text-(--text-secondary)">Account title
+                <Input value={instr.title} onChange={(e) => setInstr({ ...instr, title: e.target.value })} placeholder="Name on the Easypaisa account" className="mt-1" required minLength={2} maxLength={80} />
+              </label>
+            </div>
+            <label className="block text-xs text-(--text-secondary)">Note for payers (optional)
+              <Textarea rows={3} maxLength={1000} value={instr.note} onChange={(e) => setInstr({ ...instr, note: e.target.value })} className="mt-1"
+                placeholder="e.g. Write your workspace name in the payment message." />
             </label>
-            <label className="block text-xs text-(--text-secondary)">Payment methods (comma separated)
-              <Input value={instr.methods} onChange={(e) => setInstr({ ...instr, methods: e.target.value })} placeholder="Bank transfer, JazzCash, Easypaisa" className="mt-1" />
-            </label>
-            <Button type="submit" disabled={busy === 'instr' || !data.ready}>Save payment details</Button>
+            <Button type="submit" disabled={busy === 'instr' || !data.ready}>Save Easypaisa account</Button>
           </form>
           <div className="mt-5">
             <p className="text-xs font-medium text-(--text-secondary)">Prices (from the pricing page)</p>

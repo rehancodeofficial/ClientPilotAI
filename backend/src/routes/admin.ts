@@ -4,7 +4,7 @@ import { supabaseAdmin } from '../lib/supabase';
 import { PLANS, PLAN_LABELS, isPlan, seatLimitFor, accountTypeFor, limitsFor, normalizePlan } from '../lib/plans';
 import { monthStartUtc } from '../services/planUsage';
 import { z } from 'zod';
-import { PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, type BillingPeriod } from '../lib/plans';
+import { PAYMENT_WALLETS, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, type BillingPeriod } from '../lib/plans';
 import {
   MIGRATION_REQUIRED, billingOf, extendPlan, isMissingTable, readWorkspaceSettings, sendBillingNotice, setExpiry, workspaceOwner,
 } from '../services/billing';
@@ -665,7 +665,7 @@ const PaymentSchema = z.object({
   plan: z.string().refine(isRenewablePlan, 'Pick a paid plan.'),
   period: PeriodSchema,
   amount: z.coerce.number().min(0).max(100000).optional(),
-  method: z.string().trim().min(2).max(60),
+  method: z.enum(PAYMENT_WALLETS, { message: 'Pick the wallet it was paid from: JazzCash or Easypaisa.' }),
   reference: z.string().trim().max(120).optional(),
 });
 
@@ -702,12 +702,18 @@ router.patch('/workspaces/:id/expiry', async (req, res) => {
   }
 });
 
+// Pakistani mobile number: 03XXXXXXXXX, also accepted as +923… / 923… and with spaces or dashes.
+const EasypaisaNumber = z.string().trim()
+  .transform((v) => v.replace(/[\s-]/g, '').replace(/^\+?92/, '0'))
+  .refine((v) => /^03\d{9}$/.test(v), 'Enter the Easypaisa number as 03XXXXXXXXX.');
+
 const InstructionsSchema = z.object({
-  text: z.string().trim().max(3000),
-  methods: z.array(z.string().trim().min(2).max(60)).max(10),
+  number: EasypaisaNumber,
+  title: z.string().trim().min(2, 'Enter the account title (the name on the Easypaisa account).').max(80),
+  note: z.string().trim().max(1000).default(''),
 });
 
-// PUT /api/admin/billing/instructions { text, methods }
+// PUT /api/admin/billing/instructions { number, title, note }: the one Easypaisa account that receives payments
 router.put('/billing/instructions', async (req, res) => {
   const parsed = InstructionsSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Check the form.', code: 'VALIDATION_FAILED' });
@@ -716,7 +722,7 @@ router.put('/billing/instructions', async (req, res) => {
       key: 'billing_instructions', value: parsed.data, updated_by: req.user!.sub, updated_at: new Date().toISOString(),
     });
     if (error) { if (isMissingTable(error)) return res.status(503).json(MIGRATION_REQUIRED); throw new Error(error.message); }
-    void logAdminAction(req, 'billing.update_instructions', { type: 'platform', details: { methods: parsed.data.methods } });
+    void logAdminAction(req, 'billing.update_instructions', { type: 'platform', details: { number: parsed.data.number, title: parsed.data.title } });
     res.json({ ok: true });
   } catch (err: unknown) {
     respondWithError(res, err, 'PUT /api/admin/billing/instructions');

@@ -9,7 +9,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
 import { respondWithError } from '../lib/errors';
-import { PLAN_LABELS, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor } from '../lib/plans';
+import { PLAN_LABELS, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, PAYMENT_WALLETS, type PaymentReceiver } from '../lib/plans';
 import { planStatusFor } from '../services/planUsage';
 import { MIGRATION_REQUIRED, isMissingTable, notifyAdminOfRequest } from '../services/billing';
 
@@ -23,12 +23,16 @@ async function workspaceOf(userId: string) {
   return ws;
 }
 
-/** Payment instructions the administrator set (bank, JazzCash …). */
-export async function paymentInstructions(): Promise<{ text: string; methods: string[] } | null> {
+/**
+ * The Easypaisa account that receives payments, as the administrator set it.
+ * Null until an account number is saved; older saved values without one count as unset.
+ */
+export async function paymentInstructions(): Promise<PaymentReceiver | null> {
   const { data, error } = await supabaseAdmin.from('platform_settings').select('value').eq('key', 'billing_instructions').maybeSingle();
   if (error || !data) return null;
-  const v = data.value as { text?: string; methods?: string[] };
-  return { text: v.text || '', methods: Array.isArray(v.methods) ? v.methods : [] };
+  const v = (data.value || {}) as { number?: string; title?: string; note?: string };
+  if (!v.number) return null;
+  return { number: v.number, title: v.title || '', note: v.note || '' };
 }
 
 const toRequest = (r: any) => ({
@@ -72,7 +76,7 @@ billingRouter.get('/', async (req, res) => {
 const RequestSchema = z.object({
   plan: z.string().refine(isRenewablePlan, 'Pick Freelancer Pro, Agency or Agency Pro.'),
   period: z.enum(['monthly', 'annual']),
-  method: z.string().trim().min(2, 'Say how you paid.').max(60),
+  method: z.enum(PAYMENT_WALLETS, { message: 'Pick the wallet you paid from: JazzCash or Easypaisa.' }),
   reference: z.string().trim().min(3, 'Add the transaction ID or reference.').max(120),
   note: z.string().trim().max(500).optional(),
 });
@@ -84,6 +88,9 @@ billingRouter.post('/requests', async (req, res) => {
   try {
     const ws = await workspaceOf(req.user!.sub);
     if (!ws) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    if (!(await paymentInstructions())) {
+      return res.status(409).json({ error: 'Payments are not open yet: the Easypaisa account has not been published.', code: 'PAYMENTS_NOT_OPEN' });
+    }
     const plan = parsed.data.plan as (typeof RENEWABLE_PLANS)[number];
     const amount = priceFor(plan, parsed.data.period);
     const { data, error } = await supabaseAdmin.from('billing_requests').insert({

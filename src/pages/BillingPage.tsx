@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Input, Skeleton, Textarea } from '@/components/ui'
 import { cn, formatDate } from '@/lib/utils'
-import { cancelRenewalRequest, getBilling, sendRenewalRequest, type BillingOverview, type Period, type RenewablePlan } from '@/api/billing'
+import { cancelRenewalRequest, getBilling, sendRenewalRequest, type BillingOverview, type Period, type RenewablePlan, PAYMENT_WALLETS, type PaymentWallet } from '@/api/billing'
 
 const STATUS: Record<string, [string, string]> = {
   pending: ['Waiting for review', 'bg-amber-500/10 text-amber-700 dark:text-amber-300'],
@@ -33,7 +33,7 @@ export function BillingPage() {
   const [error, setError] = useState<string | null>(null)
   const [plan, setPlan] = useState<RenewablePlan>('starter')
   const [period, setPeriod] = useState<Period>('monthly')
-  const [method, setMethod] = useState('')
+  const [method, setMethod] = useState<PaymentWallet>('Easypaisa')
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -47,7 +47,6 @@ export function BillingPage() {
       // Start the form on the plan they have (or had), so renewing is one step.
       const current = d.status.plan !== 'free' ? d.status.plan : d.status.renewal?.expiredFrom
       if (current === 'starter' || current === 'agency' || current === 'pro') setPlan(current)
-      if (d.instructions?.methods?.length) setMethod((m) => m || d.instructions!.methods[0])
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Billing could not be loaded.')
     }
@@ -63,7 +62,7 @@ export function BillingPage() {
     setBusy(true)
     setFormMsg(null)
     try {
-      await sendRenewalRequest({ plan, period, method: method.trim(), reference: reference.trim(), note: note.trim() || undefined })
+      await sendRenewalRequest({ plan, period, method, reference: reference.trim(), note: note.trim() || undefined })
       setReference('')
       setNote('')
       setFormMsg({ ok: true, text: 'Request sent. We check the payment and confirm by email, usually within a day.' })
@@ -183,25 +182,32 @@ export function BillingPage() {
 
               <div className="rounded-md bg-(--surface-raised) p-3 text-sm">
                 <p className="text-(--text-primary)">Amount to pay: <strong>{money(amount)}</strong> <span className="text-(--text-muted)">USD{period === 'annual' ? ' for 12 months' : ' for 1 month'}</span></p>
-                {data.instructions?.text ? (
-                  <p className="mt-2 whitespace-pre-line text-(--text-secondary)">{data.instructions.text}</p>
+                {data.instructions ? (
+                  <div className="mt-2 text-(--text-secondary)">
+                    <p>Send it to this Easypaisa account from your JazzCash or Easypaisa wallet:</p>
+                    <p className="mt-1 text-(--text-primary)"><span className="font-mono font-semibold tracking-wide">{data.instructions.number}</span>{data.instructions.title ? <> · {data.instructions.title}</> : null}</p>
+                    {data.instructions.note && <p className="mt-1 whitespace-pre-line">{data.instructions.note}</p>}
+                  </div>
                 ) : (
-                  <p className="mt-2 text-(--text-muted)">Payment details have not been published yet. Contact support for how to pay.</p>
+                  <p className="mt-2 text-(--text-muted)">Payments are not open yet: the Easypaisa account has not been published. Please check back later.</p>
                 )}
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs text-(--text-secondary)">How you paid
-                  {data.instructions?.methods?.length ? (
-                    <select value={method} onChange={(e) => setMethod(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-(--border) bg-(--surface) px-3 text-sm text-(--text-primary)">
-                      {data.instructions.methods.map((m) => <option key={m} value={m}>{m}</option>)}
-                    </select>
-                  ) : (
-                    <Input value={method} onChange={(e) => setMethod(e.target.value)} placeholder="e.g. Bank transfer" className="mt-1" required />
-                  )}
-                </label>
-                <label className="block text-xs text-(--text-secondary)">Transaction ID or reference
-                  <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="From your receipt" className="mt-1" required minLength={3} maxLength={120} />
+                <fieldset className="text-xs text-(--text-secondary)">
+                  <legend>Wallet you paid from</legend>
+                  <div className="mt-1 flex gap-2">
+                    {PAYMENT_WALLETS.map((w) => (
+                      <button type="button" key={w} onClick={() => setMethod(w)} aria-pressed={method === w}
+                        className={cn('h-10 flex-1 rounded-md border text-sm font-medium cursor-pointer',
+                          method === w ? 'border-(--primary) bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)' : 'border-(--border) text-(--text-secondary)')}>
+                        {w}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="block text-xs text-(--text-secondary)">Transaction ID (TID)
+                  <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={`From your ${method} receipt`} className="mt-1" required minLength={3} maxLength={120} />
                 </label>
               </div>
               <label className="block text-xs text-(--text-secondary)">Note (optional)
@@ -211,7 +217,7 @@ export function BillingPage() {
               {formMsg && (
                 <p role="status" className={cn('rounded-md px-3 py-2 text-sm', formMsg.ok ? 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)' : 'bg-red-500/10 text-red-700 dark:text-red-300')}>{formMsg.text}</p>
               )}
-              <Button type="submit" disabled={busy || !data.ready || !method.trim() || reference.trim().length < 3}>
+              <Button type="submit" disabled={busy || !data.ready || !data.instructions || reference.trim().length < 3}>
                 {busy ? 'Sending…' : `I have paid ${money(amount)}: send for review`}
               </Button>
             </form>

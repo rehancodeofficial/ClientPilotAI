@@ -102,3 +102,10 @@ export const isRenewablePlan = (value: unknown): value is RenewablePlan =>
 /** What one period of a plan costs, in USD. */
 export const priceFor = (plan: RenewablePlan, period: BillingPeriod): number =>
   period === 'monthly' ? PLAN_PRICES[plan].monthly : PLAN_PRICES[plan].annualPerMonth * 12;
+
+/** Wallets a user may pay from. Payments always go to the one Easypaisa account the admin sets. */
+export const PAYMENT_WALLETS = ['JazzCash', 'Easypaisa'] as const;
+export type PaymentWallet = (typeof PAYMENT_WALLETS)[number];
+
+/** The Easypaisa account that receives every payment, and an optional note for payers. */
+export interface PaymentReceiver { number: string; title: string; note: string }

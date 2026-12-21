@@ -3,6 +3,11 @@ import type { PlanStatus } from '@/lib/usePlan'
 
 export type Period = 'monthly' | 'annual'
 export type RenewablePlan = 'starter' | 'agency' | 'pro'
+/** Wallets a user may pay from; every payment goes to the one Easypaisa account below. */
+export const PAYMENT_WALLETS = ['JazzCash', 'Easypaisa'] as const
+export type PaymentWallet = (typeof PAYMENT_WALLETS)[number]
+/** The Easypaisa account that receives payments (null until the admin saves it). */
+export interface PaymentReceiver { number: string; title: string; note: string }
 
 export interface BillingRequest {
   id: string; plan: RenewablePlan; planName: string; period: Period; amount: number; currency: string
@@ -20,14 +25,14 @@ export interface BillingOverview {
   ready: boolean
   prices: { plan: RenewablePlan; name: string; monthly: number; annual: number; annualPerMonth: number }[]
   currency: string
-  instructions: { text: string; methods: string[] } | null
+  instructions: PaymentReceiver | null
   requests: BillingRequest[]
   payments: Payment[]
 }
 export interface Announcement { id: string; title: string; body: string; level: 'info' | 'success' | 'warning' }
 
 export const getBilling = () => apiGet<BillingOverview>('/billing')
-export const sendRenewalRequest = (body: { plan: RenewablePlan; period: Period; method: string; reference: string; note?: string }) =>
+export const sendRenewalRequest = (body: { plan: RenewablePlan; period: Period; method: PaymentWallet; reference: string; note?: string }) =>
   apiFetch<BillingRequest>('/billing/requests', { method: 'POST', body: JSON.stringify(body) })
 export const cancelRenewalRequest = (id: string) => apiFetch<{ ok: true }>(`/billing/requests/${id}`, { method: 'DELETE' })
 export const getAnnouncements = () => apiGet<Announcement[]>('/announcements')
