@@ -872,13 +872,28 @@ export async function resetPasswordWithOtp({
 /**
  * Change password for authenticated session.
  */
-export async function changeUserPassword(userId: string, newPassword: string) {
+export class PasswordCheckError extends Error {
+  constructor(message: string, public code: 'CURRENT_PASSWORD_REQUIRED' | 'WRONG_PASSWORD' | 'SAME_PASSWORD') { super(message); }
+}
+
+export async function changeUserPassword(userId: string, newPassword: string, currentPassword?: string) {
   const { data: authData, error } = await supabaseAdmin.auth.admin.getUserById(userId);
   if (error || !authData?.user) {
     throw new Error('User not found');
   }
 
   const customAuth = authData.user.user_metadata?.custom_auth as CustomAuthMetadata | undefined;
+  // An account that has a password must prove it: a stolen session alone can't
+  // lock the owner out. Accounts that only ever signed in with Google set a first one.
+  if (customAuth?.password_hash) {
+    if (!currentPassword) throw new PasswordCheckError('Enter your current password.', 'CURRENT_PASSWORD_REQUIRED');
+    if (!(await comparePassword(currentPassword, customAuth.password_hash))) {
+      throw new PasswordCheckError('Your current password is not correct.', 'WRONG_PASSWORD');
+    }
+    if (await comparePassword(newPassword, customAuth.password_hash)) {
+      throw new PasswordCheckError('The new password is the same as the current one.', 'SAME_PASSWORD');
+    }
+  }
   const newHash = await hashPassword(newPassword);
 
   await supabaseAdmin.auth.admin.updateUserById(userId, {

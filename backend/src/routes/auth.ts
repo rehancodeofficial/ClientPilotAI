@@ -12,7 +12,7 @@ import {
   loginAdmin,
   requestPasswordReset,
   resetPasswordWithOtp,
-  changeUserPassword,
+  changeUserPassword, PasswordCheckError,
   findUserByEmail,
 } from '../services/auth';
 import { authMiddleware } from '../middleware/auth';
@@ -102,7 +102,7 @@ const ResetPasswordSchema = z.object({
 
 const ChangePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required').optional(),
-  newPassword: z.string().min(6, 'Password must be at least 6 characters').max(128),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128),
 });
 
 // ─── Endpoints ─────────────────────────────────────────────────────────────────
@@ -390,7 +390,7 @@ router.post('/reset-password', otpLimiter, async (req, res) => {
 /**
  * POST /api/auth/change-password (Authenticated)
  */
-router.post('/change-password', authMiddleware, async (req, res) => {
+router.post('/change-password', authLimiter, authMiddleware, async (req, res) => {
   const parsed = ChangePasswordSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
@@ -404,9 +404,11 @@ router.post('/change-password', authMiddleware, async (req, res) => {
     return res.status(403).json({ error: 'The demo account cannot change its password.', code: 'DEMO_READ_ONLY' });
   }
   try {
-    const result = await changeUserPassword(user.sub, parsed.data.newPassword);
+    const result = await changeUserPassword(user.sub, parsed.data.newPassword, parsed.data.currentPassword);
     res.status(200).json(result);
   } catch (err: unknown) {
+    // 400, not 401: a wrong current password must not sign the user out.
+    if (err instanceof PasswordCheckError) return res.status(400).json({ error: err.message, code: err.code });
     const message = friendlyError(err);
     res.status(500).json({ error: message, code: 'PASSWORD_CHANGE_FAILED' });
   }

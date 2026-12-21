@@ -51,6 +51,7 @@ export function ProfilePage() {
   const [saveMessage, setSaveMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
 
   // Password state
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isChangingPassword, setIsChangingPassword] = useState(false)
@@ -268,8 +269,10 @@ export function ProfilePage() {
     try {
       const { apiPost } = await import('@/api/client')
       await apiPost('/auth/change-password', {
+        currentPassword: currentPassword || undefined,
         newPassword,
       })
+      setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
       setPasswordMessage({ kind: 'ok', text: 'Password updated successfully.' })
@@ -654,6 +657,18 @@ export function ProfilePage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 pt-5 space-y-4">
+              <div className="space-y-1.5 sm:max-w-[calc(50%-0.5rem)]">
+                <Label className="text-xs font-bold text-(--text-primary)">Current Password</Label>
+                <Input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Your password now"
+                  autoComplete="current-password"
+                  className="clay-inset border-none shadow-none bg-(--bg) text-sm"
+                />
+                <p className="text-[11px] text-(--text-muted)">Leave empty only if you signed up with Google and never set a password.</p>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-bold text-(--text-primary)">New Password</Label>
