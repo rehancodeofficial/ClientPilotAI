@@ -2,7 +2,7 @@
 // import so no other module reads an unvalidated process.env.
 import { env, reportEnvironment, hasAnyAiKey } from './lib/env';
 import { app, verifySupabaseConnection } from './app';
-import { resolveModelName } from './lib/aiConfig';
+import { resolveModelName, warmUpModel } from './lib/aiConfig';
 import { repairLeads } from './services/repairLeads';
 import { startSequenceLoop } from './services/sequences';
 
@@ -24,6 +24,8 @@ app.listen(env.PORT, '0.0.0.0', async () => {
   // reports 503 in that state.
   if (hasAnyAiKey) {
     await resolveModelName();
+    // Learn which model answers now, in the background (does not delay startup).
+    void warmUpModel();
   } else {
     console.warn('[AI] Skipping model resolution — no provider key configured.');
   }

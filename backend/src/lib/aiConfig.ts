@@ -136,6 +136,40 @@ const MODEL_COOLDOWN_MS = Number(process.env.AI_MODEL_COOLDOWN_MS || 60_000);
 const busyUntil = new Map<string, number>();
 
 /** Records a model that answered 429 or 503, pausing it briefly. */
+/** The model that answered last: tried first next time, so one slow walk down
+ *  the chain is not repeated on every request. */
+let lastGoodModel = '';
+export const markModelWorked = (model: string): void => {
+  if (model) lastGoodModel = model;
+};
+
+/**
+ * Finds a model that answers right now with a tiny request, walking the same
+ * chain as real calls (8s each), so the first real request after a restart
+ * does not wait on retired or overloaded models. Best effort: never throws.
+ */
+export async function warmUpModel(): Promise<string | null> {
+  if (!hasApiKey()) return null;
+  const client = createAiClient(getApiKey());
+  for (const model of getModelFallbacks()) {
+    try {
+      await client.chat.completions.create(
+        { model, messages: [{ role: 'user', content: 'Reply with OK' }], max_tokens: 5 },
+        { timeout: 8_000 },
+      );
+      markModelWorked(model);
+      console.log(`[AI] Warm-up: "${model}" answers.`);
+      return model;
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 404) markModelRetired(model);
+      else if (status === 429 || status === 503 || status === undefined) markModelBusy(model);
+      else return null; // e.g. a bad key: real calls will report it.
+    }
+  }
+  return null;
+}
+
 export const markModelBusy = (model: string): void => {
   if (model) busyUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
 };
@@ -164,7 +198,7 @@ export const getModelFallbacks = (): string[] => {
   const provider = getProvider();
   if (provider === 'none') return [getResolvedModel()];
   const chain = [...new Set(
-    [getResolvedModel(), ...MODEL_PREFERENCE_BY_PROVIDER[provider]].filter(
+    [lastGoodModel, getResolvedModel(), ...MODEL_PREFERENCE_BY_PROVIDER[provider]].filter(
       (model) => model.length > 0 && !retiredModels.has(model)
     )
   )];

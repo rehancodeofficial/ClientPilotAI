@@ -18,7 +18,7 @@ import {
   getBaseUrl,
   getModelFallbacks,
   getProviderLabel,
-  markModelBusy,
+  markModelBusy, markModelWorked,
   markModelRetired,
   getResolvedModel,
   hasApiKey,
@@ -152,19 +152,22 @@ async function callAiProvider<T>(
     const client = createAiClient(getApiKey());
 
     /** Sends one request, retrying without JSON mode if the model rejects it. */
+    // Each model gets at most 20s, and the whole walk about 75s, so a hung
+    // model cannot eat the time the next one needs.
     const send = async (candidate: string) => {
+      const timeout = Math.max(5_000, Math.min(20_000, 75_000 - (Date.now() - startMs)));
       try {
         return await client.chat.completions.create({
           model: candidate,
           messages,
           temperature: 0.3,
           response_format: { type: 'json_object' },
-        });
+        }, { timeout });
       } catch (firstError: unknown) {
         // Some models reject JSON mode; retry once without it.
         if (!isUnsupportedResponseFormat(describeApiError(firstError))) throw firstError;
         console.warn(`[AI:${label}] ⚠️  Model rejected response_format; retrying without JSON mode.`);
-        return client.chat.completions.create({ model: candidate, messages, temperature: 0.3 });
+        return client.chat.completions.create({ model: candidate, messages, temperature: 0.3 }, { timeout });
       }
     };
 
@@ -178,6 +181,7 @@ async function callAiProvider<T>(
       try {
         response = await send(candidate);
         usedModel = candidate;
+        markModelWorked(candidate);
         if (candidate !== model) {
           console.warn(`[AI:${label}] ↪︎ "${model}" unavailable; served by "${candidate}".`);
         }
@@ -186,7 +190,7 @@ async function callAiProvider<T>(
         const { status } = describeApiError(err);
         // No status: timed out or the connection dropped. Try the next model
         // while there is still time for an answer within about a minute.
-        const timedOut = status === null && Date.now() - startMs < 60_000;
+        const timedOut = status === null && Date.now() - startMs < 70_000;
         if (status !== 404 && status !== 503 && status !== 429 && !timedOut) throw err;
         // A 404 means the id is retired, not busy: do not try it again later.
         if (status === 404) markModelRetired(candidate);
