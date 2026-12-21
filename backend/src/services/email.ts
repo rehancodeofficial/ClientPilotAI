@@ -14,6 +14,8 @@ export interface SendEmailParams {
   from?: string;
   /** Where replies go — for outreach, the sender's own inbox. */
   replyTo?: string;
+  /** Resend tags, echoed back on webhook events (e.g. which workspace sent it). */
+  tags?: { name: string; value: string }[];
 }
 
 /**
@@ -41,7 +43,7 @@ function extractDomain(emailString: string): string {
   return parts.length === 2 ? parts[1].toLowerCase() : 'unknown';
 }
 
-export async function sendEmail({ to, subject, html, text, headers, from: fromOverride, replyTo }: SendEmailParams) {
+export async function sendEmail({ to, subject, html, text, headers, from: fromOverride, replyTo, tags }: SendEmailParams) {
   const targetRecipient = to.trim();
 
   if (!resend) {
@@ -76,6 +78,7 @@ export async function sendEmail({ to, subject, html, text, headers, from: fromOv
       text,
       headers,
       ...(replyTo ? { replyTo } : {}),
+      ...(tags?.length ? { tags } : {}),
     });
 
     if (error) {
@@ -345,11 +348,14 @@ function escapeHtml(text: string): string {
 }
 
 /** Plain outreach email: the user's own words, no marketing template. */
-export function getOutreachEmailHtml(body: string): string {
+export function getOutreachEmailHtml(body: string, unsubscribeUrl?: string): string {
   const paragraphs = body
     .trim()
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
     .join('');
-  return `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:600px">${paragraphs}</div>`;
+  const footer = unsubscribeUrl
+    ? `<p style="margin:24px 0 0;font-size:12px;color:#777">Not interested? <a href="${escapeHtml(unsubscribeUrl)}" style="color:#777">Don't email me again</a>.</p>`
+    : '';
+  return `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:600px">${paragraphs}${footer}</div>`;
 }

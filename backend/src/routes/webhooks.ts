@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { addDoNotContact } from '../services/doNotContact';
 import { Webhook } from 'svix';
 import { env } from '../lib/env';
 
@@ -87,9 +88,11 @@ router.post('/', async (req, res) => {
       break;
     case 'email.bounced':
       console.warn(`[Resend Webhook] Email ${emailData?.email_id} bounced for ${emailData?.to}`);
+      await suppressRecipients(emailData, 'bounced');
       break;
     case 'email.complained':
       console.warn(`[Resend Webhook] Spam complaint received for email ${emailData?.email_id}`);
+      await suppressRecipients(emailData, 'complained');
       break;
     case 'email.delivery_delayed':
       console.warn(`[Resend Webhook] Delivery delayed for ${emailData?.email_id}`);
@@ -104,5 +107,29 @@ router.post('/', async (req, res) => {
 
   return res.status(200).json({ received: true, event: eventType });
 });
+
+/**
+ * Adds a bounced or complaining recipient to the sending workspace's do-not-contact
+ * list. The workspace comes from the tag the send attached; emails without it
+ * (OTP and other system mail) are only logged.
+ */
+async function suppressRecipients(data: any, reason: 'bounced' | 'complained') {
+  // A soft bounce (mailbox full, temporary) must not block the address for good.
+  if (reason === 'bounced' && data?.bounce?.type && String(data.bounce.type).toLowerCase() !== 'permanent') return;
+  const tags = data?.tags;
+  const workspaceId = Array.isArray(tags)
+    ? tags.find((t: any) => t?.name === 'workspace')?.value
+    : tags && typeof tags === 'object' ? tags.workspace : undefined;
+  if (typeof workspaceId !== 'string') return;
+  const recipients: string[] = (Array.isArray(data?.to) ? data.to : [data?.to]).filter((x: unknown): x is string => typeof x === 'string');
+  for (const email of recipients) {
+    try {
+      await addDoNotContact(workspaceId, email, reason);
+      console.log(`[Resend Webhook] ${email} added to do-not-contact (${reason})`);
+    } catch (err) {
+      console.error(`[Resend Webhook] could not add ${email} to do-not-contact:`, err instanceof Error ? err.message : err);
+    }
+  }
+}
 
 export default router;

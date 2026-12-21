@@ -6,6 +6,7 @@ import cors from 'cors';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import leadsRouter from './routes/leads';
 import { publicReportsRouter } from './routes/reports';
+import { publicUnsubscribeRouter, doNotContactRouter } from './routes/doNotContact';
 import adminRouter from './routes/admin';
 import proposalsRouter from './routes/proposals';
 import messagesRouter from './routes/messages';
@@ -206,10 +207,11 @@ const publicReportLimiter = rateLimit({
   message: { error: 'Too many requests, please try again later.' },
 });
 app.use('/api/public/reports', publicReportLimiter, publicReportsRouter);
+app.use('/api/public/unsubscribe', publicReportLimiter, publicUnsubscribeRouter);
 
 // ─── Protected API Routes ──────────────────────────────────────────────────────
 app.use('/api/profile', authMiddleware, profileRouter);
-app.use('/api/workspace', authMiddleware, workspaceRouter);
+app.use('/api/workspace', authMiddleware, doNotContactRouter, workspaceRouter);
 app.use('/api/dashboard', authMiddleware, dashboardRouter);
 app.use('/api/activity', authMiddleware, activityRouter);
 app.use('/api/leads', authMiddleware, leadsRouter);

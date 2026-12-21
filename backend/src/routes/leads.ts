@@ -17,6 +17,7 @@ import { benchmarkCompetitors } from '../services/competitors';
 import { respondWithError, normalizeError } from '../lib/errors';
 import { shareRouter } from './reports';
 import { followUpsRouter, scheduleFollowUpIfNone } from './followups';
+import { isDoNotContact, unsubscribeUrl } from '../services/doNotContact';
 import { evidenceForLead, senderNameFor } from '../services/evidence';
 import { resend, sendEmail, getOutreachAddress, getOutreachEmailHtml } from '../services/email';
 import { planStatusFor, workspacePlan, AI_WRITING_LOCKED_MESSAGE } from '../services/planUsage';
@@ -1301,6 +1302,17 @@ router.post('/:id/send-outreach', async (req, res) => {
       });
     }
 
+    const blocked = await isDoNotContact(profile.workspace_id, recipient_email);
+    if (blocked) {
+      const why = blocked.reason === 'unsubscribed' ? 'asked not to be emailed'
+        : blocked.reason === 'bounced' ? 'bounced (the address does not exist)'
+          : blocked.reason === 'complained' ? 'reported an earlier email as spam' : 'is on your do-not-contact list';
+      return res.status(409).json({
+        error: `${recipient_email} ${why}. Nothing was sent. You can manage this list in Settings.`,
+        code: 'DO_NOT_CONTACT',
+      });
+    }
+
     if (!resend) {
       return res.status(503).json({
         error: 'Email sending is not configured on the server (RESEND_API_KEY). Nothing was sent.',
@@ -1315,15 +1327,18 @@ router.post('/:id/send-outreach', async (req, res) => {
     const from = senderName ? `${senderName} <${fromAddress}>` : fromAddress;
 
     const now = new Date().toISOString();
+    const unsubUrl = unsubscribeUrl(profile.workspace_id, recipient_email);
     let providerId: string | undefined;
     try {
       const result = await sendEmail({
         to: recipient_email,
         subject,
-        text: body,
-        html: getOutreachEmailHtml(body),
+        text: unsubUrl ? `${body}\n\n--\nNot interested? Don't email me again: ${unsubUrl}` : body,
+        html: getOutreachEmailHtml(body, unsubUrl),
         from,
         replyTo: senderEmail,
+        tags: [{ name: 'workspace', value: profile.workspace_id }],
+        ...(unsubUrl ? { headers: { 'List-Unsubscribe': `<${unsubUrl}>` } } : {}),
       });
       providerId = result.id ?? undefined;
     } catch (sendErr) {

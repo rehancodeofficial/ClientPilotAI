@@ -10,6 +10,7 @@ import {
   type WorkspaceMember,
 } from '@/api/profile'
 import { AgencyProfileCard } from '@/components/settings/AgencyProfileCard'
+import { DoNotContactCard } from '@/components/settings/DoNotContactCard'
 
 /**
  * Workspace & team.
@@ -140,6 +141,7 @@ export function SettingsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <AgencyProfileCard />
+          <DoNotContactCard />
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">

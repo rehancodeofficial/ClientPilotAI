@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { PublicReportPage } from './pages/PublicReportPage'
+import { UnsubscribePage } from './pages/UnsubscribePage'
 import { useEffect } from 'react'
 import { CookieBanner } from '@/components/ui/CookieBanner'
 
@@ -91,6 +92,7 @@ function App() {
 
         {/* ── Legal pages ────────────────────────────────────── */}
         <Route path="/r/:leadId/:token" element={<PublicReportPage />} />
+        <Route path="/u/:payload/:sig" element={<UnsubscribePage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/cookies" element={<CookiePolicyPage />} />
