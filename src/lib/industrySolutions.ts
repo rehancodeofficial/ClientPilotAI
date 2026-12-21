@@ -297,3 +297,20 @@ export function industrySolutionsFor(lead: Lead): RatedIndustrySolution[] {
     .filter((s) => s.state !== 'has')
     .sort((a, b) => order[a.state] - order[b.state])
 }
+
+/** Names for catalog ids that appear under several business types with different titles. */
+const GENERIC_NAMES: Record<string, string> = {
+  'online-booking': 'Online booking / reservations',
+  inventory: 'Inventory and stock management',
+  'online-ordering': 'Online ordering system',
+  'qr-menu': 'QR code digital menu',
+}
+
+/** Every distinct system in the catalog, for the agency to say which it builds. */
+export function allCatalogSystems(): { id: string; name: string }[] {
+  const seen = new Map<string, string>()
+  for (const { solutions } of [...Object.values(INDUSTRY_CATALOG), GENERIC]) {
+    for (const sol of solutions) if (!seen.has(sol.id)) seen.set(sol.id, GENERIC_NAMES[sol.id] ?? sol.name)
+  }
+  return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
+}

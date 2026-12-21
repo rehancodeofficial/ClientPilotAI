@@ -41,7 +41,7 @@ export interface PublicReport {
     certificateDaysLeft: number | null
   } | null
   solutions: { service: string; detectedProblem: string; expectedBenefit: string; deliverables: string[] }[]
-  agency: { name: string | null; contactName: string | null; email: string | null }
+  agency: { name: string | null; tagline: string | null; contactName: string | null; email: string | null; whatsapp: string | null; website: string | null; bookingUrl: string | null }
 }
 
 /** Public: no sign-in. Throws with the server's message on 404. */

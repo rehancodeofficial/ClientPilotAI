@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { catalogFor, industrySolutionsFor, type RatedIndustrySolution } from '@/lib/industrySolutions'
 import type { Lead } from '@/types'
 import { cn } from '@/lib/utils'
+import { formatPrice, useAgencyProfile, type AgencyService } from '@/api/agency'
 
 const STATE_BADGE: Record<'gap' | 'unknown', { label: string; cls: string }> = {
   gap: { label: 'Gap confirmed', cls: 'bg-red-500/10 text-red-700 dark:text-red-400' },
@@ -14,7 +15,7 @@ const STATE_BADGE: Record<'gap' | 'unknown', { label: string; cls: string }> = {
 
 const SIZE_LABEL = { Low: 'Small job', Medium: 'Medium job', High: 'Large job' } as const
 
-function Item({ item, defaultOpen }: { item: RatedIndustrySolution; defaultOpen: boolean }) {
+function Item({ item, defaultOpen, offer, currency }: { item: RatedIndustrySolution; defaultOpen: boolean; offer?: AgencyService; currency: string }) {
   const [open, setOpen] = useState(defaultOpen)
   const badge = STATE_BADGE[item.state as 'gap' | 'unknown']
   return (
@@ -30,6 +31,11 @@ function Item({ item, defaultOpen }: { item: RatedIndustrySolution; defaultOpen:
             <span className="text-sm font-semibold text-(--text-primary)">{item.name}</span>
             <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', badge.cls)}>{badge.label}</span>
             <span className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-sky-500/10 text-sky-700 dark:text-sky-400">{SIZE_LABEL[item.size]}</span>
+            {offer && (
+              <span className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+                You build this{offer.priceFrom !== null ? ` · from ${formatPrice(offer.priceFrom, currency)}` : ''}
+              </span>
+            )}
           </span>
           <span className="mt-0.5 block text-[13px] text-(--text-secondary)">{item.pitch}</span>
         </span>
@@ -62,7 +68,11 @@ function Item({ item, defaultOpen }: { item: RatedIndustrySolution; defaultOpen:
 
 export function IndustrySolutions({ lead }: { lead: Lead }) {
   const [showAll, setShowAll] = useState(false)
-  const items = industrySolutionsFor(lead)
+  const agency = useAgencyProfile()
+  const offers = new Map(agency.services.map((s) => [s.id, s]))
+  // Within each state, the systems you build come first.
+  const rank = (x: RatedIndustrySolution) => (x.state === 'gap' ? 0 : 2) + (offers.has(x.id) ? 0 : 1)
+  const items = industrySolutionsFor(lead).sort((a, b) => rank(a) - rank(b))
   const label = catalogFor(lead.category).label
   if (items.length === 0) return null
   const visible = showAll ? items : items.slice(0, 3)
@@ -75,7 +85,7 @@ export function IndustrySolutions({ lead }: { lead: Lead }) {
         </p>
       </div>
       <ul className="space-y-2">
-        {visible.map((item, i) => <Item key={item.id} item={item} defaultOpen={i === 0 && item.state === 'gap'} />)}
+        {visible.map((item, i) => <Item key={item.id} item={item} offer={offers.get(item.id)} currency={agency.currency} defaultOpen={i === 0 && item.state === 'gap'} />)}
       </ul>
       {items.length > 3 && (
         <button

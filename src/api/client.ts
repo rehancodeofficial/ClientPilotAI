@@ -154,6 +154,13 @@ export async function apiPatch<T>(endpoint: string, body: unknown): Promise<T> {
   });
 }
 
+export async function apiPut<T>(endpoint: string, body: unknown): Promise<T> {
+  return apiFetch<T>(endpoint, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  });
+}
+
 export async function apiDelete<T>(endpoint: string): Promise<T> {
   return apiFetch<T>(endpoint, { method: 'DELETE' });
 }

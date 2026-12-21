@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import { supabaseAdmin } from '../lib/supabase';
 import { respondWithError } from '../lib/errors';
+import { loadAgencyProfile } from './profile';
 
 const SHARE_KEY = 'clientpilot:share';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -126,9 +127,10 @@ publicReportsRouter.get('/:leadId/:token', async (req, res) => {
     const b = Buffer.from(token);
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return notFound();
 
-    const [{ data: sharer }, { data: workspace }] = await Promise.all([
+    const [{ data: sharer }, { data: workspace }, agencyProfile] = await Promise.all([
       supabaseAdmin.from('profiles').select('full_name, email').eq('id', share.sharedBy).maybeSingle(),
       supabaseAdmin.from('workspaces').select('name').eq('id', lead.workspace_id).maybeSingle(),
+      loadAgencyProfile(lead.workspace_id),
     ]);
 
     const auditRow: Json | undefined = Array.isArray(lead.business_audits) ? lead.business_audits[0] : (lead.business_audits as Json | null) ?? undefined;
@@ -186,9 +188,13 @@ publicReportsRouter.get('/:leadId/:token', async (req, res) => {
         service: s.service, detectedProblem: s.detectedProblem, expectedBenefit: s.expectedBenefit, deliverables: s.deliverables ?? [],
       })),
       agency: {
-        name: workspace?.name ?? null,
+        name: agencyProfile.displayName || workspace?.name || null,
+        tagline: agencyProfile.tagline || null,
         contactName: sharer?.full_name ?? null,
         email: sharer?.email ?? null,
+        whatsapp: agencyProfile.whatsapp || null,
+        website: agencyProfile.website || null,
+        bookingUrl: agencyProfile.bookingUrl || null,
       },
     });
   } catch (err: unknown) {

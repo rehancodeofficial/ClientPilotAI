@@ -8,6 +8,7 @@ import { fetchPublicReport, type PublicReport } from '@/api/reports'
 import { catalogFor, industrySolutionsFor } from '@/lib/industrySolutions'
 import type { Lead } from '@/types'
 import { cn, getCategoryLabel } from '@/lib/utils'
+import { parseWhatsAppNumber, whatsAppUrl } from '@/lib/whatsapp'
 
 const SEVERITY: Record<string, { label: string; dot: string }> = {
   critical: { label: 'Urgent', dot: 'bg-red-500' },
@@ -91,6 +92,7 @@ export function PublicReportPage() {
   const mail = agency.email
     ? `mailto:${agency.email}?subject=${encodeURIComponent(`About the report for ${business.name}`)}`
     : null
+  const waDigits = agency.whatsapp ? parseWhatsAppNumber(agency.whatsapp).digits : null
   const checked = report.checkedAt ? new Date(report.checkedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : null
 
   return (
@@ -199,10 +201,26 @@ export function PublicReportPage() {
           <p className="mt-1 text-sm text-(--text-secondary)">
             {agency.contactName ? `${agency.contactName}${agency.name ? ` at ${agency.name}` : ''}` : from} prepared this report and can walk you through it.
           </p>
-          {mail && (
-            <a href={mail} className="mt-3 inline-flex h-10 items-center rounded-md bg-(--primary) px-4 text-sm font-medium text-white hover:opacity-90">
-              Reply to {agency.contactName || from}
-            </a>
+          {agency.tagline && <p className="mt-1 text-xs text-(--text-muted)">{agency.name}: {agency.tagline}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {agency.bookingUrl && (
+              <a href={agency.bookingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-md bg-(--primary) px-4 text-sm font-medium text-white hover:opacity-90">
+                Book a free call
+              </a>
+            )}
+            {waDigits && (
+              <a href={whatsAppUrl(waDigits, `Hi, I saw the report for ${business.name}.`)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-md bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700">
+                WhatsApp
+              </a>
+            )}
+            {mail && (
+              <a href={mail} className={cn('inline-flex h-10 items-center rounded-md px-4 text-sm font-medium', agency.bookingUrl || waDigits ? 'border border-(--border) bg-(--surface) text-(--text-primary)' : 'bg-(--primary) text-white hover:opacity-90')}>
+                Email {agency.contactName || from}
+              </a>
+            )}
+          </div>
+          {agency.website && (
+            <a href={agency.website} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-(--text-muted) hover:underline">{agency.website.replace(/^https?:\/\//, '')}</a>
           )}
         </section>
 

@@ -193,6 +193,67 @@ async function countSeats(workspaceId: string): Promise<number> {
   return count ?? 0;
 }
 
+// ─── Agency profile ───────────────────────────────────────────────────────────
+//   GET /api/workspace/agency   what the agency offers and how prospects reach it
+//   PUT /api/workspace/agency   owner only
+// Kept in workspaces.settings.agency (column from migration 00015, live).
+// Service ids match the industry catalog (src/lib/industrySolutions.ts) so the lead
+// panel can mark "you offer this"; custom services use any other id.
+const agencySchema = z.object({
+  displayName: z.string().trim().max(120).default(''),
+  tagline: z.string().trim().max(200).default(''),
+  whatsapp: z.string().trim().max(30).regex(/^[+\d\s()-]*$/, 'Use digits, spaces and + only').default(''),
+  website: z.string().trim().max(200).url().or(z.literal('')).default(''),
+  bookingUrl: z.string().trim().max(300).url().or(z.literal('')).default(''),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).default('USD'),
+  services: z.array(z.object({
+    id: z.string().trim().min(1).max(60),
+    name: z.string().trim().min(1).max(120),
+    priceFrom: z.number().nonnegative().max(10_000_000).nullable().default(null),
+  })).max(60).default([]),
+});
+export type AgencyProfile = z.infer<typeof agencySchema>;
+
+export async function loadAgencyProfile(workspaceId: string): Promise<AgencyProfile> {
+  const { data } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspaceId).maybeSingle();
+  const parsed = agencySchema.safeParse((data?.settings as Record<string, unknown> | null)?.agency ?? {});
+  return parsed.success ? parsed.data : agencySchema.parse({});
+}
+
+workspaceRouter.get('/agency', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    res.json({ agency: await loadAgencyProfile(workspace.id), canEdit: workspace.owner_id === req.user!.sub });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/workspace/agency');
+  }
+});
+
+workspaceRouter.put('/agency', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    if (workspace.owner_id !== req.user!.sub) {
+      return res.status(403).json({ error: 'Only the workspace owner can change the agency profile.', code: 'NOT_OWNER' });
+    }
+    const parsed = agencySchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      return res.status(400).json({ error: `${first.path.join('.') || 'profile'}: ${first.message}`, code: 'INVALID_AGENCY' });
+    }
+    // Read-modify-write of the settings object, keeping any other keys in it.
+    const { data: row, error: readError } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspace.id).maybeSingle();
+    if (readError) throw readError;
+    const settings = { ...((row?.settings as Record<string, unknown>) || {}), agency: parsed.data };
+    const { error } = await supabaseAdmin.from('workspaces').update({ settings }).eq('id', workspace.id);
+    if (error) throw error;
+    res.json({ agency: parsed.data, canEdit: true });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PUT /api/workspace/agency');
+  }
+});
+
 /** The workspace's plan, what it includes and this month's usage. */
 workspaceRouter.get('/plan', async (req, res) => {
   try {
