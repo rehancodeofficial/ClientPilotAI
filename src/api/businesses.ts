@@ -4,7 +4,7 @@
  */
 
 import { apiPost, apiGet } from './client';
-import type { ClientProject, DetectionStatus, DigitalAudit, Lead, LeadNote } from '@/types';
+import type { ClientProject, DetectionStatus, DigitalAudit, EmailReply, Lead, LeadNote } from '@/types';
 
 export interface DiscoverParams {
   location?: string;
@@ -318,6 +318,7 @@ export function mapDbLeadToLead(db: DbLead): Lead {
     reportShare: reportShareOf(db),
     projects: tagArray<ClientProject>(db, 'clientpilot:projects'),
     notes: tagArray<LeadNote>(db, 'clientpilot:notes'),
+    replies: tagArray<EmailReply>(db, 'clientpilot:replies'),
     sequence: tagObject<NonNullable<Lead['sequence']>>(db, 'clientpilot:sequence', 'status'),
     followUp: tagObject<NonNullable<Lead['followUp']>>(db, 'clientpilot:followup', 'dueAt'),
     outcome: tagObject<NonNullable<Lead['outcome']>>(db, 'clientpilot:outcome', 'type'),

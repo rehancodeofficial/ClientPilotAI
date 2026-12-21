@@ -18,6 +18,8 @@ import { resend, sendEmail, getOutreachAddress, getOutreachEmailHtml } from './e
 import { isDoNotContact, unsubscribeUrl } from './doNotContact';
 import { workspacePlan } from './planUsage';
 import { limitsFor } from '../lib/plans';
+// replies.ts imports this module too; the cycle is safe because both are only used inside functions.
+import { replyAddressFor as replyAddressForLead } from './replies';
 
 export const SEQUENCE_KEY = 'clientpilot:sequence';
 const OUTCOME_KEY = 'clientpilot:outcome';
@@ -213,7 +215,7 @@ export async function processLead(lead: Record<string, any>, now = new Date()): 
       text: unsubUrl ? `${body}\n\n--\nNot interested? Don't email me again: ${unsubUrl}` : body,
       html: getOutreachEmailHtml(body, unsubUrl),
       from: senderName ? `${senderName} <${fromAddress}>` : fromAddress,
-      replyTo: authUser?.user?.email ?? undefined,
+      replyTo: replyAddressForLead(lead.id) ?? authUser?.user?.email ?? undefined,
       tags: [{ name: 'workspace', value: lead.workspace_id }],
       ...(unsubUrl ? { headers: { 'List-Unsubscribe': `<${unsubUrl}>` } } : {}),
     });

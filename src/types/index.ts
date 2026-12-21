@@ -20,6 +20,8 @@ export interface ClientProject {
   updatedAt: string;
 }
 
+export interface EmailReply { id: string; from: string; fromName?: string; subject: string; text: string; at: string; auto: boolean }
+
 export interface EmailSequence {
   status: 'active' | 'finished' | 'stopped';
   stopReason?: 'replied' | 'meeting_booked' | 'proposal_sent' | 'won' | 'lost' | 'client' | 'do_not_contact' | 'stopped_by_user' | 'replaced' | 'failed' | null;
@@ -125,6 +127,8 @@ export interface Lead {
   savedAt?: string;
   /** Work sold to this business once it became a client. */
   projects?: ClientProject[];
+  /** Email replies from the business, newest first (backend/src/services/replies.ts). */
+  replies?: EmailReply[];
   /** Automatic follow-up emails after the first one (backend/src/services/sequences.ts). */
   sequence?: EmailSequence;
   /** Notes the team wrote about this business, newest first. */

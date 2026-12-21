@@ -18,6 +18,7 @@ import { respondWithError, normalizeError } from '../lib/errors';
 import { shareRouter } from './reports';
 import { followUpsRouter, scheduleFollowUpIfNone } from './followups';
 import { projectsRouter } from './projects';
+import { replyAddressFor } from '../services/replies';
 import { buildSequence, defaultFollowUpBody, loadSequenceSettings, SEQUENCE_KEY, type Sequence } from '../services/sequences';
 
 /** Languages the outreach writer accepts (must match src/lib/outreachLanguage.ts). */
@@ -1358,7 +1359,8 @@ router.post('/:id/send-outreach', async (req, res) => {
         text: unsubUrl ? `${body}\n\n--\nNot interested? Don't email me again: ${unsubUrl}` : body,
         html: getOutreachEmailHtml(body, unsubUrl),
         from,
-        replyTo: senderEmail,
+        // A per-business address when replies are set up, so the answer lands in the app.
+        replyTo: replyAddressFor(id) ?? senderEmail,
         tags: [{ name: 'workspace', value: profile.workspace_id }],
         ...(unsubUrl ? { headers: { 'List-Unsubscribe': `<${unsubUrl}>` } } : {}),
       });

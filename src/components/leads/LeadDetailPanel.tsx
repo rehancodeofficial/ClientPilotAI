@@ -23,6 +23,7 @@ import { explainScore, type ScoreLine } from '@/lib/leadScore'
 import { useScoring } from '@/api/scoring'
 import { CallScript } from './CallScript'
 import { FollowUpPlanner, FollowUpStatus, type FollowUpPlan } from './FollowUpEmails'
+import { RepliesBox } from './RepliesBox'
 import { OUTREACH_LANGUAGES, useOutreachLanguage, type OutreachLanguage } from '@/lib/outreachLanguage'
 import { clearPicks, togglePick, usePitchPicks, type PitchPick } from '@/lib/pitchPicks'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
@@ -440,6 +441,8 @@ function OverviewTab({
         </div>
       )}
 
+      <RepliesBox lead={lead} />
+
       {(lead.pipelineStage !== 'discovery' || lead.outreachStatus === 'sent' || lead.followUp || lead.outcome) && <FollowUpBox lead={lead} />}
 
       <NotesBox lead={lead} />
@@ -713,6 +716,8 @@ function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverv
           {error}
         </div>
       )}
+
+      <RepliesBox lead={lead} />
 
       <FollowUpStatus lead={lead} />
 

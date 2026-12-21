@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { addDoNotContact } from '../services/doNotContact';
+import { handleReceivedEmail } from '../services/replies';
 import { Webhook } from 'svix';
 import { env } from '../lib/env';
 
@@ -94,6 +95,20 @@ router.post('/', async (req, res) => {
       console.warn(`[Resend Webhook] Spam complaint received for email ${emailData?.email_id}`);
       await suppressRecipients(emailData, 'complained');
       break;
+    case 'email.received': {
+      // A business answered (see services/replies.ts). Errors are logged and
+      // answered with 500 so Resend retries; duplicates are ignored there.
+      try {
+        const outcome = await handleReceivedEmail(emailData ?? {});
+        console.log(`[Resend Webhook] email.received ${emailData?.email_id}: ${outcome}`);
+        if (outcome.startsWith('error:')) { processedEvents.delete(eventId); return res.status(500).json({ error: outcome }); }
+      } catch (err) {
+        processedEvents.delete(eventId);
+        console.error('[Resend Webhook] email.received failed:', err instanceof Error ? err.message : err);
+        return res.status(500).json({ error: 'Could not process the reply' });
+      }
+      break;
+    }
     case 'email.delivery_delayed':
       console.warn(`[Resend Webhook] Delivery delayed for ${emailData?.email_id}`);
       break;
