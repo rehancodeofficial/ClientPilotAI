@@ -14,6 +14,7 @@ import { PlaceMap } from '@/components/maps/PlaceMap'
 import { SaveButton } from './SaveButton'
 import { fetchLead, setLeadWebsite } from '@/api/businesses'
 import { IndustrySolutions } from './IndustrySolutions'
+import { WhatsAppOutreach } from './WhatsAppOutreach'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -705,13 +706,6 @@ function OutreachTab({ lead }: { lead: Lead }) {
             value={body} onChange={(e) => setBody(e.target.value)}
             className="text-sm min-h-40" placeholder="Outreach message body…"
           />
-          {/* WhatsApp variant */}
-          {firstMsg?.whatsappBody && (
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 p-3">
-              <p className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide mb-1">WhatsApp Variant</p>
-              <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">{firstMsg.whatsappBody}</p>
-            </div>
-          )}
           {/* Actions */}
           <div className="flex items-center gap-2 flex-wrap">
             {aiAllowed && (
@@ -763,6 +757,8 @@ function OutreachTab({ lead }: { lead: Lead }) {
           )}
         </div>
       )}
+
+      <WhatsAppOutreach key={`${lead.id}:${firstMsg?.whatsappBody ? 'ai' : 'plain'}`} lead={lead} aiVariant={firstMsg?.whatsappBody} />
     </div>
   )
 }
