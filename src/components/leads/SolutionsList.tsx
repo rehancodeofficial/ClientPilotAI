@@ -22,19 +22,26 @@ const SIZE: Record<'Low' | 'Medium' | 'High', { label: string; cls: string }> = 
   High: { label: 'Large job', cls: 'bg-violet-500/10 text-violet-700 dark:text-violet-400' },
 }
 
-function SolutionCard({ item, index, defaultOpen }: { item: Item; index: number; defaultOpen: boolean }) {
+function SolutionCard({ item, index, defaultOpen, picked, onPick }: { item: Item; index: number; defaultOpen: boolean; picked?: boolean; onPick?: () => void }) {
   const [open, setOpen] = useState(defaultOpen)
   const findings = item.findings ?? []
   const deliverables = item.deliverables ?? []
   const size = SIZE[item.estimatedComplexity] ?? SIZE.Medium
 
   return (
-    <li className="rounded-lg border border-(--border-subtle) bg-(--surface) overflow-hidden">
+    <li className={cn('rounded-lg border bg-(--surface) overflow-hidden', picked ? 'border-(--primary)' : 'border-(--border-subtle)')}>
+      <div className="flex items-start">
+      {onPick && (
+      <label className="shrink-0 flex items-start pl-3.5 pt-4 cursor-pointer" title="Include in the email and WhatsApp message">
+        <input type="checkbox" className="h-4 w-4 accent-(--primary) cursor-pointer" checked={picked} onChange={onPick}
+          aria-label={`Pitch ${item.service} in the message`} />
+      </label>
+      )}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="w-full flex items-start gap-3 p-3.5 text-left hover:bg-(--surface-raised)/50 transition-colors cursor-pointer"
+        className="flex-1 min-w-0 flex items-start gap-3 p-3.5 text-left hover:bg-(--surface-raised)/50 transition-colors cursor-pointer"
       >
         <span className="h-7 w-7 shrink-0 rounded-full bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary) text-xs font-semibold flex items-center justify-center">
           {index + 1}
@@ -50,6 +57,7 @@ function SolutionCard({ item, index, defaultOpen }: { item: Item; index: number;
           <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+      </div>
 
       {open && (
         <div className="px-3.5 pb-3.5 pl-13.5 space-y-3">
@@ -95,7 +103,7 @@ function SolutionCard({ item, index, defaultOpen }: { item: Item; index: number;
   )
 }
 
-export function SolutionsList({ items, emptyText }: { items: Item[]; emptyText: string }) {
+export function SolutionsList({ items, emptyText, isPicked, onPick }: { items: Item[]; emptyText: string; isPicked?: (item: Item) => boolean; onPick?: (item: Item) => void }) {
   const [showAll, setShowAll] = useState(false)
   if (!items.length) {
     return <p className="rounded-md bg-(--surface-raised) px-3 py-3 text-sm text-(--text-muted)">{emptyText}</p>
@@ -105,7 +113,8 @@ export function SolutionsList({ items, emptyText }: { items: Item[]; emptyText: 
     <div>
       <ol className="space-y-2">
         {visible.map((item, i) => (
-          <SolutionCard key={item.id ?? item.service} item={item} index={i} defaultOpen={i === 0} />
+          <SolutionCard key={item.id ?? item.service} item={item} index={i} defaultOpen={i === 0}
+            picked={isPicked?.(item)} onPick={onPick ? () => onPick(item) : undefined} />
         ))}
       </ol>
       {items.length > 4 && (

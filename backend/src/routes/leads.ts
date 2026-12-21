@@ -542,9 +542,18 @@ router.post('/:id/outreach', async (req, res) => {
     // ── Step 4: Call the AI provider ───────────────────────────────────
     const evidence = await evidenceForLead(lead);
     const instructions = typeof req.body?.instructions === 'string' ? req.body.instructions.slice(0, 500) : undefined;
+    // Items the user ticked under "What to pitch": the email offers only these.
+    const pitch = Array.isArray(req.body?.pitch)
+      ? (req.body.pitch as unknown[]).slice(0, 8).flatMap((p) => {
+          const o = p as { service?: unknown; problem?: unknown };
+          if (typeof o?.service !== 'string' || !o.service.trim()) return [];
+          return [{ service: o.service.trim().slice(0, 120), problem: typeof o.problem === 'string' ? o.problem.trim().slice(0, 300) || undefined : undefined }];
+        })
+      : undefined;
     const outreach = await generateOutreach(lead.business_name, evidence, {
       senderName: await senderNameFor(user.sub),
       instructions,
+      pitch,
     });
 
     if ('error' in outreach) {

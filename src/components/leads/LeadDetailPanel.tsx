@@ -21,6 +21,7 @@ import { FollowUpBox } from './FollowUpBox'
 import { NotesBox } from './NotesBox'
 import { explainScore, type ScoreLine } from '@/lib/leadScore'
 import { useScoring } from '@/api/scoring'
+import { clearPicks, togglePick, usePitchPicks, type PitchPick } from '@/lib/pitchPicks'
 import { WebsiteAuditReportView } from '@/components/leads/WebsiteAuditReportView'
 import { useAppStore } from '@/store/useAppStore'
 import type {
@@ -210,6 +211,7 @@ function OverviewTab({
   )}`
   // The workspace's own criteria (Settings → How leads are scored).
   useScoring() // re-render when the criteria change
+  const picks = usePitchPicks(lead.id)
   const scoreWhy = explainScore(lead)
   const leadScore = scoreWhy.checked ? scoreWhy.score : null
   const solutions = audit?.auditData?.solutions ?? opp?.recommendedServices ?? []
@@ -396,11 +398,13 @@ function OverviewTab({
       <section>
         <div className="mb-3">
           <h3 className="text-base font-semibold text-(--text-primary)">What to pitch</h3>
-          <p className="text-xs text-(--text-muted)">Only from problems our audit found on their listing and website. Tap one to see why.</p>
+          <p className="text-xs text-(--text-muted)">Only from problems our audit found on their listing and website. Tap one to see why. Tick the ones to offer: the email and WhatsApp message will cover only those.</p>
         </div>
         {audit || opp ? (
           <SolutionsList
             items={solutions}
+            isPicked={(s) => picks.some((p) => p.key === `fix:${s.id ?? s.service}`)}
+            onPick={(s) => togglePick(lead.id, { key: `fix:${s.id ?? s.service}`, service: s.service, problem: s.detectedProblem })}
             emptyText="The audit found nothing significant to fix. Talk to the owner about their plans before pitching."
           />
         ) : (
@@ -423,7 +427,7 @@ function OverviewTab({
           <div>
             <p className="text-xs font-medium text-(--primary-deep) dark:text-(--primary)">Next step</p>
             <p className="text-sm font-medium text-(--text-primary)">
-              {opp?.recommendedNextAction?.action ||
+              {picks.length ? `Pitch: ${picks.map((p) => p.service).join(', ')}` : opp?.recommendedNextAction?.action ||
                 (solutions.length ? `Contact them about: ${solutions[0].service.toLowerCase()}` : 'Write to the owner')}
             </p>
           </div>
@@ -580,7 +584,7 @@ function DigitalAuditTab({ lead }: { lead: Lead }) {
 // ============================================================
 // Tab: Outreach (AI-Tailored)
 // ============================================================
-function OutreachTab({ lead }: { lead: Lead }) {
+function OutreachTab({ lead, onNavigateOverview }: { lead: Lead; onNavigateOverview?: () => void }) {
   const updateLeadStore = useAppStore((s) => s.updateLead)
   const updateLeadOutreachStore = useAppStore((s) => s.updateLeadOutreach)
 
@@ -627,11 +631,15 @@ function OutreachTab({ lead }: { lead: Lead }) {
   const plan = usePlan()
   const aiAllowed = canUseAiWriting(plan)
   const [writingByHand, setWritingByHand] = useState(false)
+  const picks = usePitchPicks(lead.id)
+  const pickedForDraftRef = useRef<string | null>(null)
+  const picksChanged = pickedForDraftRef.current !== null && pickedForDraftRef.current !== pickSig(picks)
 
   const handleRegenerate = async () => {
     setIsRegenerating(true); setError(null); setSentSuccess(false)
     try {
-      const generated = await generateOutreach(lead.id)
+      const generated = await generateOutreach(lead.id, undefined, picks.map(({ service, problem }) => ({ service, problem })))
+      pickedForDraftRef.current = pickSig(picks)
       const nextSubject = generated.subject ?? ''; const nextBody = generated.body ?? ''
       const generatedAt = generated.generatedAt ?? new Date().toISOString()
       if (!nextBody.trim()) throw new Error('AI did not return an outreach message.')
@@ -695,6 +703,8 @@ function OutreachTab({ lead }: { lead: Lead }) {
           {error}
         </div>
       )}
+
+      <PicksBar picks={picks} leadId={lead.id} changed={picksChanged && aiAllowed} onOverview={onNavigateOverview} />
 
       {lead.isPreparing ? (
         <div className="space-y-2">
@@ -1064,7 +1074,7 @@ export function LeadDetailPanel() {
                 >
                   {activeTab === 'overview' && <OverviewTab lead={lead} onNavigateTab={setActiveTab} onReanalyse={() => startAnalysis(lead.id, true)} />}
                   {activeTab === 'audit' && <DigitalAuditTab lead={lead} />}
-                  {activeTab === 'outreach' && <OutreachTab key={lead.id} lead={lead} />}
+                  {activeTab === 'outreach' && <OutreachTab key={lead.id} lead={lead} onNavigateOverview={() => setActiveTab('overview')} />}
                   {activeTab === 'activity' && <ActivityTab lead={lead} />}
                 </motion.div>
               </AnimatePresence>
@@ -1097,6 +1107,36 @@ function ScoreWhy({ lines }: { lines: ScoreLine[] }) {
           </li>
         </ul>
       )}
+    </div>
+  )
+}
+
+const pickSig = (picks: PitchPick[]) => picks.map((p) => p.key).sort().join('|')
+
+/** What the email will offer: the items ticked under "What to pitch". */
+function PicksBar({ picks, leadId, changed, onOverview }: { picks: PitchPick[]; leadId: string; changed: boolean; onOverview?: () => void }) {
+  if (!picks.length) {
+    return (
+      <p className="text-xs text-(--text-muted)">
+        Tip: tick items under <strong>What to pitch</strong>{onOverview && <> (<button type="button" onClick={onOverview} className="underline cursor-pointer">Overview</button>)</>} to choose exactly what this email offers.
+      </p>
+    )
+  }
+  return (
+    <div className="rounded-lg border border-(--primary)/40 bg-(--primary-soft) px-3 py-2.5 space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-(--primary-deep) dark:text-(--primary)">This message will pitch only:</p>
+        <button type="button" onClick={() => clearPicks(leadId)} className="text-xs text-(--text-muted) hover:underline cursor-pointer">Clear</button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {picks.map((p) => (
+          <span key={p.key} className="inline-flex items-center gap-1 rounded-md bg-(--surface) border border-(--border-subtle) px-2 py-0.5 text-xs">
+            {p.service}
+            <button type="button" onClick={() => togglePick(leadId, p)} aria-label={`Remove ${p.service}`} className="text-(--text-muted) hover:text-red-600 cursor-pointer">×</button>
+          </span>
+        ))}
+      </div>
+      {changed && <p className="text-xs text-amber-700 dark:text-amber-400">You changed the picks. Press Regenerate to rewrite the email.</p>}
     </div>
   )
 }

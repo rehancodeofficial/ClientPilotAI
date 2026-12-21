@@ -7,6 +7,7 @@ import { catalogFor, industrySolutionsFor, type RatedIndustrySolution } from '@/
 import type { Lead } from '@/types'
 import { cn } from '@/lib/utils'
 import { formatPrice, useAgencyProfile, type AgencyService } from '@/api/agency'
+import { togglePick, usePitchPicks } from '@/lib/pitchPicks'
 
 const STATE_BADGE: Record<'gap' | 'unknown', { label: string; cls: string }> = {
   gap: { label: 'Gap confirmed', cls: 'bg-red-500/10 text-red-700 dark:text-red-400' },
@@ -15,16 +16,21 @@ const STATE_BADGE: Record<'gap' | 'unknown', { label: string; cls: string }> = {
 
 const SIZE_LABEL = { Low: 'Small job', Medium: 'Medium job', High: 'Large job' } as const
 
-function Item({ item, defaultOpen, offer, currency }: { item: RatedIndustrySolution; defaultOpen: boolean; offer?: AgencyService; currency: string }) {
+function Item({ item, defaultOpen, offer, currency, picked, onPick }: { item: RatedIndustrySolution; defaultOpen: boolean; offer?: AgencyService; currency: string; picked: boolean; onPick: () => void }) {
   const [open, setOpen] = useState(defaultOpen)
   const badge = STATE_BADGE[item.state as 'gap' | 'unknown']
   return (
-    <li className="rounded-lg border border-(--border-subtle) bg-(--surface) overflow-hidden">
+    <li className={cn('rounded-lg border bg-(--surface) overflow-hidden', picked ? 'border-(--primary)' : 'border-(--border-subtle)')}>
+      <div className="flex items-start">
+      <label className="shrink-0 flex items-start pl-3.5 pt-4 cursor-pointer" title="Include in the email and WhatsApp message">
+        <input type="checkbox" className="h-4 w-4 accent-(--primary) cursor-pointer" checked={picked} onChange={onPick}
+          aria-label={`Pitch ${item.name} in the message`} />
+      </label>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="w-full flex items-start gap-3 p-3.5 text-left hover:bg-(--surface-raised)/50 transition-colors cursor-pointer"
+        className="flex-1 min-w-0 flex items-start gap-3 p-3.5 text-left hover:bg-(--surface-raised)/50 transition-colors cursor-pointer"
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -43,6 +49,7 @@ function Item({ item, defaultOpen, offer, currency }: { item: RatedIndustrySolut
           <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+      </div>
       {open && (
         <div className="px-3.5 pb-3.5 space-y-3">
           <p className="text-[13px] text-(--text-primary)"><span className="font-medium">What we know: </span>{item.evidence}</p>
@@ -70,6 +77,7 @@ export function IndustrySolutions({ lead }: { lead: Lead }) {
   const [showAll, setShowAll] = useState(false)
   const agency = useAgencyProfile()
   const offers = new Map(agency.services.map((s) => [s.id, s]))
+  const picks = usePitchPicks(lead.id)
   // Within each state, the systems you build come first.
   const rank = (x: RatedIndustrySolution) => (x.state === 'gap' ? 0 : 2) + (offers.has(x.id) ? 0 : 1)
   const items = industrySolutionsFor(lead).sort((a, b) => rank(a) - rank(b))
@@ -85,7 +93,9 @@ export function IndustrySolutions({ lead }: { lead: Lead }) {
         </p>
       </div>
       <ul className="space-y-2">
-        {visible.map((item, i) => <Item key={item.id} item={item} offer={offers.get(item.id)} currency={agency.currency} defaultOpen={i === 0 && item.state === 'gap'} />)}
+        {visible.map((item, i) => <Item key={item.id} item={item} offer={offers.get(item.id)} currency={agency.currency} defaultOpen={i === 0 && item.state === 'gap'}
+          picked={picks.some((p) => p.key === `sys:${item.id}`)}
+          onPick={() => togglePick(lead.id, { key: `sys:${item.id}`, service: item.name, problem: item.state === 'gap' ? item.evidence : undefined })} />)}
       </ul>
       {items.length > 3 && (
         <button

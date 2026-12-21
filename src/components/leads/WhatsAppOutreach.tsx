@@ -3,7 +3,7 @@
  * email. Opens WhatsApp with the message filled in (nothing is sent by us), then
  * offers to move the business to Contacted.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Lead } from '@/types'
 import { Button, Textarea } from '@/components/ui'
 import { catalogFor, industrySolutionsFor } from '@/lib/industrySolutions'
@@ -11,8 +11,17 @@ import { parseWhatsAppNumber, whatsAppUrl } from '@/lib/whatsapp'
 import { updateLeadStage } from '@/lib/apiClient'
 import { useAppStore } from '@/store/useAppStore'
 import { inDays, setFollowUp } from '@/api/followups'
+import { usePitchPicks, type PitchPick } from '@/lib/pitchPicks'
 
-function defaultMessage(lead: Lead, aiVariant?: string): string {
+function defaultMessage(lead: Lead, aiVariant?: string, picks: PitchPick[] = []): string {
+  if (picks.length) {
+    const label = catalogFor(lead.category).label
+    // Lower-case the first letter unless it starts an acronym (SSL, SEO, QR).
+    const lc = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1))
+    const offer = picks.length === 1 ? lc(picks[0].service) : `${picks.slice(0, -1).map((p) => lc(p.service)).join(', ')} and ${lc(picks[picks.length - 1].service)}`
+    const why = picks[0].problem ? ` I noticed ${picks[0].problem.charAt(0).toLowerCase()}${picks[0].problem.slice(1).replace(/\.$/, '')}.` : ''
+    return `Hi, is this ${lead.name}? I came across your ${label} online.${why} I can set up ${offer} for you. Could I send you a short free report on what I found?`
+  }
   if (aiVariant?.trim()) return aiVariant.trim()
   const websiteFix = lead.audit?.auditData?.solutions?.[0]
   const gap = industrySolutionsFor(lead).find((s) => s.state === 'gap')
@@ -31,7 +40,11 @@ function defaultMessage(lead: Lead, aiVariant?: string): string {
 export function WhatsAppOutreach({ lead, aiVariant }: { lead: Lead; aiVariant?: string }) {
   const updateLeadStore = useAppStore((s) => s.updateLead)
   const [phone, setPhone] = useState(() => lead.contactPhone || lead.phone || '')
-  const [message, setMessage] = useState(() => defaultMessage(lead, aiVariant))
+  const picks = usePitchPicks(lead.id)
+  const [message, setMessage] = useState(() => defaultMessage(lead, aiVariant, picks))
+  const [edited, setEdited] = useState(false)
+  // Follow the ticked items until the user edits the text by hand.
+  useEffect(() => { if (!edited) setMessage(defaultMessage(lead, aiVariant, picks)) }, [picks]) // eslint-disable-line react-hooks/exhaustive-deps
   const [opened, setOpened] = useState(false)
   const [marking, setMarking] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -82,7 +95,7 @@ export function WhatsAppOutreach({ lead, aiVariant }: { lead: Lead; aiVariant?: 
         )}
         {!phone.trim() && <p className="mt-1 text-xs text-(--text-muted)">No phone number on record. Type one if you have it.</p>}
       </div>
-      <Textarea value={message} onChange={(e) => setMessage(e.target.value)} className="text-sm min-h-24" aria-label="WhatsApp message" />
+      <Textarea value={message} onChange={(e) => { setEdited(true); setMessage(e.target.value) }} className="text-sm min-h-24" aria-label="WhatsApp message" />
       {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={open} disabled={!parsed.digits || !message.trim()} className="bg-emerald-600 hover:bg-emerald-700 text-white">
