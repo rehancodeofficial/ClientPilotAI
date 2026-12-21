@@ -307,6 +307,54 @@ workspaceRouter.put('/scoring', async (req, res) => {
   }
 });
 
+// ─── Saved searches (Find page) ──────────────────────────────────────────────
+//   GET /api/workspace/saved-searches   any member
+//   PUT /api/workspace/saved-searches   any member; replaces the list (max 30)
+// Kept in workspaces.settings.savedSearches, shared by the team.
+const savedSearchSchema = z.array(z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().trim().min(1).max(80),
+  place: z.string().trim().max(160),
+  center: z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]),
+  radius: z.number().min(0.5).max(50),
+  types: z.array(z.string().trim().min(1).max(60)).max(30),
+  custom: z.string().trim().max(80).default(''),
+  createdAt: z.string().max(40),
+  lastRunAt: z.string().max(40).nullable().default(null),
+})).max(30);
+
+workspaceRouter.get('/saved-searches', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    const { data } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspace.id).maybeSingle();
+    const parsed = savedSearchSchema.safeParse((data?.settings as Record<string, unknown> | null)?.savedSearches ?? []);
+    res.json({ searches: parsed.success ? parsed.data : [] });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'GET /api/workspace/saved-searches');
+  }
+});
+
+workspaceRouter.put('/saved-searches', async (req, res) => {
+  try {
+    const workspace = await loadWorkspaceForUser(req.user!.sub);
+    if (!workspace) return res.status(404).json({ error: 'No workspace found', code: 'NO_WORKSPACE' });
+    const parsed = savedSearchSchema.safeParse(req.body?.searches ?? null);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      return res.status(400).json({ error: `${first.path.join('.') || 'searches'}: ${first.message}`, code: 'INVALID_SAVED_SEARCHES' });
+    }
+    const { data: row, error: readError } = await supabaseAdmin.from('workspaces').select('settings').eq('id', workspace.id).maybeSingle();
+    if (readError) throw readError;
+    const settings = { ...((row?.settings as Record<string, unknown>) || {}), savedSearches: parsed.data };
+    const { error } = await supabaseAdmin.from('workspaces').update({ settings }).eq('id', workspace.id);
+    if (error) throw error;
+    res.json({ searches: parsed.data });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PUT /api/workspace/saved-searches');
+  }
+});
+
 /** The workspace's plan, what it includes and this month's usage. */
 workspaceRouter.get('/plan', async (req, res) => {
   try {

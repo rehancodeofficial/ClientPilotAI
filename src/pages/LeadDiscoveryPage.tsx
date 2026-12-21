@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { getSavedSearches, putSavedSearches, type SavedSearch } from '@/api/savedSearches'
 import { motion } from 'framer-motion'
 import L from 'leaflet'
 import { Button, Input } from '@/components/ui'
@@ -722,6 +723,51 @@ export function LeadDiscoveryPage() {
 
   const enrichDone = enrichTotal - enrichingLeadIds.length
 
+  // ── Saved searches: a place, radius and types the team runs again later ──
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([])
+  const [savedError, setSavedError] = useState<string | null>(null)
+  const [runPending, setRunPending] = useState<string | null>(null)
+  useEffect(() => { getSavedSearches().then(setSavedSearches).catch(() => {}) }, [])
+
+  const persistSearches = async (next: SavedSearch[]) => {
+    const before = savedSearches
+    setSavedSearches(next); setSavedError(null)
+    try { setSavedSearches(await putSavedSearches(next)) }
+    catch (e) { setSavedSearches(before); setSavedError(e instanceof Error ? e.message : 'Could not save the search') }
+  }
+
+  const saveCurrentSearch = () => {
+    const typeLabels = selectedTypes.map((t) => (t === 'other' ? customNicheText.trim() : NICHE_OPTIONS.find((n) => n.value === t)?.label ?? t)).filter(Boolean)
+    const suggested = `${typeLabels.length ? typeLabels.join(', ') : 'All businesses'} · ${locationText.split(',')[0]}`
+    const name = window.prompt('Name this search', suggested.slice(0, 80))?.trim()
+    if (!name) return
+    if (savedSearches.length >= 30) { setSavedError('You can keep up to 30 saved searches. Delete one first.'); return }
+    persistSearches([...savedSearches, {
+      id: crypto.randomUUID(), name: name.slice(0, 80), place: locationText.slice(0, 160), center: mapCenter,
+      radius, types: selectedTypes, custom: customNicheText.trim().slice(0, 80), createdAt: new Date().toISOString(), lastRunAt: null,
+    }])
+  }
+
+  const runSavedSearch = (s: SavedSearch) => {
+    if (isRunning) return
+    setSelectedTypes(s.types); setCustomNicheText(s.custom)
+    setMapCenter(s.center); setLocationText(s.place); setRadius(s.radius)
+    setUsingDeviceLocation(false)
+    setRunPending(s.id) // runs once the state above has applied
+  }
+
+  useEffect(() => {
+    if (!runPending || isRunning) return
+    const id = runPending
+    setRunPending(null)
+    handleDiscover()
+    persistSearches(savedSearches.map((x) => (x.id === id ? { ...x, lastRunAt: new Date().toISOString() } : x)))
+  }, [runPending]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const deleteSavedSearch = (s: SavedSearch) => {
+    if (confirm(`Delete the saved search "${s.name}"?`)) persistSearches(savedSearches.filter((x) => x.id !== s.id))
+  }
+
   return (
     <div className="flex flex-col lg:h-full lg:overflow-hidden text-(--text-primary)">
       {/* ── Search controls ── */}
@@ -731,6 +777,25 @@ export function LeadDiscoveryPage() {
           <p className="text-xs sm:text-sm text-(--text-secondary) mt-0.5">
             Choose a place and a type of business. Listings come from OpenStreetMap; websites and contacts are checked after.
           </p>
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:-mx-5 sm:px-5 [scrollbar-width:none]">
+          {savedSearches.map((ss) => (
+            <span key={ss.id} className="shrink-0 inline-flex items-center rounded-md border border-(--border-subtle) bg-(--surface-raised) text-xs">
+              <button type="button" onClick={() => runSavedSearch(ss)} disabled={isRunning}
+                title={`${ss.place} · ${ss.radius} km${ss.lastRunAt ? ` · last run ${new Date(ss.lastRunAt).toLocaleDateString()}` : ''}`}
+                className="pl-2.5 pr-1.5 py-1.5 font-medium hover:text-(--primary-deep) dark:hover:text-(--primary) cursor-pointer disabled:opacity-50">
+                {ss.name}
+              </button>
+              <button type="button" onClick={() => deleteSavedSearch(ss)} aria-label={`Delete saved search ${ss.name}`}
+                className="pr-2 pl-1 py-1.5 text-(--text-muted) hover:text-red-600 cursor-pointer">×</button>
+            </span>
+          ))}
+          <button type="button" onClick={saveCurrentSearch}
+            className="shrink-0 rounded-md border border-dashed border-(--border) px-2.5 py-1.5 text-xs font-medium text-(--text-secondary) hover:bg-(--surface-raised) cursor-pointer">
+            + Save this search
+          </button>
+          {savedError && <span role="alert" className="shrink-0 text-xs text-red-600 dark:text-red-400">{savedError}</span>}
         </div>
 
         <div className="flex flex-col lg:flex-row gap-2.5 lg:items-center">
