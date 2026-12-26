@@ -122,6 +122,14 @@ export async function setExpiry(workspaceId: string, expiresAt: string | null): 
   if (error) throw new Error(`Could not save the end date: ${error.message}`);
 }
 
+/** Sets a free workspace's trial end by hand, or clears it (null = 14 days from sign-up again). Administrator. */
+export async function setTrialEnd(workspaceId: string, trialEndsAt: string | null): Promise<void> {
+  const settings = await readWorkspaceSettings(workspaceId);
+  const next: BillingState = { ...billingOf(settings), trialEndsAt };
+  const { error } = await supabaseAdmin.from('workspaces').update({ settings: { ...settings, billing: next } }).eq('id', workspaceId);
+  if (error) throw new Error(`Could not save the trial end: ${error.message}`);
+}
+
 /** Owner's email and name, for notices. */
 export async function workspaceOwner(workspaceId: string): Promise<{ email: string | null; name: string; workspaceName: string }> {
   const { data: ws } = await supabaseAdmin.from('workspaces').select('name, owner_id').eq('id', workspaceId).maybeSingle();

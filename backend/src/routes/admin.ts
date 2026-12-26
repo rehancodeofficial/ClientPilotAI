@@ -7,7 +7,7 @@ import { clearTrialCache } from '../middleware/trial';
 import { z } from 'zod';
 import { PAYMENT_WALLETS, BILLING_CURRENCY, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, type BillingPeriod } from '../lib/plans';
 import {
-  MIGRATION_REQUIRED, billingOf, extendPlan, isMissingTable, readWorkspaceSettings, sendBillingNotice, setExpiry, workspaceOwner,
+  MIGRATION_REQUIRED, billingOf, extendPlan, isMissingTable, readWorkspaceSettings, sendBillingNotice, setExpiry, setTrialEnd, trialStateOf, workspaceOwner,
 } from '../services/billing';
 import { setBan } from '../services/accountBans';
 import { logAdminAction } from '../services/adminAudit';
@@ -563,7 +563,7 @@ router.get('/billing', async (_req, res) => {
     const [reqs, pays, wss, instructions] = await Promise.all([
       supabaseAdmin.from('billing_requests').select('*').order('created_at', { ascending: false }).limit(300),
       supabaseAdmin.from('payments').select('*').order('created_at', { ascending: false }).limit(500),
-      allRows<{ id: string; name: string; plan: string | null; owner_id: string; settings: Record<string, unknown> | null }>('workspaces', 'id, name, plan, owner_id, settings'),
+      allRows<{ id: string; name: string; plan: string | null; owner_id: string; settings: Record<string, unknown> | null; created_at: string | null }>('workspaces', 'id, name, plan, owner_id, settings, created_at'),
       paymentInstructions(),
     ]);
     const ready = !isMissingTable(reqs.error) && !isMissingTable(pays.error);
@@ -587,6 +587,15 @@ router.get('/billing', async (_req, res) => {
         note: r.note, status: r.status, adminNote: r.admin_note, createdAt: r.created_at, reviewedAt: r.reviewed_at,
       })),
       payments,
+      // Workspaces on the free plan: when their 14-day trial ends, and whether they are locked now.
+      trials: wss
+        .filter((w) => normalizePlan(w.plan) === 'free')
+        .map((w) => {
+          const t = trialStateOf(w.plan, w.settings, w.created_at);
+          return { workspaceId: w.id, workspaceName: w.name || 'Workspace', ownerEmail: emailOf.get(w.owner_id) || null,
+            createdAt: w.created_at, endsAt: t.endsAt, daysLeft: t.daysLeft, ended: t.ended, setByAdmin: !!billingOf(w.settings).trialEndsAt };
+        })
+        .sort((x, y) => Date.parse(x.endsAt) - Date.parse(y.endsAt)),
       subscriptions: wss
         .map((w) => ({ w, b: billingOf(w.settings) }))
         .filter(({ w, b }) => (w.plan && w.plan !== 'free') || b.expiredFrom)
@@ -687,6 +696,22 @@ router.post('/billing/payments', async (req, res) => {
     res.status(201).json({ ok: true, expiresAt: end.toISOString() });
   } catch (err: unknown) {
     respondWithError(res, err, 'POST /api/admin/billing/payments');
+  }
+});
+
+// PATCH /api/admin/workspaces/:id/trial { trialEndsAt: ISO | null } — null puts it back to 14 days from sign-up
+router.patch('/workspaces/:id/trial', async (req, res) => {
+  const raw = req.body?.trialEndsAt;
+  const trialEndsAt = raw === null ? null : typeof raw === 'string' && Number.isFinite(Date.parse(raw)) ? new Date(raw).toISOString() : undefined;
+  if (trialEndsAt === undefined) return res.status(400).json({ error: 'Give a date, or null for 14 days from sign-up.', code: 'VALIDATION_FAILED' });
+  try {
+    await setTrialEnd(req.params.id, trialEndsAt);
+    clearTrialCache();
+    const owner = await workspaceOwner(req.params.id);
+    void logAdminAction(req, 'workspace.set_trial_end', { type: 'workspace', id: req.params.id, label: owner.workspaceName, details: { trialEndsAt } });
+    res.json({ ok: true, trialEndsAt });
+  } catch (err: unknown) {
+    respondWithError(res, err, 'PATCH /api/admin/workspaces/:id/trial');
   }
 });
 

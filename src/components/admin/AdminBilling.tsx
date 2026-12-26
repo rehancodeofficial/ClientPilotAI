@@ -15,11 +15,12 @@ interface Req {
 }
 interface Pay { id: string; workspaceId: string; workspaceName: string; plan: string; period: string; amount: number; method: string; reference: string | null; periodStart: string; periodEnd: string; createdAt: string }
 interface Sub { workspaceId: string; workspaceName: string; ownerEmail: string | null; plan: string; period: string | null; expiresAt: string | null; expiredFrom: string | null; expiredAt: string | null }
+interface Trial { workspaceId: string; workspaceName: string; ownerEmail: string | null; createdAt: string | null; endsAt: string; daysLeft: number; ended: boolean; setByAdmin: boolean }
 interface Data {
   ready: boolean
   instructions: PaymentReceiver | null
   prices: { plan: string; name: string; monthly: number; annual: number }[]
-  requests: Req[]; payments: Pay[]; subscriptions: Sub[]
+  requests: Req[]; payments: Pay[]; subscriptions: Sub[]; trials?: Trial[]
   totals: { thisMonth: number; allTime: number; pending: number }
 }
 
@@ -45,7 +46,7 @@ function Card({ title, sub, children, action }: { title: string; sub?: string; c
 export function AdminBilling({ search, workspaces, onNotice }: { search: string; workspaces: { id: string; name: string }[]; onNotice: (n: { ok: boolean; text: string }) => void }) {
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [view, setView] = useState<'requests' | 'subscriptions' | 'payments' | 'settings'>('requests')
+  const [view, setView] = useState<'requests' | 'subscriptions' | 'trials' | 'payments' | 'settings'>('requests')
   const [reqFilter, setReqFilter] = useState<'pending' | 'all'>('pending')
   const [busy, setBusy] = useState<string | null>(null)
   const [instr, setInstr] = useState({ number: '', title: '', note: '' })
@@ -89,6 +90,15 @@ export function AdminBilling({ search, workspaces, onNotice }: { search: string;
     void act(s.workspaceId, () => apiFetch(`/admin/workspaces/${s.workspaceId}/expiry`, { method: 'PATCH', body: JSON.stringify({ expiresAt }) }), expiresAt ? `${s.workspaceName} now ends on ${formatDate(expiresAt)}.` : `${s.workspaceName} has no end date.`)
   }
 
+  const setTrial = (t: Trial) => {
+    const v = prompt(`Free trial end for ${t.workspaceName} (YYYY-MM-DD). Leave empty for 14 days from sign-up.`, t.endsAt.slice(0, 10))
+    if (v === null) return
+    if (v.trim() && Number.isNaN(Date.parse(v.trim()))) { onNotice({ ok: false, text: 'Use the format YYYY-MM-DD.' }); return }
+    const trialEndsAt = v.trim() ? new Date(`${v.trim()}T23:59:59Z`).toISOString() : null
+    void act(t.workspaceId, () => apiFetch(`/admin/workspaces/${t.workspaceId}/trial`, { method: 'PATCH', body: JSON.stringify({ trialEndsAt }) }),
+      trialEndsAt ? `${t.workspaceName}'s free trial now ends on ${formatDate(trialEndsAt)}.` : `${t.workspaceName}'s free trial is back to 14 days from sign-up.`)
+  }
+
   if (error) return <div role="alert" className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</div>
   if (!data) return <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-lg" />)}</div>
 
@@ -124,7 +134,7 @@ export function AdminBilling({ search, workspaces, onNotice }: { search: string;
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
-        {([['requests', `Requests${data.totals.pending ? ` (${data.totals.pending})` : ''}`], ['subscriptions', 'Paid workspaces'], ['payments', 'Payments'], ['settings', 'Payment details']] as const).map(([v, l]) => (
+        {([['requests', `Requests${data.totals.pending ? ` (${data.totals.pending})` : ''}`], ['subscriptions', 'Paid workspaces'], ['trials', 'Free trials'], ['payments', 'Payments'], ['settings', 'Payment details']] as const).map(([v, l]) => (
           <button key={v} onClick={() => setView(v)} className={chip(view === v)}>{l}</button>
         ))}
       </div>
@@ -186,6 +196,34 @@ export function AdminBilling({ search, workspaces, onNotice }: { search: string;
                       </tr>
                     )
                   })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {view === 'trials' && (
+        <Card title="Free trials" sub="Workspaces on the free plan, soonest trial end first. After the end date the workspace is locked to Billing until it pays. Set a later date to give more time.">
+          {!(data.trials?.length) ? <p className="text-sm text-(--text-muted)">No workspaces on the free plan.</p> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-160 text-sm">
+                <thead><tr className="text-left text-xs text-(--text-muted)">{['Workspace', 'Signed up', 'Trial ends', 'Status', ''].map((h) => <th key={h} className="pb-2 pr-3 font-medium">{h}</th>)}</tr></thead>
+                <tbody className="divide-y divide-(--border-subtle)">
+                  {data.trials!.filter((t) => has(t.workspaceName, t.ownerEmail)).map((t) => (
+                    <tr key={t.workspaceId} className="text-(--text-primary)">
+                      <td className="py-2 pr-3"><p>{t.workspaceName}</p><p className="text-xs text-(--text-muted)">{t.ownerEmail}</p></td>
+                      <td className="py-2 pr-3 tabular-nums">{t.createdAt ? formatDate(t.createdAt) : '—'}</td>
+                      <td className="py-2 pr-3 tabular-nums">{formatDate(t.endsAt)}{t.setByAdmin ? <span className="text-xs text-(--text-muted)"> · set by admin</span> : null}</td>
+                      <td className="py-2 pr-3">
+                        <span className={cn('inline-flex h-6 items-center rounded-full px-2 text-[11px] font-medium',
+                          t.ended ? 'bg-red-500/10 text-red-700 dark:text-red-300' : t.daysLeft <= 3 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)')}>
+                          {t.ended ? 'Locked' : t.daysLeft <= 0 ? 'Ends today' : `${t.daysLeft} day${t.daysLeft === 1 ? '' : 's'} left`}
+                        </span>
+                      </td>
+                      <td className="py-2 text-right"><Button size="sm" variant="outline" className="h-8 text-xs" disabled={busy === t.workspaceId} onClick={() => setTrial(t)}>Set trial end</Button></td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
