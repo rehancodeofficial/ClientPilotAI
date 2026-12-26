@@ -82,7 +82,7 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
 
 export const limitsFor = (plan: unknown): PlanLimits => PLAN_LIMITS[normalizePlan(plan)];
 
-// ── Prices (USD) ─────────────────────────────────────────────────────────
+// ── Prices (PKR) ─────────────────────────────────────────────────────────
 // Same numbers as the pricing page. Annual is billed as 12 months at the
 // annual monthly rate. Freelancer is free and Enterprise is quoted, so
 // neither can be renewed through the app.
@@ -91,20 +91,23 @@ export type RenewablePlan = (typeof RENEWABLE_PLANS)[number];
 export type BillingPeriod = 'monthly' | 'annual';
 
 export const PLAN_PRICES: Record<RenewablePlan, { monthly: number; annualPerMonth: number }> = {
-  starter: { monthly: 19, annualPerMonth: 16 },
-  agency: { monthly: 49, annualPerMonth: 41 },
-  pro: { monthly: 99, annualPerMonth: 83 },
+  starter: { monthly: 5000, annualPerMonth: 4500 },
+  agency: { monthly: 13500, annualPerMonth: 11500 },
+  pro: { monthly: 27500, annualPerMonth: 23000 },
 };
 
 export const isRenewablePlan = (value: unknown): value is RenewablePlan =>
   typeof value === 'string' && (RENEWABLE_PLANS as readonly string[]).includes(value);
 
-/** What one period of a plan costs, in USD. */
+/** Currency of every plan price, renewal request and payment. */
+export const BILLING_CURRENCY = 'PKR';
+
+/** What one period of a plan costs, in PKR. */
 export const priceFor = (plan: RenewablePlan, period: BillingPeriod): number =>
   period === 'monthly' ? PLAN_PRICES[plan].monthly : PLAN_PRICES[plan].annualPerMonth * 12;
 
-/** Wallets a user may pay from. Payments always go to the one Easypaisa account the admin sets. */
-export const PAYMENT_WALLETS = ['JazzCash', 'Easypaisa'] as const;
+/** How a user pays: Easypaisa, to the one Easypaisa account the admin sets. */
+export const PAYMENT_WALLETS = ['Easypaisa'] as const;
 export type PaymentWallet = (typeof PAYMENT_WALLETS)[number];
 
 /** The Easypaisa account that receives every payment, and an optional note for payers. */

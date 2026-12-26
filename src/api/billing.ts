@@ -3,8 +3,8 @@ import type { PlanStatus } from '@/lib/usePlan'
 
 export type Period = 'monthly' | 'annual'
 export type RenewablePlan = 'starter' | 'agency' | 'pro'
-/** Wallets a user may pay from; every payment goes to the one Easypaisa account below. */
-export const PAYMENT_WALLETS = ['JazzCash', 'Easypaisa'] as const
+/** How a user pays: Easypaisa, to the one Easypaisa account below. */
+export const PAYMENT_WALLETS = ['Easypaisa'] as const
 export type PaymentWallet = (typeof PAYMENT_WALLETS)[number]
 /** The Easypaisa account that receives payments (null until the admin saves it). */
 export interface PaymentReceiver { number: string; title: string; note: string }

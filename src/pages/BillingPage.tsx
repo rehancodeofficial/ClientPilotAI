@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Input, Skeleton, Textarea } from '@/components/ui'
 import { cn, formatDate } from '@/lib/utils'
-import { cancelRenewalRequest, getBilling, sendRenewalRequest, type BillingOverview, type Period, type RenewablePlan, PAYMENT_WALLETS, type PaymentWallet } from '@/api/billing'
+import { cancelRenewalRequest, getBilling, sendRenewalRequest, type BillingOverview, type Period, type RenewablePlan, type PaymentWallet } from '@/api/billing'
 
 const STATUS: Record<string, [string, string]> = {
   pending: ['Waiting for review', 'bg-amber-500/10 text-amber-700 dark:text-amber-300'],
@@ -16,7 +16,7 @@ const STATUS: Record<string, [string, string]> = {
   cancelled: ['Cancelled', 'bg-(--surface-raised) text-(--text-secondary)'],
 }
 
-const money = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+const money = (n: number) => `Rs ${n.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
 
 function Section({ title, sub, children, className }: { title: string; sub?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -33,7 +33,7 @@ export function BillingPage() {
   const [error, setError] = useState<string | null>(null)
   const [plan, setPlan] = useState<RenewablePlan>('starter')
   const [period, setPeriod] = useState<Period>('monthly')
-  const [method, setMethod] = useState<PaymentWallet>('Easypaisa')
+  const method: PaymentWallet = 'Easypaisa'
   const [reference, setReference] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -181,10 +181,10 @@ export function BillingPage() {
               </div>
 
               <div className="rounded-md bg-(--surface-raised) p-3 text-sm">
-                <p className="text-(--text-primary)">Amount to pay: <strong>{money(amount)}</strong> <span className="text-(--text-muted)">USD{period === 'annual' ? ' for 12 months' : ' for 1 month'}</span></p>
+                <p className="text-(--text-primary)">Amount to pay: <strong>{money(amount)}</strong> <span className="text-(--text-muted)">{period === 'annual' ? 'for 12 months' : 'for 1 month'}</span></p>
                 {data.instructions ? (
                   <div className="mt-2 text-(--text-secondary)">
-                    <p>Send it to this Easypaisa account from your JazzCash or Easypaisa wallet:</p>
+                    <p>Send it to this Easypaisa account:</p>
                     <p className="mt-1 text-(--text-primary)"><span className="font-mono font-semibold tracking-wide">{data.instructions.number}</span>{data.instructions.title ? <> · {data.instructions.title}</> : null}</p>
                     {data.instructions.note && <p className="mt-1 whitespace-pre-line">{data.instructions.note}</p>}
                   </div>
@@ -193,23 +193,9 @@ export function BillingPage() {
                 )}
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <fieldset className="text-xs text-(--text-secondary)">
-                  <legend>Wallet you paid from</legend>
-                  <div className="mt-1 flex gap-2">
-                    {PAYMENT_WALLETS.map((w) => (
-                      <button type="button" key={w} onClick={() => setMethod(w)} aria-pressed={method === w}
-                        className={cn('h-10 flex-1 rounded-md border text-sm font-medium cursor-pointer',
-                          method === w ? 'border-(--primary) bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)' : 'border-(--border) text-(--text-secondary)')}>
-                        {w}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className="block text-xs text-(--text-secondary)">Transaction ID (TID)
-                  <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={`From your ${method} receipt`} className="mt-1" required minLength={3} maxLength={120} />
-                </label>
-              </div>
+              <label className="block text-xs text-(--text-secondary)">Transaction ID (TID)
+                <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="From your Easypaisa receipt" className="mt-1" required minLength={3} maxLength={120} />
+              </label>
               <label className="block text-xs text-(--text-secondary)">Note (optional)
                 <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} className="mt-1" placeholder="Anything we should know" />
               </label>

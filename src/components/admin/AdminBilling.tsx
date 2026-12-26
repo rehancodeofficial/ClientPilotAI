@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Input, Skeleton, Textarea } from '@/components/ui'
 import { apiFetch, apiGet } from '@/api/client'
-import { PAYMENT_WALLETS, type PaymentReceiver } from '@/api/billing'
+import { type PaymentReceiver } from '@/api/billing'
 import { cn, formatDate } from '@/lib/utils'
 
 interface Req {
@@ -24,7 +24,7 @@ interface Data {
 }
 
 const PLAN_LABEL: Record<string, string> = { free: 'Freelancer', starter: 'Freelancer Pro', agency: 'Agency', pro: 'Agency Pro', enterprise: 'Enterprise' }
-const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+const money = (n: number) => `Rs ${n.toLocaleString('en-PK', { maximumFractionDigits: 2 })}`
 const DAY = 86_400_000
 const daysLeft = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / DAY)
 const CHIP = 'shrink-0 whitespace-nowrap h-8 px-3 rounded-full text-xs font-medium border transition-colors cursor-pointer'
@@ -218,15 +218,10 @@ export function AdminBilling({ search, workspaces, onNotice }: { search: string;
                   <option value="monthly">Monthly</option><option value="annual">Yearly</option>
                 </select>
               </label>
-              <label className="text-xs text-(--text-secondary)">Amount (USD, blank = list price)
+              <label className="text-xs text-(--text-secondary)">Amount (PKR, blank = list price)
                 <Input type="number" min={0} step="0.01" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} className="mt-1" />
               </label>
-              <label className="text-xs text-(--text-secondary)">Paid from
-                <select value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })} className="mt-1 h-10 w-full rounded-md border border-(--border) bg-(--surface) px-3 text-sm text-(--text-primary)">
-                  {PAYMENT_WALLETS.map((w) => <option key={w} value={w}>{w}</option>)}
-                </select>
-              </label>
-              <label className="text-xs text-(--text-secondary) sm:col-span-2">Reference
+              <label className="text-xs text-(--text-secondary) sm:col-span-3">Easypaisa transaction ID
                 <Input value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} className="mt-1" />
               </label>
               <div className="sm:col-span-3"><Button type="submit" disabled={busy === 'record' || !data.ready}>Record payment</Button></div>
@@ -257,7 +252,7 @@ export function AdminBilling({ search, workspaces, onNotice }: { search: string;
       )}
 
       {view === 'settings' && (
-        <Card title="Easypaisa account that receives payments" sub="Every payment goes to this one account. Users send from their own JazzCash or Easypaisa wallet and pick which one on their Billing page. Renewal requests stay closed until a number is saved.">
+        <Card title="Easypaisa account that receives payments" sub="Every payment goes to this one account by Easypaisa. Renewal requests stay closed until a number is saved.">
           <form className="space-y-3" onSubmit={(e) => {
             e.preventDefault()
             void act('instr', () => apiFetch('/admin/billing/instructions', { method: 'PUT', body: JSON.stringify(instr) }), 'Easypaisa account saved. Users can now send renewal requests.')

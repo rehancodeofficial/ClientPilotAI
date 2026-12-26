@@ -4,7 +4,7 @@ import { supabaseAdmin } from '../lib/supabase';
 import { PLANS, PLAN_LABELS, isPlan, seatLimitFor, accountTypeFor, limitsFor, normalizePlan } from '../lib/plans';
 import { monthStartUtc } from '../services/planUsage';
 import { z } from 'zod';
-import { PAYMENT_WALLETS, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, type BillingPeriod } from '../lib/plans';
+import { PAYMENT_WALLETS, BILLING_CURRENCY, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, type BillingPeriod } from '../lib/plans';
 import {
   MIGRATION_REQUIRED, billingOf, extendPlan, isMissingTable, readWorkspaceSettings, sendBillingNotice, setExpiry, workspaceOwner,
 } from '../services/billing';
@@ -611,7 +611,7 @@ async function recordPayment(req: import('express').Request, workspaceId: string
   const plan = normalizePlan(p.plan);
   const { start, end } = await extendPlan(workspaceId, plan, p.period);
   const { error } = await supabaseAdmin.from('payments').insert({
-    workspace_id: workspaceId, request_id: p.requestId ?? null, plan, period: p.period, amount: p.amount, currency: 'USD',
+    workspace_id: workspaceId, request_id: p.requestId ?? null, plan, period: p.period, amount: p.amount, currency: BILLING_CURRENCY,
     method: p.method, reference: p.reference, period_start: start.toISOString(), period_end: end.toISOString(), recorded_by: req.user!.sub,
   });
   if (error) throw new Error(`Plan extended, but the payment was not recorded: ${error.message}`);
@@ -664,8 +664,8 @@ const PaymentSchema = z.object({
   workspaceId: z.string().uuid(),
   plan: z.string().refine(isRenewablePlan, 'Pick a paid plan.'),
   period: PeriodSchema,
-  amount: z.coerce.number().min(0).max(100000).optional(),
-  method: z.enum(PAYMENT_WALLETS, { message: 'Pick the wallet it was paid from: JazzCash or Easypaisa.' }),
+  amount: z.coerce.number().min(0).max(10_000_000).optional(),
+  method: z.enum(PAYMENT_WALLETS, { message: 'Payments are made by Easypaisa.' }).default('Easypaisa'),
   reference: z.string().trim().max(120).optional(),
 });
 

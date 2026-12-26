@@ -153,7 +153,7 @@ export function LandingPage() {
             <StatCard value="14" label="Business categories covered" delay={0} />
             <StatCard value="7" label="Digital presence signals checked" delay={0.1} />
             <StatCard value="Public" label="Data sources only" delay={0.2} />
-            <StatCard value="$0" label="To start discovering" delay={0.3} />
+            <StatCard value="Rs 0" label="To start discovering" delay={0.3} />
           </div>
         </div>
       </section>

@@ -27,7 +27,7 @@ export interface OverviewUser {
 const PLAN_ORDER = ['free', 'starter', 'agency', 'pro', 'enterprise'] as const
 const PLAN_LABEL: Record<string, string> = { free: 'Freelancer', starter: 'Freelancer Pro', agency: 'Agency', pro: 'Agency Pro', enterprise: 'Enterprise' }
 /** Monthly list prices from the pricing page; Enterprise is custom, so it is left out. */
-const PLAN_PRICE: Record<string, number> = { free: 0, starter: 19, agency: 49, pro: 99, enterprise: 0 }
+const PLAN_PRICE: Record<string, number> = { free: 0, starter: 5000, agency: 13500, pro: 27500, enterprise: 0 }
 const PLAN_COLOR: Record<string, string> = { free: '#A3B3AA', starter: '#6CC24A', agency: '#2F8F4E', pro: '#F2A93B', enterprise: '#3B82C4' }
 
 const DAY = 86_400_000
@@ -227,7 +227,7 @@ export function AdminOverview({ overview, system, users, usage, onOpenUsers, onO
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon="users" label="Accounts" value={stats ? fmt(stats.totalUsers) : '—'} sub={`${newThisWeek} new this week`} tone="bg-(--primary-soft) text-(--primary-deep) dark:text-(--primary)" />
         <Kpi icon="briefcase" label="Paying workspaces" value={fmt(paying)} sub={`of ${fmt(stats?.totalWorkspaces ?? 0)} workspaces`} tone="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" />
-        <Kpi icon="chart" label="Plan value / month" value={`$${fmt(listValue)}`} sub="at list price, Enterprise excluded" tone="bg-amber-500/10 text-amber-700 dark:text-amber-300" />
+        <Kpi icon="chart" label="Plan value / month" value={`Rs ${fmt(listValue)}`} sub="at list price, Enterprise excluded" tone="bg-amber-500/10 text-amber-700 dark:text-amber-300" />
         <Kpi icon="map" label="Active this week" value={stats ? fmt(stats.activeWorkspaces7d) : '—'} sub={`${activePct}% of workspaces found businesses`} tone="bg-sky-500/10 text-sky-700 dark:text-sky-300" />
       </div>
 

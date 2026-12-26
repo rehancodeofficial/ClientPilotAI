@@ -10,7 +10,7 @@ import { PageHero } from '@/components/marketing/PageHero'
 const tiers = [
   {
     name: 'Freelancer',
-    price: { monthly: '$0', annual: '$0' },
+    price: { monthly: 'Rs 0', annual: 'Rs 0' },
     sub: 'One person, getting started.',
     features: [
       '1 seat',
@@ -28,7 +28,7 @@ const tiers = [
   },
   {
     name: 'Freelancer Pro',
-    price: { monthly: '$19', annual: '$16' },
+    price: { monthly: 'Rs 5,000', annual: 'Rs 4,500' },
     sub: 'For solo developers and designers.',
     features: [
       '1 seat',
@@ -46,7 +46,7 @@ const tiers = [
   },
   {
     name: 'Agency',
-    price: { monthly: '$49', annual: '$41' },
+    price: { monthly: 'Rs 13,500', annual: 'Rs 11,500' },
     sub: 'For small agency teams.',
     features: [
       'Up to 5 team seats',
@@ -63,7 +63,7 @@ const tiers = [
   },
   {
     name: 'Agency Pro',
-    price: { monthly: '$99', annual: '$83' },
+    price: { monthly: 'Rs 27,500', annual: 'Rs 23,000' },
     sub: 'For larger agencies and sales teams.',
     features: [
       'Up to 25 team seats',
@@ -142,7 +142,7 @@ export function PricingPage() {
               className={`px-5 h-10 rounded-full text-sm transition-all flex items-center gap-2 ${annual ? 'bg-graphite-ink text-white' : 'text-charcoal-body hover:bg-[#F1F8EF]'}`}
             >
               Annual
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${annual ? 'bg-white/20 text-white' : 'bg-[#DDF5D2] text-[#2a7a18]'}`}>Save 20%</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${annual ? 'bg-white/20 text-white' : 'bg-[#DDF5D2] text-[#2a7a18]'}`}>Save up to 16%</span>
             </button>
           </div>
         }
@@ -154,7 +154,7 @@ export function PricingPage() {
                 <p className="text-xs text-charcoal-body/70">Just you</p>
               </div>
               <div>
-                <p className="text-5xl font-heading text-graphite-ink">$0</p>
+                <p className="text-5xl font-heading text-graphite-ink">Rs 0</p>
                 <p className="text-xs text-charcoal-body/70 mt-1">Free to start</p>
               </div>
             </div>
@@ -209,10 +209,10 @@ export function PricingPage() {
                     <span className="text-3xl font-mono font-normal text-charcoal-body">
                       {annual ? tier.price.annual : tier.price.monthly}
                     </span>
-                    {tier.price.monthly !== '$0' && tier.price.monthly !== 'Custom' && (
+                    {tier.price.monthly !== 'Rs 0' && tier.price.monthly !== 'Custom' && (
                       <span className="text-xs text-slate-caption ml-1">/mo</span>
                     )}
-                    {annual && tier.price.annual !== 'Custom' && tier.price.annual !== '$0' && (
+                    {annual && tier.price.annual !== 'Custom' && tier.price.annual !== 'Rs 0' && (
                       <div className="text-[10px] text-slate-caption mt-0.5">billed annually</div>
                     )}
                   </div>

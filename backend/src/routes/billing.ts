@@ -9,7 +9,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase';
 import { respondWithError } from '../lib/errors';
-import { PLAN_LABELS, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, PAYMENT_WALLETS, type PaymentReceiver } from '../lib/plans';
+import { PLAN_LABELS, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, PAYMENT_WALLETS, BILLING_CURRENCY, type PaymentReceiver } from '../lib/plans';
 import { planStatusFor } from '../services/planUsage';
 import { MIGRATION_REQUIRED, isMissingTable, notifyAdminOfRequest } from '../services/billing';
 
@@ -63,7 +63,7 @@ billingRouter.get('/', async (req, res) => {
       isOwner: ws.owner_id === req.user!.sub,
       ready,
       prices: RENEWABLE_PLANS.map((p) => ({ plan: p, name: PLAN_LABELS[p], monthly: PLAN_PRICES[p].monthly, annual: priceFor(p, 'annual'), annualPerMonth: PLAN_PRICES[p].annualPerMonth })),
-      currency: 'USD',
+      currency: BILLING_CURRENCY,
       instructions,
       requests: (reqs.data || []).map(toRequest),
       payments: (pays.data || []).map(toPayment),
@@ -76,7 +76,7 @@ billingRouter.get('/', async (req, res) => {
 const RequestSchema = z.object({
   plan: z.string().refine(isRenewablePlan, 'Pick Freelancer Pro, Agency or Agency Pro.'),
   period: z.enum(['monthly', 'annual']),
-  method: z.enum(PAYMENT_WALLETS, { message: 'Pick the wallet you paid from: JazzCash or Easypaisa.' }),
+  method: z.enum(PAYMENT_WALLETS, { message: 'Payments are made by Easypaisa.' }).default('Easypaisa'),
   reference: z.string().trim().min(3, 'Add the transaction ID or reference.').max(120),
   note: z.string().trim().max(500).optional(),
 });
@@ -99,7 +99,7 @@ billingRouter.post('/requests', async (req, res) => {
       plan,
       period: parsed.data.period,
       amount,
-      currency: 'USD',
+      currency: BILLING_CURRENCY,
       method: parsed.data.method,
       reference: parsed.data.reference,
       note: parsed.data.note || null,
@@ -109,7 +109,7 @@ billingRouter.post('/requests', async (req, res) => {
       if (error.code === '23505') return res.status(409).json({ error: 'You already have a request waiting. Cancel it first to send a different one.', code: 'REQUEST_PENDING' });
       throw new Error(error.message);
     }
-    void notifyAdminOfRequest(`${ws.name} asks for ${PLAN_LABELS[plan]} (${parsed.data.period}, $${amount}). Paid by ${parsed.data.method}, reference ${parsed.data.reference}.`);
+    void notifyAdminOfRequest(`${ws.name} asks for ${PLAN_LABELS[plan]} (${parsed.data.period}, Rs ${amount.toLocaleString('en-PK')}). Paid by ${parsed.data.method}, reference ${parsed.data.reference}.`);
     res.status(201).json(toRequest(data));
   } catch (err: unknown) {
     respondWithError(res, err, 'POST /api/billing/requests');
