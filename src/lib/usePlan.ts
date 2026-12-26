@@ -10,6 +10,8 @@ export interface PlanStatus {
   businesses: { limit: number | null; used: number; remaining: number | null; resetsAt: string }
   /** Missing on an older server. */
   renewal?: { expiresAt: string | null; daysLeft: number | null; expiredFrom: PlanStatus['plan'] | null }
+  /** The 14-day free trial, on the free plan only. `ended` = locked to Billing until the workspace pays. */
+  trial?: { endsAt: string; daysLeft: number; ended: boolean } | null
   features: {
     aiWriting: boolean; team: boolean
     // Missing on an older server: treated as available (the server still enforces).

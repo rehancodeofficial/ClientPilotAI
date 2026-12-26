@@ -7,7 +7,7 @@ import {
   seatLimitFor,
   type Plan,
 } from '../lib/plans';
-import { billingOf, effectivePlan, readWorkspaceSettings } from './billing';
+import { billingOf, effectivePlan, readWorkspaceSettings, trialStateOf } from './billing';
 
 /** First instant of the current calendar month, UTC. Quotas reset then. */
 export const monthStartUtc = (now = new Date()): string =>
@@ -38,6 +38,8 @@ export interface PlanStatus {
   businesses: { limit: number | null; used: number; remaining: number | null; resetsAt: string };
   /** End of the paid period, if it has one; and the plan it fell from, if it ended. */
   renewal: { expiresAt: string | null; daysLeft: number | null; expiredFrom: Plan | null };
+  /** The 14-day free trial; present only on the free plan. `ended` = locked until the workspace pays. */
+  trial: { endsAt: string; daysLeft: number; ended: boolean } | null;
   features: {
     aiWriting: boolean; team: boolean; autoFollowUps: boolean; replyInbox: boolean;
     analytics: boolean; customScoring: boolean; savedSearches: number;
@@ -47,10 +49,11 @@ export interface PlanStatus {
 export const planStatusFor = async (workspaceId: string): Promise<PlanStatus> => {
   const plan = await workspacePlan(workspaceId);
   const limits = limitsFor(plan);
-  const [used, members, settings] = await Promise.all([
+  const [used, members, settings, ws] = await Promise.all([
     businessesSavedThisMonth(workspaceId),
     supabaseAdmin.from('profiles').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId),
     readWorkspaceSettings(workspaceId),
+    supabaseAdmin.from('workspaces').select('created_at').eq('id', workspaceId).maybeSingle(),
   ]);
   const billing = billingOf(settings);
   const expiresAt = plan !== 'free' && billing.expiresAt ? billing.expiresAt : null;
@@ -74,6 +77,7 @@ export const planStatusFor = async (workspaceId: string): Promise<PlanStatus> =>
       daysLeft: expiresAt ? Math.max(0, Math.ceil((Date.parse(expiresAt) - now.getTime()) / 86_400_000)) : null,
       expiredFrom: plan === 'free' && billing.expiredFrom && billing.expiredFrom !== 'free' ? billing.expiredFrom : null,
     },
+    trial: plan === 'free' ? trialStateOf(plan, settings, (ws.data?.created_at as string | undefined) ?? null) : null,
     features: {
       aiWriting: limits.aiWriting,
       team: seatLimit !== 1,

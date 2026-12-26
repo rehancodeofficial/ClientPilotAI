@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../lib/supabase';
 import { PLANS, PLAN_LABELS, isPlan, seatLimitFor, accountTypeFor, limitsFor, normalizePlan } from '../lib/plans';
 import { monthStartUtc } from '../services/planUsage';
+import { clearTrialCache } from '../middleware/trial';
 import { z } from 'zod';
 import { PAYMENT_WALLETS, BILLING_CURRENCY, PLAN_PRICES, RENEWABLE_PLANS, isRenewablePlan, priceFor, type BillingPeriod } from '../lib/plans';
 import {
@@ -400,6 +401,7 @@ router.patch('/workspaces/:id/plan', async (req, res) => {
 
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Workspace not found' });
+    clearTrialCache();
     void logAdminAction(req, 'workspace.change_plan', { type: 'workspace', id, label: data.name, details: { from: before?.plan ?? null, to: plan } });
     res.json({ workspace: { ...data, seatLimit: limit, accountType: accountTypeFor(plan) } });
   } catch (err: unknown) {
@@ -610,6 +612,7 @@ async function recordPayment(req: import('express').Request, workspaceId: string
 }) {
   const plan = normalizePlan(p.plan);
   const { start, end } = await extendPlan(workspaceId, plan, p.period);
+  clearTrialCache(); // the workspace's members are unlocked at once, not after the cache runs out
   const { error } = await supabaseAdmin.from('payments').insert({
     workspace_id: workspaceId, request_id: p.requestId ?? null, plan, period: p.period, amount: p.amount, currency: BILLING_CURRENCY,
     method: p.method, reference: p.reference, period_start: start.toISOString(), period_end: end.toISOString(), recorded_by: req.user!.sub,

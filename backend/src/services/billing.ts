@@ -13,7 +13,7 @@
  */
 import { supabaseAdmin } from '../lib/supabase';
 import { env } from '../lib/env';
-import { PLAN_LABELS, normalizePlan, type BillingPeriod, type Plan } from '../lib/plans';
+import { PLAN_LABELS, normalizePlan, FREE_TRIAL_DAYS, FREE_TRIAL_COUNTED_FROM, type BillingPeriod, type Plan } from '../lib/plans';
 import { sendEmail } from './email';
 
 export interface BillingState {
@@ -23,6 +23,8 @@ export interface BillingState {
   /** Plan the workspace was on when it expired, to offer it back. */
   expiredFrom?: Plan | null;
   expiredAt?: string | null;
+  /** End of the 14-day free trial, when an administrator set it by hand (ISO). */
+  trialEndsAt?: string | null;
   /** Reminder already sent for the current end date: key → when. */
   reminders?: Record<string, string>;
 }
@@ -62,6 +64,26 @@ export const effectivePlan = (rawPlan: unknown, settings: Record<string, unknown
   const plan = normalizePlan(rawPlan);
   return isExpired(plan, billingOf(settings)) ? 'free' : plan;
 };
+
+/**
+ * The 14-day free trial. It ends 14 days after the workspace was made (older
+ * workspaces count from FREE_TRIAL_COUNTED_FROM), or on settings.billing.trialEndsAt
+ * when that is set. `ended` is true only while the workspace is on the free plan,
+ * so a paying workspace is never locked, and one whose paid plan ran out is.
+ */
+export function trialStateOf(rawPlan: unknown, settings: Record<string, unknown> | null | undefined, createdAt: string | null | undefined, now = Date.now()) {
+  const billing = billingOf(settings);
+  const set = billing.trialEndsAt ? Date.parse(billing.trialEndsAt) : NaN;
+  const made = createdAt ? Date.parse(createdAt) : NaN;
+  const from = Math.max(Number.isFinite(made) ? made : now, Date.parse(FREE_TRIAL_COUNTED_FROM));
+  const endsMs = Number.isFinite(set) ? set : from + FREE_TRIAL_DAYS * DAY;
+  const onFree = effectivePlan(rawPlan, settings) === 'free';
+  return {
+    endsAt: new Date(endsMs).toISOString(),
+    daysLeft: Math.max(0, Math.ceil((endsMs - now) / DAY)),
+    ended: onFree && now >= endsMs,
+  };
+}
 
 export const addPeriod = (fromMs: number, period: BillingPeriod): Date => {
   const d = new Date(fromMs);
@@ -140,11 +162,11 @@ export async function sendBillingNotice(workspaceId: string, kind: 'reminder' | 
     const when = info.days === 1 ? 'tomorrow' : `in ${info.days} days`;
     subject = `Your ${planName} plan ends ${when}`;
     title = `Your plan ends ${when}`;
-    lines = [`Hi ${owner.name},`, `The ${planName} plan for ${owner.workspaceName} ends on ${fmtDate(info.expiresAt!)}. After that the workspace moves to the free Freelancer plan and its paid features stop.`, 'Renew from the Billing page to keep everything running.'];
+    lines = [`Hi ${owner.name},`, `The ${planName} plan for ${owner.workspaceName} ends on ${fmtDate(info.expiresAt!)}. After that the workspace is locked until it is renewed; your data is kept.`, 'Renew from the Billing page to keep everything running.'];
   } else if (kind === 'expired') {
     subject = `Your ${planName} plan has ended`;
     title = 'Your plan has ended';
-    lines = [`Hi ${owner.name},`, `The ${planName} plan for ${owner.workspaceName} ended, so the workspace is now on the free Freelancer plan. Your businesses and emails are kept.`, 'Renew from the Billing page to switch the paid features back on.'];
+    lines = [`Hi ${owner.name},`, `The ${planName} plan for ${owner.workspaceName} ended, so the workspace is locked until it is renewed. Your businesses and emails are kept.`, 'Renew from the Billing page to unlock it.'];
   } else if (kind === 'approved') {
     subject = `Payment confirmed: ${planName} plan active`;
     title = 'Your payment is confirmed';

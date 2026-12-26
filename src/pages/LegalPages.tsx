@@ -275,11 +275,10 @@ export function TermsPage() {
 
           <AccordionSection title="4. Subscription Plans & Billing">
             <ul className="space-y-2">
-              <LegalBullet><strong className="text-[#292929]">Free Plan:</strong> Available indefinitely with usage limits as defined on our Pricing page</LegalBullet>
-              <LegalBullet><strong className="text-[#292929]">Paid Plans:</strong> Billed monthly or annually in advance; prices subject to change with 30 days notice</LegalBullet>
-              <LegalBullet><strong className="text-[#292929]">Upgrades:</strong> Take effect immediately with prorated charges applied to your next billing cycle</LegalBullet>
-              <LegalBullet><strong className="text-[#292929]">Downgrades:</strong> Take effect at the end of the current billing period</LegalBullet>
-              <LegalBullet><strong className="text-[#292929]">Free Trials:</strong> Paid plans include a 14-day free trial; you will be charged after the trial unless you cancel</LegalBullet>
+              <LegalBullet><strong className="text-[#292929]">Free Trial:</strong> The Freelancer plan is free for 14 days from sign-up, with the usage limits shown on our Pricing page. After 14 days the workspace is locked until a paid plan is paid for; your data is kept</LegalBullet>
+              <LegalBullet><strong className="text-[#292929]">Paid Plans:</strong> Priced in Pakistani rupees and paid monthly or annually in advance by Easypaisa to the account shown on the Billing page; a plan starts once we confirm the payment. Prices are subject to change with 30 days notice</LegalBullet>
+              <LegalBullet><strong className="text-[#292929]">Renewals and Upgrades:</strong> Renewing the same plan early adds the new period to the current end date; a new plan starts on the day the payment is confirmed</LegalBullet>
+              <LegalBullet><strong className="text-[#292929]">Plan End:</strong> We email you 7 days and 1 day before a paid plan ends. If it is not renewed, the workspace is locked on the end date until you pay; your data is kept</LegalBullet>
             </ul>
           </AccordionSection>
 

@@ -119,9 +119,13 @@ export function BillingPage() {
             <p className="mt-0.5 text-2xl font-semibold text-(--text-primary)">{s.name}</p>
             <p className={cn('mt-1 text-sm', soon ? 'text-amber-700 dark:text-amber-300' : 'text-(--text-secondary)')}>
               {s.plan === 'free'
-                ? r?.expiredFrom
-                  ? `Your paid plan ended. Renew below to switch its features back on.`
-                  : 'Free plan. Upgrade below for AI writing, follow-ups, reply detection and higher limits.'
+                ? s.trial?.ended
+                  ? `${r?.expiredFrom ? 'Your paid plan has ended' : `Your 14-day free trial ended on ${formatDate(s.trial.endsAt)}`}. Choose a plan below to keep using ClientPilot AI. Your data is kept.`
+                  : s.trial
+                    ? `14-day free trial: ${s.trial.daysLeft} day${s.trial.daysLeft === 1 ? '' : 's'} left, until ${formatDate(s.trial.endsAt)}. Upgrade below to keep using ClientPilot AI after it ends.`
+                    : r?.expiredFrom
+                      ? `Your paid plan ended. Renew below to switch its features back on.`
+                      : 'Free plan. Upgrade below for AI writing, follow-ups, reply detection and higher limits.'
                 : ends
                   ? `${soon ? 'Ends' : 'Active until'} ${ends}${r?.daysLeft !== null ? ` · ${r?.daysLeft} day${r?.daysLeft === 1 ? '' : 's'} left` : ''}`
                   : 'No end date set.'}

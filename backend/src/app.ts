@@ -18,6 +18,7 @@ import webhooksRouter from './routes/webhooks';
 import activityRouter from './routes/activity';
 import { billingRouter, announcementsRouter } from './routes/billing';
 import { authMiddleware, adminMiddleware } from './middleware/auth';
+import { trialGuard } from './middleware/trial';
 import { requireAi } from './middleware/requireAi';
 import { supabaseAdmin } from './lib/supabase';
 import { normalizeError } from './lib/errors';
@@ -212,13 +213,15 @@ app.use('/api/public/unsubscribe', publicReportLimiter, publicUnsubscribeRouter)
 
 // ─── Protected API Routes ──────────────────────────────────────────────────────
 app.use('/api/profile', authMiddleware, profileRouter);
-app.use('/api/workspace', authMiddleware, doNotContactRouter, workspaceRouter);
-app.use('/api/dashboard', authMiddleware, dashboardRouter);
-app.use('/api/activity', authMiddleware, activityRouter);
-app.use('/api/leads', authMiddleware, leadsRouter);
-app.use('/api/proposals', authMiddleware, proposalsRouter);
-app.use('/api/messages', authMiddleware, messagesRouter);
-app.use('/api/audits', authMiddleware, auditsRouter);
+// After the 14-day free trial, a workspace that has not paid gets 402 TRIAL_ENDED
+// here (middleware/trial.ts); profile, billing and announcements stay open.
+app.use('/api/workspace', authMiddleware, trialGuard, doNotContactRouter, workspaceRouter);
+app.use('/api/dashboard', authMiddleware, trialGuard, dashboardRouter);
+app.use('/api/activity', authMiddleware, trialGuard, activityRouter);
+app.use('/api/leads', authMiddleware, trialGuard, leadsRouter);
+app.use('/api/proposals', authMiddleware, trialGuard, proposalsRouter);
+app.use('/api/messages', authMiddleware, trialGuard, messagesRouter);
+app.use('/api/audits', authMiddleware, trialGuard, auditsRouter);
 app.use('/api/billing', authMiddleware, billingRouter);
 app.use('/api/announcements', authMiddleware, announcementsRouter);
 app.use('/api/admin', authMiddleware, adminMiddleware, adminRouter);

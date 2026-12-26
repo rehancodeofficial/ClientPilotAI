@@ -11,8 +11,9 @@ const tiers = [
   {
     name: 'Freelancer',
     price: { monthly: 'Rs 0', annual: 'Rs 0' },
-    sub: 'One person, getting started.',
+    sub: 'Free for 14 days, then pick a paid plan.',
     features: [
+      '14-day free trial',
       '1 seat',
       'Up to 50 businesses / month',
       'Website audit & opportunity score',
@@ -22,7 +23,7 @@ const tiers = [
       'Community support',
     ],
     missing: ['AI-written emails & proposals', 'Automatic follow-ups', 'Replies caught in the app', 'Results page & custom scoring', 'Team seats'],
-    cta: 'Start Free',
+    cta: 'Start 14-day trial',
     ctaLink: '/signup',
     featured: false,
   },
@@ -128,7 +129,7 @@ export function PricingPage() {
       <PageHero
         eyebrow="Pricing"
         title="Clear pricing. No surprises."
-        subtitle="Start free today. Upgrade any time from the Billing page and pay by Easypaisa."
+        subtitle="Try it free for 14 days. Then pick a plan from the Billing page and pay by Easypaisa."
         actions={
           <div className="inline-flex p-1 rounded-full bg-white border border-black/10">
             <button
@@ -155,7 +156,7 @@ export function PricingPage() {
               </div>
               <div>
                 <p className="text-5xl font-heading text-graphite-ink">Rs 0</p>
-                <p className="text-xs text-charcoal-body/70 mt-1">Free to start</p>
+                <p className="text-xs text-charcoal-body/70 mt-1">Free for 14 days</p>
               </div>
             </div>
             <div className="rounded-3xl bg-graphite-ink p-6 flex flex-col justify-between min-h-60 translate-y-6">
@@ -321,7 +322,7 @@ export function PricingPage() {
               Start finding opportunities today.
             </h2>
             <p className="text-white/60 max-w-md mx-auto text-base">
-              Free to start, no card required. Upgrade any time by Easypaisa.
+              14 days free, no card required. Then pay by Easypaisa.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link

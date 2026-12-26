@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Sidebar, BottomNav } from './Sidebar'
 import { TopBar } from './TopBar'
 import { AppBanners } from '../billing/AppBanners'
@@ -7,11 +7,18 @@ import { LeadDetailPanel } from '../leads/LeadDetailPanel'
 import { useAppStore } from '@/store/useAppStore'
 import { getProposals, getAllLeads } from '@/lib/apiClient'
 import { loadScoring } from '@/api/scoring'
+import { usePlan } from '@/lib/usePlan'
+
+/** Pages a workspace can still open after its free trial ends without paying. */
+const OPEN_WHEN_LOCKED = ['/app/billing', '/app/profile']
 
 export function AppShell() {
   const initRealtime = useAppStore(s => s.initRealtime)
   const setProposals = useAppStore(s => s.setProposals)
   const setLeads = useAppStore(s => s.setLeads)
+  const plan = usePlan()
+  const { pathname } = useLocation()
+  const locked = !!plan?.trial?.ended
 
   useEffect(() => {
     const cleanup = initRealtime()
@@ -39,7 +46,7 @@ export function AppShell() {
         <TopBar />
         <AppBanners />
         <main className="flex-1 overflow-y-auto overflow-x-hidden">
-          <Outlet />
+          {locked && !OPEN_WHEN_LOCKED.some((p) => pathname.startsWith(p)) ? <Navigate to="/app/billing" replace /> : <Outlet />}
         </main>
         <BottomNav />
       </div>

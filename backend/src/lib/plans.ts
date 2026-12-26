@@ -99,6 +99,11 @@ export const PLAN_PRICES: Record<RenewablePlan, { monthly: number; annualPerMont
 export const isRenewablePlan = (value: unknown): value is RenewablePlan =>
   typeof value === 'string' && (RENEWABLE_PLANS as readonly string[]).includes(value);
 
+/** The free Freelancer plan lasts this many days; then the workspace must pay to go on. */
+export const FREE_TRIAL_DAYS = 14;
+/** Workspaces made before the trial existed count their 14 days from this date. */
+export const FREE_TRIAL_COUNTED_FROM = '2026-12-26T00:00:00.000Z';
+
 /** Currency of every plan price, renewal request and payment. */
 export const BILLING_CURRENCY = 'PKR';
 

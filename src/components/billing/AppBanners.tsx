@@ -42,7 +42,10 @@ export function AppBanners() {
 
   const r = plan?.renewal
   const ending = !!plan && plan.plan !== 'free' && r?.daysLeft !== null && r?.daysLeft !== undefined && r.daysLeft <= 7
-  const ended = !!plan && plan.plan === 'free' && !!r?.expiredFrom
+  const t = plan?.plan === 'free' ? plan.trial : null
+  const trialEnded = !!t?.ended
+  const ended = !!plan && plan.plan === 'free' && !!r?.expiredFrom && !trialEnded
+  const onTrial = !!t && !t.ended
 
   // One bell notification per notice (per day left / per end), not on every page load.
   useEffect(() => {
@@ -63,10 +66,22 @@ export function AppBanners() {
     localStorage.setItem(DISMISSED_KEY, JSON.stringify(next))
   }
   const visible = items.filter((a) => !dismissed.includes(a.id))
-  if (!ending && !ended && visible.length === 0) return null
+  if (!ending && !ended && !onTrial && !trialEnded && visible.length === 0) return null
 
   return (
     <div className="shrink-0">
+      {trialEnded && (
+        <Strip tone="danger">
+          {r?.expiredFrom ? 'Your paid plan has ended' : 'Your 14-day free trial has ended'}. Choose a plan to keep using ClientPilot AI. Your data is kept.{' '}
+          <Link to="/app/billing" className="font-semibold underline underline-offset-2">Choose a plan</Link>
+        </Strip>
+      )}
+      {onTrial && (
+        <Strip tone={t!.daysLeft <= 3 ? 'warning' : 'info'}>
+          Free trial: {t!.daysLeft === 0 ? 'ends today' : `${t!.daysLeft} day${t!.daysLeft === 1 ? '' : 's'} left`} (until {formatDate(t!.endsAt)}). After that, a paid plan is needed to keep using ClientPilot AI.{' '}
+          <Link to="/app/billing" className="font-semibold underline underline-offset-2">Upgrade</Link>
+        </Strip>
+      )}
       {ending && (
         <Strip tone={r!.daysLeft! <= 1 ? 'danger' : 'warning'}>
           Your <strong>{plan!.name}</strong> plan ends {r!.daysLeft === 0 ? 'today' : r!.daysLeft === 1 ? 'tomorrow' : `in ${r!.daysLeft} days`} ({formatDate(r!.expiresAt!)}).{' '}

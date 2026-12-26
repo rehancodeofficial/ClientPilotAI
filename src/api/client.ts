@@ -128,6 +128,12 @@ export async function apiFetch<T>(
       if (!window.location.pathname.startsWith('/login')) window.location.assign('/login');
     }
 
+    // The 14-day free trial is over and the workspace has not paid: only Billing is open.
+    if (response.status === 402 && errorCode === 'TRIAL_ENDED' && typeof window !== 'undefined'
+      && window.location.pathname.startsWith('/app') && !window.location.pathname.startsWith('/app/billing')) {
+      window.location.assign('/app/billing');
+    }
+
     throw new ApiError(response.status, errorCode, errorMessage);
   }
 
