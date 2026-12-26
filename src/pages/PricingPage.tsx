@@ -99,7 +99,7 @@ const faqs = [
   },
   {
     q: 'How do I upgrade?',
-    a: 'Contact us and we will move your workspace to the new plan. Your leads, pipeline and proposals stay exactly where they are.'
+    a: 'Open Billing in the app, choose a plan and a monthly or yearly period, pay the Easypaisa account shown and send the transaction ID. Your plan is upgraded once the payment is confirmed. Your leads, pipeline and proposals stay exactly where they are.'
   },
   {
     q: 'What counts as a "business"?',
@@ -128,7 +128,7 @@ export function PricingPage() {
       <PageHero
         eyebrow="Pricing"
         title="Clear pricing. No surprises."
-        subtitle="Start free today. Paid plans are in development — join the waitlist to hear when they launch."
+        subtitle="Start free today. Upgrade any time from the Billing page and pay by Easypaisa."
         actions={
           <div className="inline-flex p-1 rounded-full bg-white border border-black/10">
             <button
@@ -253,7 +253,7 @@ export function PricingPage() {
             transition={{ delay: 0.4 }}
             className="mt-8 text-center text-xs text-ash-subheading space-y-1"
           >
-            <p>The free tier is available now. Paid plans are in development and not yet purchasable.</p>
+            <p>Prices are in Pakistani rupees. Pay by Easypaisa from the Billing page; your plan is extended once the payment is confirmed.</p>
             <p>Need something custom? <Link to="/about#contact" className="text-charcoal-body underline underline-offset-2">Contact our sales team</Link>.</p>
           </motion.div>
         </div>
@@ -321,7 +321,7 @@ export function PricingPage() {
               Start finding opportunities today.
             </h2>
             <p className="text-white/60 max-w-md mx-auto text-base">
-              Free to start, no card required. Paid plans are in development.
+              Free to start, no card required. Upgrade any time by Easypaisa.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
